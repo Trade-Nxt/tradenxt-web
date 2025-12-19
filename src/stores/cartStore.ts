@@ -1,0 +1,98 @@
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+
+interface CartItem {
+  _id: string
+  name: string
+  sku: string
+  customPrice: number
+  gstRate: number
+  unit: string
+  minOrderQty: number
+  quantity: number
+  image?: string
+}
+
+interface CartState {
+  items: CartItem[]
+  addItem: (product: any, quantity: number) => void
+  removeItem: (productId: string) => void
+  updateQuantity: (productId: string, quantity: number) => void
+  clearCart: () => void
+  getSubtotal: () => number
+  getTax: () => number
+  getGrandTotal: () => number
+  getTotalItems: () => number
+}
+
+export const useCartStore = create<CartState>()(
+  persist(
+    (set, get) => ({
+      items: [],
+
+      addItem: (product, quantity) => {
+        const items = get().items
+        const existingItem = items.find(item => item._id === product._id)
+
+        if (existingItem) {
+          set({
+            items: items.map(item =>
+              item._id === product._id
+                ? { ...item, quantity: item.quantity + quantity }
+                : item
+            )
+          })
+        } else {
+          set({
+            items: [...items, {
+              _id: product._id,
+              name: product.name,
+              sku: product.sku || 'N/A',
+              customPrice: product.customPrice,
+              gstRate: product.gstRate || 18,
+              unit: product.unit || 'pcs',
+              minOrderQty: product.minOrderQty || 1,
+              quantity: Math.max(quantity, product.minOrderQty || 1),
+              image: product.images?.[0]
+            }]
+          })
+        }
+      },
+
+      removeItem: (productId) => {
+        set({ items: get().items.filter(item => item._id !== productId) })
+      },
+
+      updateQuantity: (productId, quantity) => {
+        set({
+          items: get().items.map(item =>
+            item._id === productId ? { ...item, quantity: Math.max(1, quantity) } : item
+          )
+        })
+      },
+
+      clearCart: () => {
+        set({ items: [] })
+      },
+
+      getSubtotal: () => {
+        return get().items.reduce((sum, item) => sum + (item.customPrice * item.quantity), 0)
+      },
+
+      getTax: () => {
+        return get().items.reduce((sum, item) => 
+          sum + (item.customPrice * item.quantity * item.gstRate / 100), 0
+        )
+      },
+
+      getGrandTotal: () => {
+        return get().getSubtotal() + get().getTax()
+      },
+
+      getTotalItems: () => {
+        return get().items.reduce((sum, item) => sum + item.quantity, 0)
+      }
+    }),
+    { name: 'cart-storage' }
+  )
+)

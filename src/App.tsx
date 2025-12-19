@@ -1,0 +1,40 @@
+import { Routes, Route, Navigate } from 'react-router-dom'
+import LoginPage from '@/pages/LoginPage'
+import HomePage from '@/pages/HomePage'
+import CartPage from '@/pages/CartPage'
+import CheckoutPage from '@/pages/CheckoutPage'
+import OrdersPage from '@/pages/OrdersPage'
+import OrderDetailPage from '@/pages/OrderDetailPage'
+import ProductDetailPage from '@/pages/ProductDetailPage'
+import BranchesPage from '@/pages/BranchesPage'
+import CreateBranchPage from '@/pages/CreateBranchPage'
+import PendingApprovalsPage from '@/pages/PendingApprovalsPage'
+import BudgetOverviewPage from '@/pages/BudgetOverviewPage'
+import BranchBudgetPage from '@/pages/BranchBudgetPage'
+import { useAuthStore } from '@/stores/authStore'
+
+function App() {
+  const { isAuthenticated } = useAuthStore()
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Routes>
+        <Route path="/login" element={isAuthenticated ? <Navigate to="/home" replace /> : <LoginPage />} />
+        <Route path="/home" element={isAuthenticated ? <HomePage /> : <Navigate to="/login" replace />} />
+        <Route path="/product/:id" element={isAuthenticated ? <ProductDetailPage /> : <Navigate to="/login" replace />} />
+        <Route path="/cart" element={isAuthenticated ? <CartPage /> : <Navigate to="/login" replace />} />
+        <Route path="/checkout" element={isAuthenticated ? <CheckoutPage /> : <Navigate to="/login" replace />} />
+        <Route path="/orders" element={isAuthenticated ? <OrdersPage /> : <Navigate to="/login" replace />} />
+        <Route path="/orders/:id" element={isAuthenticated ? <OrderDetailPage /> : <Navigate to="/login" replace />} />
+        <Route path="/branches" element={isAuthenticated ? <BranchesPage /> : <Navigate to="/login" replace />} />
+        <Route path="/branches/create" element={isAuthenticated ? <CreateBranchPage /> : <Navigate to="/login" replace />} />
+        <Route path="/pending-approvals" element={isAuthenticated ? <PendingApprovalsPage /> : <Navigate to="/login" replace />} />
+        <Route path="/budget-overview" element={isAuthenticated ? <BudgetOverviewPage /> : <Navigate to="/login" replace />} />
+        <Route path="/branch-budget" element={isAuthenticated ? <BranchBudgetPage /> : <Navigate to="/login" replace />} />
+        <Route path="/" element={<Navigate to={isAuthenticated ? "/home" : "/login"} replace />} />
+      </Routes>
+    </div>
+  )
+}
+
+export default App
