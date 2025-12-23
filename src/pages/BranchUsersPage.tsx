@@ -51,12 +51,15 @@ export default function BranchUsersPage() {
 
   const fetchBranchAndUsers = async () => {
     try {
-      const [branchData, usersData] = await Promise.all([
-        branchService.getBranchById(branchId!),
-        branchService.getBranchUsers(branchId!)
-      ]);
+      const branchData = await branchService.getBranchById(branchId!);
       setBranch(branchData.branch);
-      setUsers(usersData.users || []);
+      
+      try {
+        const usersData = await branchService.getBranchUsers(branchId!);
+        setUsers(usersData.users || []);
+      } catch (err) {
+        setUsers([]);
+      }
     } catch (err: any) {
       setError(err.response?.data?.error || 'Failed to load data');
     } finally {

@@ -104,7 +104,7 @@ export default function CartPage() {
                 onClick={() => navigate('/checkout')}
                 className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-colors mb-3"
               >
-                Submit Requisition
+                Send Pay Order
               </button>
               
               <Link to="/products" className="block text-center text-blue-600 hover:text-blue-700 text-sm font-medium">

@@ -14,10 +14,15 @@ export default function StatusBadge({ status, size = 'sm' }: StatusBadgeProps) {
   };
 
   const sizeClasses = size === 'sm' ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm';
+  
+  // Format status text: replace underscores with spaces and capitalize
+  const displayText = status.split('_').map(word => 
+    word.charAt(0).toUpperCase() + word.slice(1)
+  ).join(' ');
 
   return (
     <span className={`inline-block rounded-full font-medium ${styles[status]} ${sizeClasses}`}>
-      {status.charAt(0).toUpperCase() + status.slice(1)}
+      {displayText}
     </span>
   );
 }

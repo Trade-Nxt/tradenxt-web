@@ -44,6 +44,9 @@ export default function OrdersPage() {
 
   const filteredOrders = orders.filter(order => {
     if (filter === 'all') return true;
+    if (filter === 'pending') {
+      return order.status.toLowerCase() === 'pending' || order.approvalStatus === 'pending';
+    }
     return order.status.toLowerCase() === filter;
   });
 

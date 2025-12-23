@@ -50,14 +50,14 @@ export default function CheckoutPage() {
           {loading && (
             <>
               <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-              <div className="text-lg font-semibold text-gray-900 mb-2">Submitting your requisition...</div>
+              <div className="text-lg font-semibold text-gray-900 mb-2">Sending your PO...</div>
               {isBranchUser() ? (
                 <div className="mt-4">
                   <div className="bg-orange-50 border border-orange-200 text-orange-700 px-4 py-3 rounded-lg flex items-start gap-3 text-left">
                     <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
                     <div>
                       <p className="font-semibold text-sm">Approval Required</p>
-                      <p className="text-xs mt-1">Your requisition will be sent to the main admin for approval. You will be notified once it's reviewed.</p>
+                      <p className="text-xs mt-1">Your PO will be sent to the main admin for approval. You will be notified once it's reviewed.</p>
                     </div>
                   </div>
                 </div>

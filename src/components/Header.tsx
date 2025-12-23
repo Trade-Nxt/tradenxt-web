@@ -1,4 +1,4 @@
-import { ShoppingCart, User, LogOut, Package, Building2, CheckCircle, Wallet } from 'lucide-react';
+import { ShoppingCart, User, LogOut, Package, Building2, CheckCircle, Wallet, FileText } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useCartStore } from '@/stores/cartStore';
 import { useAuthStore } from '@/stores/authStore';
@@ -151,6 +151,16 @@ export default function Header() {
                   >
                     <Package className="w-4 h-4" />
                     My Orders
+                  </button>
+                  <button
+                    onClick={() => {
+                      navigate('/invoices');
+                      setShowDropdown(false);
+                    }}
+                    className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2 transition-colors duration-150"
+                  >
+                    <FileText className="w-4 h-4" />
+                    Invoices
                   </button>
                   <button
                     onClick={handleLogout}
