@@ -53,153 +53,152 @@ export default function BudgetOverviewPage() {
   };
 
   const getUtilizationColor = (percentage: number) => {
-    if (percentage >= 90) return 'text-error-600 bg-error-50';
-    if (percentage >= 75) return 'text-warning-600 bg-warning-50';
-    return 'text-success-600 bg-success-50';
+    if (percentage >= 90) return 'text-red-600 bg-red-50';
+    if (percentage >= 75) return 'text-orange-600 bg-orange-50';
+    return 'text-green-600 bg-green-50';
   };
 
   const getProgressColor = (percentage: number) => {
-    if (percentage >= 90) return 'bg-error-600';
-    if (percentage >= 75) return 'bg-warning-600';
-    return 'bg-success-600';
+    if (percentage >= 90) return 'bg-red-600';
+    if (percentage >= 75) return 'bg-orange-500';
+    return 'bg-green-600';
   };
 
   if (loading) {
     return (
-      <>
+      <div className="min-h-screen bg-gray-50">
         <Header />
-        <div className="min-h-screen flex items-center justify-center">
+        <div className="flex items-center justify-center py-20">
           <div className="text-center">
-            <div className="w-12 h-12 border-4 border-brand-blue border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-slate-500">Loading budget data...</p>
+            <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <p className="text-gray-500">Loading budget data...</p>
           </div>
         </div>
-      </>
+      </div>
     );
   }
 
   return (
-    <>
+    <div className="min-h-screen bg-gray-50">
       <Header />
-      <div className="min-h-screen py-8">
-        <div className="max-w-7xl mx-auto px-6">
-          <h1 className="text-3xl font-bold text-brand-navy mb-6">Budget Overview</h1>
+      <div className="max-w-7xl mx-auto px-4 py-6">
+        <h1 className="text-3xl font-bold text-gray-900 mb-6">Budget Overview</h1>
 
-          {error && (
-            <div className="bg-error-50 border border-error-200 text-error-700 px-4 py-3 rounded-lg mb-6">
-              {error}
-            </div>
-          )}
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6">
+            {error}
+          </div>
+        )}
 
-          {/* Summary Cards */}
-          {summary && (
+        {/* Summary Cards */}
+        {summary && (
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-              <div className="bg-white border border-slate-200 rounded-lg p-6">
+              <div className="bg-white border border-gray-200 rounded-lg p-6">
                 <div className="flex items-center gap-3 mb-2">
-                  <div className="w-10 h-10 bg-brand-blue bg-opacity-10 rounded-lg flex items-center justify-center">
-                    <Wallet className="w-5 h-5 text-brand-blue" />
+                  <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                    <Wallet className="w-5 h-5 text-blue-600" />
                   </div>
-                  <h3 className="text-sm font-medium text-slate-600">Total Allocated</h3>
+                  <h3 className="text-sm font-medium text-gray-600">Total Allocated</h3>
                 </div>
-                <p className="text-2xl font-bold text-brand-navy">₹{summary.totalAllocated.toLocaleString()}</p>
+                <p className="text-2xl font-bold text-gray-900">₹{summary.totalAllocated.toLocaleString()}</p>
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-lg p-6">
+              <div className="bg-white border border-gray-200 rounded-lg p-6">
                 <div className="flex items-center gap-3 mb-2">
-                  <div className="w-10 h-10 bg-error-50 rounded-lg flex items-center justify-center">
-                    <TrendingUp className="w-5 h-5 text-error-600" />
+                  <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
+                    <TrendingUp className="w-5 h-5 text-red-600" />
                   </div>
-                  <h3 className="text-sm font-medium text-slate-600">Total Used</h3>
+                  <h3 className="text-sm font-medium text-gray-600">Total Used</h3>
                 </div>
-                <p className="text-2xl font-bold text-brand-navy">₹{summary.totalUsed.toLocaleString()}</p>
+                <p className="text-2xl font-bold text-gray-900">₹{summary.totalUsed.toLocaleString()}</p>
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-lg p-6">
+              <div className="bg-white border border-gray-200 rounded-lg p-6">
                 <div className="flex items-center gap-3 mb-2">
-                  <div className="w-10 h-10 bg-success-50 rounded-lg flex items-center justify-center">
-                    <Wallet className="w-5 h-5 text-success-600" />
+                  <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                    <Wallet className="w-5 h-5 text-green-600" />
                   </div>
-                  <h3 className="text-sm font-medium text-slate-600">Available</h3>
+                  <h3 className="text-sm font-medium text-gray-600">Available</h3>
                 </div>
-                <p className="text-2xl font-bold text-brand-navy">₹{summary.totalAvailable.toLocaleString()}</p>
+                <p className="text-2xl font-bold text-gray-900">₹{summary.totalAvailable.toLocaleString()}</p>
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-lg p-6">
+              <div className="bg-white border border-gray-200 rounded-lg p-6">
                 <div className="flex items-center gap-3 mb-2">
                   <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${getUtilizationColor(summary.utilizationPercentage)}`}>
                     <AlertCircle className="w-5 h-5" />
                   </div>
-                  <h3 className="text-sm font-medium text-slate-600">Utilization</h3>
+                  <h3 className="text-sm font-medium text-gray-600">Utilization</h3>
                 </div>
-                <p className="text-2xl font-bold text-brand-navy">{summary.utilizationPercentage}%</p>
+                <p className="text-2xl font-bold text-gray-900">{summary.utilizationPercentage}%</p>
               </div>
             </div>
-          )}
+        )}
 
-          {/* Branch Budgets Table */}
-          <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200">
-              <h2 className="text-xl font-semibold text-brand-navy">Branch-wise Budget Allocation</h2>
+        {/* Branch Budgets Table */}
+        <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+            <div className="px-6 py-4 border-b border-gray-200">
+              <h2 className="text-xl font-semibold text-gray-900">Branch-wise Budget Allocation</h2>
             </div>
 
             {branchBudgets.length === 0 ? (
               <div className="p-12 text-center">
-                <Wallet className="w-16 h-16 text-slate-300 mx-auto mb-4" />
-                <h3 className="text-lg font-semibold text-brand-navy mb-2">No Budgets Allocated</h3>
-                <p className="text-slate-600">Allocate budgets to branches to get started</p>
+                <Wallet className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">No Budgets Allocated</h3>
+                <p className="text-gray-600">Allocate budgets to branches to get started</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full">
-                  <thead className="bg-slate-50">
+                  <thead className="bg-gray-50">
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">Branch</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">Code</th>
-                      <th className="px-6 py-3 text-right text-xs font-medium text-slate-600 uppercase tracking-wider">Allocated</th>
-                      <th className="px-6 py-3 text-right text-xs font-medium text-slate-600 uppercase tracking-wider">Used</th>
-                      <th className="px-6 py-3 text-right text-xs font-medium text-slate-600 uppercase tracking-wider">Available</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">Utilization</th>
-                      <th className="px-6 py-3 text-right text-xs font-medium text-slate-600 uppercase tracking-wider">Actions</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Branch</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Code</th>
+                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-600 uppercase tracking-wider">Allocated</th>
+                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-600 uppercase tracking-wider">Used</th>
+                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-600 uppercase tracking-wider">Available</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Utilization</th>
+                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-600 uppercase tracking-wider">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200">
+                  <tbody className="divide-y divide-gray-200">
                     {branchBudgets.map((budget) => {
                       const utilization = budget.allocatedAmount > 0 
                         ? ((budget.usedAmount / budget.allocatedAmount) * 100).toFixed(1)
                         : '0';
                       
                       return (
-                        <tr key={budget._id} className="hover:bg-slate-50">
+                        <tr key={budget._id} className="hover:bg-gray-50">
                           <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="font-medium text-brand-navy">{budget.branchId.branchName}</div>
+                            <div className="font-medium text-gray-900">{budget.branchId.branchName}</div>
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                             {budget.branchId.branchCode}
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-right font-medium text-brand-navy">
+                          <td className="px-6 py-4 whitespace-nowrap text-right font-medium text-gray-900">
                             ₹{budget.allocatedAmount.toLocaleString()}
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-right text-error-600">
+                          <td className="px-6 py-4 whitespace-nowrap text-right text-red-600">
                             ₹{budget.usedAmount.toLocaleString()}
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-right text-success-600">
+                          <td className="px-6 py-4 whitespace-nowrap text-right text-green-600">
                             ₹{budget.availableAmount.toLocaleString()}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div className="flex items-center gap-2">
-                              <div className="flex-1 bg-slate-200 rounded-full h-2 max-w-[100px]">
+                              <div className="flex-1 bg-gray-200 rounded-full h-2 max-w-[100px]">
                                 <div 
                                   className={`h-2 rounded-full ${getProgressColor(Number(utilization))}`}
                                   style={{ width: `${Math.min(Number(utilization), 100)}%` }}
                                 />
                               </div>
-                              <span className="text-sm font-medium text-slate-700">{utilization}%</span>
+                              <span className="text-sm font-medium text-gray-700">{utilization}%</span>
                             </div>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-right">
                             <button
                               onClick={() => navigate(`/branches/${budget.branchId._id}/budget`)}
-                              className="text-brand-blue hover:text-blue-700 text-sm font-medium"
+                              className="text-blue-600 hover:text-blue-700 text-sm font-medium"
                             >
                               Manage
                             </button>
@@ -212,8 +211,7 @@ export default function BudgetOverviewPage() {
               </div>
             )}
           </div>
-        </div>
       </div>
-    </>
+    </div>
   );
 }

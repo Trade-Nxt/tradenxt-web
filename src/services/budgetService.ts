@@ -9,14 +9,6 @@ const getAuthHeader = () => {
 };
 
 export const budgetService = {
-  // Allocate budget to branch
-  allocateBranchBudget: async (budgetData: any) => {
-    const response = await axios.post(`${API_URL}/budgets/allocate-branch`, budgetData, {
-      headers: getAuthHeader()
-    });
-    return response.data;
-  },
-
   // Get main budget overview
   getMainBudget: async () => {
     const response = await axios.get(`${API_URL}/budgets/main`, {
@@ -26,8 +18,9 @@ export const budgetService = {
   },
 
   // Get branch budget
-  getBranchBudget: async (branchId: string) => {
-    const response = await axios.get(`${API_URL}/budgets/branch/${branchId}`, {
+  getBranchBudget: async (branchId?: string) => {
+    const url = branchId ? `${API_URL}/budgets/branch/${branchId}` : `${API_URL}/budgets/branch`;
+    const response = await axios.get(url, {
       headers: getAuthHeader()
     });
     return response.data;
@@ -41,7 +34,31 @@ export const budgetService = {
     return response.data;
   },
 
-  // Update branch budget
+  // Create budget
+  createBudget: async (budgetData: any) => {
+    const response = await axios.post(`${API_URL}/budgets`, budgetData, {
+      headers: getAuthHeader()
+    });
+    return response.data;
+  },
+
+  // Update budget
+  updateBudget: async (budgetId: string, budgetData: any) => {
+    const response = await axios.put(`${API_URL}/budgets/${budgetId}`, budgetData, {
+      headers: getAuthHeader()
+    });
+    return response.data;
+  },
+
+  // Allocate budget to branch (legacy)
+  allocateBranchBudget: async (budgetData: any) => {
+    const response = await axios.post(`${API_URL}/budgets/allocate-branch`, budgetData, {
+      headers: getAuthHeader()
+    });
+    return response.data;
+  },
+
+  // Update branch budget (legacy)
   updateBranchBudget: async (branchId: string, budgetData: any) => {
     const response = await axios.put(`${API_URL}/budgets/branch/${branchId}`, budgetData, {
       headers: getAuthHeader()

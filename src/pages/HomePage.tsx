@@ -1,80 +1,39 @@
-import { useCartStore } from '@/stores/cartStore'
-import { useEffect, useState, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
-import axios from 'axios'
-import Header from '@/components/Header'
-import CategoryNav from '@/components/CategoryNav'
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ShoppingCart, Package, Wallet, BarChart3, ChevronRight } from 'lucide-react';
+import Header from '@/components/Header';
+import ActionCard from '@/components/ui/ActionCard';
+import OrderCard from '@/components/ui/OrderCard';
+import KPICard from '@/components/ui/KPICard';
+import { useAuthStore } from '@/stores/authStore';
+import { orderService } from '@/services/orderService';
+import { budgetService } from '@/services/budgetService';
 
 export default function HomePage() {
-  const navigate = useNavigate()
-  const { addItem, items } = useCartStore()
-  const [products, setProducts] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
-  const [selectedLevel1, setSelectedLevel1] = useState<string | undefined>()
-  const [selectedLevel2, setSelectedLevel2] = useState<string | undefined>()
-  const [showDialog, setShowDialog] = useState(false)
-  const [showOptionsDialog, setShowOptionsDialog] = useState(false)
-  const [addedProduct, setAddedProduct] = useState<any>(null)
-  const [quantities, setQuantities] = useState<{[key: string]: number}>({})
-
-  const filteredProducts = useMemo(() => {
-    if (!selectedLevel1 && !selectedLevel2) return products;
-    return products.filter(p => {
-      if (!p.category) return false;
-      if (selectedLevel2) {
-        return p.category.level1MainCategory === selectedLevel1 && 
-               p.category.level2SubCategory === selectedLevel2;
-      }
-      return p.category.level1MainCategory === selectedLevel1;
-    });
-  }, [products, selectedLevel1, selectedLevel2]);
-
-  const handleCategorySelect = (level1?: string, level2?: string) => {
-    setSelectedLevel1(level1);
-    setSelectedLevel2(level2);
-  };
-
-  const handleAddToCart = (e: React.MouseEvent, product: any) => {
-    e.stopPropagation()
-    const qty = quantities[product._id] || 1
-    setAddedProduct({...product, quantity: qty})
-    setShowDialog(true)
-  }
-
-  const handleConfirmation = () => {
-    addItem(addedProduct, addedProduct.quantity)
-    setShowDialog(false)
-    setShowOptionsDialog(true)
-  }
-
-  const handleCancel = () => {
-    setShowDialog(false)
-    setAddedProduct(null)
-  }
-
-  const updateQuantity = (productId: string, qty: number) => {
-    setQuantities(prev => ({...prev, [productId]: Math.max(1, qty)}))
-  }
+  const navigate = useNavigate();
+  const { user, isBranchUser } = useAuthStore();
+  const [recentOrders, setRecentOrders] = useState<any[]>([]);
+  const [budgetData, setBudgetData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchProducts = async () => {
+    const fetchData = async () => {
       try {
-        const storage = localStorage.getItem('auth-storage')
-        const token = storage ? JSON.parse(storage).state?.token : ''
-        
-        const res = await axios.get('http://localhost:5000/api/v1/catalog/products', {
-          headers: { Authorization: `Bearer ${token}` }
-        })
-        
-        setProducts(res.data.products || [])
+        const ordersRes = await orderService.getOrders();
+        setRecentOrders((ordersRes.orders || []).slice(0, 5));
+
+        if (isBranchUser()) {
+          const budgetRes = await budgetService.getBranchBudget();
+          setBudgetData(budgetRes.budget);
+        }
       } catch (err) {
-        console.error(err)
+        console.error('Error fetching dashboard data:', err);
       } finally {
-        setLoading(false)
+        setLoading(false);
       }
-    }
-    fetchProducts()
-  }, [])
+    };
+    fetchData();
+  }, [isBranchUser]);
 
   if (loading) {
     return (
@@ -82,125 +41,184 @@ export default function HomePage() {
         <Header />
         <div className="flex items-center justify-center py-20">
           <div className="text-center">
-            <div className="w-12 h-12 border-4 border-brand-blue border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-slate-500">Loading products...</p>
+            <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <p className="text-gray-500">Loading dashboard...</p>
           </div>
         </div>
       </div>
-    )
+    );
   }
 
-  const getCategoryBreadcrumb = () => {
-    if (!selectedLevel1) return 'All Products';
-    if (!selectedLevel2) return selectedLevel1;
-    return `${selectedLevel1} > ${selectedLevel2}`;
-  };
+  const budgetUsedPercent = budgetData 
+    ? ((budgetData.allocated - budgetData.available) / budgetData.allocated * 100).toFixed(0)
+    : 0;
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-gray-50">
       <Header />
-      <CategoryNav onSelectCategory={handleCategorySelect} />
 
       <main className="max-w-7xl mx-auto px-4 py-6">
-        <h1 className="text-2xl font-bold text-brand-navy mb-6">
-          {getCategoryBreadcrumb()}
-          <span className="text-slate-500 text-base font-normal ml-2">({filteredProducts.length})</span>
-        </h1>
-        
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-          {filteredProducts.map(p => (
-            <div 
-              key={p._id} 
-              className="bg-white rounded-lg border border-slate-200 overflow-hidden hover:border-slate-300 hover:shadow-hover hover:-translate-y-0.5 transition-all duration-200 cursor-pointer group"
-              onClick={() => navigate(`/product/${p._id}`)}
-            >
-              <div className="aspect-square bg-slate-50 flex items-center justify-center p-3">
-                <img 
-                  src={p.images?.[0] || 'https://m.media-amazon.com/images/I/61Qe0euJJZL.jpg'} 
-                  alt={p.name} 
-                  className="w-full h-full object-contain" 
-                />
+        {/* Welcome Section */}
+        <div className="mb-6">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+            Welcome back, {user?.firstName}!
+          </h1>
+          <p className="text-gray-600">Here's your procurement dashboard overview.</p>
+        </div>
+
+        {/* Quick Actions */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <ActionCard
+            icon={ShoppingCart}
+            title="Browse Catalog"
+            description="Explore items"
+            onClick={() => navigate('/products')}
+            iconBgColor="bg-blue-100"
+            iconColor="text-blue-600"
+          />
+          <ActionCard
+            icon={Package}
+            title="My Requisitions"
+            description="Track requisitions"
+            onClick={() => navigate('/orders')}
+            iconBgColor="bg-green-100"
+            iconColor="text-green-600"
+          />
+          {isBranchUser() && (
+            <ActionCard
+              icon={Wallet}
+              title="Budget Status"
+              description="View your budget"
+              onClick={() => navigate('/branch-budget')}
+              iconBgColor="bg-orange-100"
+              iconColor="text-orange-600"
+            />
+          )}
+          <ActionCard
+            icon={BarChart3}
+            title="Reports"
+            description="View analytics"
+            onClick={() => navigate('/orders')}
+            iconBgColor="bg-purple-100"
+            iconColor="text-purple-600"
+          />
+        </div>
+
+        {/* Main Content Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Recent Orders - 2 columns */}
+          <div className="lg:col-span-2">
+            <div className="bg-white rounded-lg border border-gray-200 p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold text-gray-900">Recent Requisitions</h2>
+                <button
+                  onClick={() => navigate('/orders')}
+                  className="text-sm text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1"
+                >
+                  View All
+                  <ChevronRight className="w-4 h-4" />
+                </button>
               </div>
               
-              <div className="p-3">
-                <h3 className="text-sm font-medium text-brand-navy mb-2 line-clamp-2 min-h-[40px]">
-                  {p.name}
-                </h3>
-                
-                <div className="mb-2">
-                  <span className="text-xl font-bold text-brand-navy">₹{p.customPrice?.toLocaleString()}</span>
+              {recentOrders.length === 0 ? (
+                <div className="text-center py-8">
+                  <Package className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+                  <p className="text-gray-500">No requisitions yet</p>
+                  <button
+                    onClick={() => navigate('/products')}
+                    className="mt-3 text-blue-600 hover:text-blue-700 font-medium text-sm"
+                  >
+                    Start Browsing
+                  </button>
                 </div>
-                
-                <div className="mb-3">
-                  {p.inStock ? (
-                    <span className="inline-block text-xs font-medium text-success-700 bg-success-50 px-2 py-1 rounded">In Stock</span>
-                  ) : (
-                    <span className="inline-block text-xs font-medium text-error-700 bg-error-50 px-2 py-1 rounded">Out of Stock</span>
-                  )}
+              ) : (
+                <div className="space-y-3">
+                  {recentOrders.map((order) => (
+                    <OrderCard
+                      key={order._id}
+                      orderNumber={order.orderNumber}
+                      itemsDescription={`${order.items?.length || 0} items`}
+                      amount={order.totals?.grandTotal || order.totalAmount || 0}
+                      status={order.status}
+                      date={new Date(order.createdAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}
+                      onClick={() => navigate(`/orders/${order._id}`)}
+                    />
+                  ))}
                 </div>
-                
-                <button 
-                  onClick={(e) => handleAddToCart(e, p)}
-                  className="w-full bg-brand-gold hover:bg-warning-600 text-brand-navy font-semibold h-10 rounded-md transition-colors duration-150 text-sm disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed" 
-                  disabled={!p.inStock}
+              )}
+            </div>
+          </div>
+
+          {/* Quick Tools - 1 column */}
+          <div className="space-y-6">
+            {/* Budget Card */}
+            {isBranchUser() && budgetData && (
+              <div className="bg-white rounded-lg border border-gray-200 p-6">
+                <h3 className="text-lg font-bold text-gray-900 mb-4">Budget Overview</h3>
+                <div className="space-y-3">
+                  <KPICard
+                    label="Allocated"
+                    value={`₹${budgetData.allocated?.toLocaleString('en-IN')}`}
+                  />
+                  <KPICard
+                    label="Available"
+                    value={`₹${budgetData.available?.toLocaleString('en-IN')}`}
+                  />
+                  <div className="pt-2">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm text-gray-600">Used</span>
+                      <span className="text-sm font-semibold text-gray-900">{budgetUsedPercent}%</span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-2">
+                      <div
+                        className={`h-2 rounded-full transition-all ${
+                          Number(budgetUsedPercent) >= 90
+                            ? 'bg-red-600'
+                            : Number(budgetUsedPercent) >= 75
+                            ? 'bg-orange-500'
+                            : 'bg-green-600'
+                        }`}
+                        style={{ width: `${budgetUsedPercent}%` }}
+                      />
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => navigate('/branch-budget')}
+                    className="w-full mt-3 bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg font-medium text-sm transition-colors"
+                  >
+                    View Details
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Quick Links */}
+            <div className="bg-white rounded-lg border border-gray-200 p-6">
+              <h3 className="text-lg font-bold text-gray-900 mb-4">Quick Links</h3>
+              <div className="space-y-2">
+                <button
+                  onClick={() => navigate('/products')}
+                  className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg transition-colors"
                 >
-                  Add to Cart
+                  Browse Catalog
+                </button>
+                <button
+                  onClick={() => navigate('/cart')}
+                  className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg transition-colors"
+                >
+                  View Cart
+                </button>
+                <button
+                  onClick={() => navigate('/orders')}
+                  className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg transition-colors"
+                >
+                  Requisition History
                 </button>
               </div>
             </div>
-          ))}
+          </div>
         </div>
       </main>
-      
-      {showDialog && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-sm mx-4">
-            <h3 className="text-lg font-semibold mb-2">Add to Cart?</h3>
-            <p className="text-gray-600 mb-4">
-              Do you want to add {addedProduct?.quantity} x {addedProduct?.name} to your cart?
-            </p>
-            <div className="flex gap-2">
-              <button 
-                onClick={handleCancel}
-                className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 py-2 px-4 rounded"
-              >
-                No
-              </button>
-              <button 
-                onClick={handleConfirmation}
-                className="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded"
-              >
-                Yes
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-      
-      {showOptionsDialog && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-sm mx-4">
-            <h3 className="text-lg font-semibold mb-2">What's next?</h3>
-            <p className="text-gray-600 mb-4">
-              Choose what you'd like to do next.
-            </p>
-            <div className="flex gap-2">
-              <button 
-                onClick={() => setShowOptionsDialog(false)}
-                className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 py-2 px-4 rounded"
-              >
-                Continue Shopping
-              </button>
-              <button 
-                onClick={() => { setShowOptionsDialog(false); navigate('/cart'); }}
-                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded"
-              >
-                View Cart
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
-  )
+  );
 }

@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useCartStore } from '@/stores/cartStore';
 import Header from '@/components/Header';
 import axios from 'axios';
-import { Plus, Minus, ShoppingCart } from 'lucide-react';
+import { Plus, Minus, ShoppingCart, ChevronRight } from 'lucide-react';
 
 interface Product {
   _id: string;
@@ -37,7 +37,6 @@ export default function ProductDetailPage() {
   const { addItem } = useCartStore();
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [quantity, setQuantity] = useState(1);
 
   useEffect(() => {
@@ -57,11 +56,9 @@ export default function ProductDetailPage() {
       if (foundProduct) {
         setProduct(foundProduct);
         setQuantity(foundProduct.minOrderQty);
-      } else {
-        setError('Product not found');
       }
     } catch (err) {
-      setError('Failed to load product');
+      console.error('Failed to load product:', err);
     } finally {
       setLoading(false);
     }
@@ -70,212 +67,181 @@ export default function ProductDetailPage() {
   const handleAddToCart = () => {
     if (product) {
       addItem(product, quantity);
-      alert(`${product.name} added to cart!`);
-    }
-  };
-
-  const incrementQuantity = () => {
-    setQuantity(prev => prev + 1);
-  };
-
-  const decrementQuantity = () => {
-    if (product) {
-      setQuantity(prev => Math.max(product.minOrderQty, prev - 1));
+      alert(`${product.name} added to requisition!`);
     }
   };
 
   if (loading) {
     return (
-      <>
+      <div className="min-h-screen bg-gray-50">
         <Header />
-        <div className="min-h-screen flex items-center justify-center">
+        <div className="flex items-center justify-center py-20">
           <div className="text-center">
-            <div className="w-12 h-12 border-4 border-brand-blue border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-slate-500">Loading product...</p>
+            <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <p className="text-gray-500">Loading product...</p>
           </div>
         </div>
-      </>
+      </div>
     );
   }
 
-  if (error || !product) {
+  if (!product) {
     return (
-      <>
+      <div className="min-h-screen bg-gray-50">
         <Header />
-        <div className="min-h-screen flex items-center justify-center">
+        <div className="flex items-center justify-center py-20">
           <div className="text-center">
-            <div className="text-error-600 text-lg mb-4">{error || 'Product not found'}</div>
+            <div className="text-red-600 text-lg mb-4">Product not found</div>
             <button
-              onClick={() => navigate('/home')}
-              className="bg-brand-blue text-white px-6 h-10 rounded-lg font-semibold hover:bg-blue-700 transition-colors duration-150 inline-flex items-center"
+              onClick={() => navigate('/products')}
+              className="bg-blue-600 text-white px-6 py-2 rounded-lg font-medium"
             >
               Back to Products
             </button>
           </div>
         </div>
-      </>
+      </div>
     );
   }
 
   return (
-    <>
+    <div className="min-h-screen bg-gray-50">
       <Header />
-      <div className="min-h-screen">
-        <div className="max-w-7xl mx-auto px-4 py-8">
-          {/* Breadcrumb */}
-          <div className="text-sm text-slate-500 mb-6">
-            <button onClick={() => navigate('/home')} className="hover:text-brand-blue transition-colors duration-150">
-              Home
-            </button>
-            {product.category && (
-              <>
-                <span className="mx-2">/</span>
-                <span>{product.category.level1MainCategory}</span>
-                <span className="mx-2">&gt;</span>
-                <span>{product.category.level2SubCategory}</span>
-                <span className="mx-2">&gt;</span>
-                <span>{product.category.level3ProductType}</span>
-              </>
-            )}
-            <span className="mx-2">/</span>
-            <span className="text-brand-navy font-medium">{product.name}</span>
+      <div className="max-w-7xl mx-auto px-4 py-6">
+        {/* Breadcrumb */}
+        <div className="flex items-center gap-2 text-sm text-gray-500 mb-6">
+          <button onClick={() => navigate('/home')} className="hover:text-blue-600">Home</button>
+          <ChevronRight className="w-4 h-4" />
+          {product.category && (
+            <>
+              <span>{product.category.level1MainCategory}</span>
+              <ChevronRight className="w-4 h-4" />
+              <span>{product.category.level2SubCategory}</span>
+              <ChevronRight className="w-4 h-4" />
+              <span>{product.category.level3ProductType}</span>
+              <ChevronRight className="w-4 h-4" />
+            </>
+          )}
+          <span className="text-gray-900 font-medium">{product.name}</span>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Image */}
+          <div className="bg-white border border-gray-200 rounded-lg p-6">
+            <div className="aspect-square bg-gray-50 rounded-lg flex items-center justify-center">
+              <img
+                src={product.images?.[0] || 'https://m.media-amazon.com/images/I/61Qe0euJJZL.jpg'}
+                alt={product.name}
+                className="w-full h-full object-contain p-4"
+              />
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Image Section */}
-            <div className="bg-white border border-slate-200 rounded-lg p-6">
-              <div className="aspect-square bg-slate-50 rounded-md flex items-center justify-center">
-                <img
-                  src={product.images?.[0] || 'https://m.media-amazon.com/images/I/61Qe0euJJZL.jpg'}
-                  alt={product.name}
-                  className="w-full h-full object-contain rounded p-4"
-                />
+          {/* Info */}
+          <div className="bg-white border border-gray-200 rounded-lg p-6">
+            <h1 className="text-3xl font-bold text-gray-900 mb-3">{product.name}</h1>
+            
+            <div className="flex items-center gap-4 mb-4 text-sm text-gray-500">
+              <span>SKU: {product.sku}</span>
+              {product.brand && <span>Brand: {product.brand}</span>}
+            </div>
+
+            <div className="mb-6">
+              {product.inStock ? (
+                <span className="inline-block bg-green-100 text-green-700 px-3 py-1 rounded text-sm font-medium">In Stock</span>
+              ) : (
+                <span className="inline-block bg-red-100 text-red-700 px-3 py-1 rounded text-sm font-medium">Out of Stock</span>
+              )}
+            </div>
+
+            <div className="mb-6 pb-6 border-b border-gray-200">
+              <span className="text-4xl font-bold text-gray-900">₹{product.customPrice.toLocaleString()}</span>
+              <div className="text-sm text-gray-500 mt-2">
+                <span>Per {product.unit}</span>
+                <span className="mx-2">•</span>
+                <span>GST: {product.gstRate}%</span>
               </div>
             </div>
 
-            {/* Product Info Section */}
-            <div className="bg-white border border-slate-200 rounded-lg p-6">
-              <h1 className="text-3xl font-bold text-brand-navy mb-2">{product.name}</h1>
+            <div className="mb-6">
+              <label className="block text-sm font-medium text-gray-900 mb-2">
+                Quantity (Min: {product.minOrderQty})
+              </label>
+              <div className="flex items-center gap-4">
+                <div className="flex items-center border border-gray-300 rounded-lg">
+                  <button
+                    onClick={() => setQuantity(Math.max(product.minOrderQty, quantity - 1))}
+                    className="w-10 h-10 flex items-center justify-center hover:bg-gray-50"
+                  >
+                    <Minus className="w-4 h-4" />
+                  </button>
+                  <input
+                    type="number"
+                    value={quantity}
+                    onChange={(e) => setQuantity(Math.max(product.minOrderQty, parseInt(e.target.value) || product.minOrderQty))}
+                    className="w-20 text-center border-x border-gray-300 py-2 font-medium"
+                    min={product.minOrderQty}
+                  />
+                  <button
+                    onClick={() => setQuantity(quantity + 1)}
+                    className="w-10 h-10 flex items-center justify-center hover:bg-gray-50"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
+                </div>
+                <span className="text-sm text-gray-500">
+                  Total: <span className="font-semibold text-gray-900">₹{(product.customPrice * quantity).toLocaleString()}</span>
+                </span>
+              </div>
+            </div>
+
+            <button
+              onClick={handleAddToCart}
+              disabled={!product.inStock}
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg flex items-center justify-center gap-2 disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed"
+            >
+              <ShoppingCart className="w-5 h-5" />
+              Add to Requisition
+            </button>
+
+            {product.description && (
+              <div className="mt-6 pt-6 border-t border-gray-200">
+                <p className="text-gray-700 leading-relaxed">{product.description}</p>
+              </div>
+            )}
+
+            <div className="mt-6 pt-6 border-t border-gray-200">
+              <h2 className="text-lg font-bold text-gray-900 mb-3">Product Details</h2>
               
-              <div className="flex items-center gap-4 mb-4 text-sm text-slate-500">
-                <span>SKU: {product.sku}</span>
-                {product.brand && <span>Brand: {product.brand}</span>}
-              </div>
-
-              {/* Stock Status */}
-              <div className="mb-6">
-                {product.inStock ? (
-                  <span className="inline-block bg-success-50 text-success-700 px-3 py-1 rounded text-sm font-medium">
-                    In Stock
-                  </span>
-                ) : (
-                  <span className="inline-block bg-error-50 text-error-700 px-3 py-1 rounded text-sm font-medium">
-                    Out of Stock
-                  </span>
-                )}
-              </div>
-
-              {/* Pricing */}
-              <div className="mb-6 pb-6 border-b border-slate-200">
-                <div className="mb-2">
-                  <span className="text-4xl font-bold text-brand-navy">
-                    ₹{product.customPrice.toLocaleString()}
-                  </span>
-                </div>
-                <div className="text-sm text-slate-500">
-                  <span>Per {product.unit}</span>
-                  <span className="mx-2">•</span>
-                  <span>GST: {product.gstRate}%</span>
-                </div>
-              </div>
-
-              {/* Quantity Selector */}
-              <div className="mb-6">
-                <label className="block text-sm font-medium text-brand-navy mb-2">
-                  Quantity (Min: {product.minOrderQty} {product.unit})
-                </label>
-                <div className="flex items-center gap-4">
-                  <div className="flex items-center border border-slate-300 rounded-lg">
-                    <button
-                      onClick={decrementQuantity}
-                      className="w-10 h-10 flex items-center justify-center hover:bg-slate-100 transition-colors duration-150 text-slate-700"
-                    >
-                      <Minus className="w-4 h-4" />
-                    </button>
-                    <input
-                      type="number"
-                      value={quantity}
-                      onChange={(e) => setQuantity(Math.max(product.minOrderQty, parseInt(e.target.value) || product.minOrderQty))}
-                      className="w-20 text-center border-x border-slate-300 py-2 text-brand-navy font-medium"
-                      min={product.minOrderQty}
-                    />
-                    <button
-                      onClick={incrementQuantity}
-                      className="w-10 h-10 flex items-center justify-center hover:bg-slate-100 transition-colors duration-150 text-slate-700"
-                    >
-                      <Plus className="w-4 h-4" />
-                    </button>
-                  </div>
-                  <span className="text-sm text-slate-500">
-                    Total: <span className="font-semibold text-brand-navy">₹{(product.customPrice * quantity).toLocaleString()}</span>
-                  </span>
-                </div>
-              </div>
-
-              {/* Add to Cart Button */}
-              <button
-                onClick={handleAddToCart}
-                disabled={!product.inStock}
-                className="w-full bg-brand-gold hover:bg-warning-600 text-brand-navy font-semibold h-12 rounded-lg flex items-center justify-center gap-2 transition-colors duration-150 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed"
-              >
-                <ShoppingCart className="w-5 h-5" />
-                Add to Cart
-              </button>
-
-              {/* Description */}
-              {product.description && (
-                <div className="mt-6 pb-6 border-b border-slate-200">
-                  <p className="text-slate-700 leading-relaxed">{product.description}</p>
-                </div>
+              {product.specifications && product.specifications.length > 0 && (
+                <table className="w-full text-sm mb-4">
+                  <tbody>
+                    {product.specifications.map((spec, index) => (
+                      <tr key={index} className="border-b border-gray-200">
+                        <td className="py-2 text-gray-500">{spec.name}</td>
+                        <td className="py-2 text-gray-900 font-medium text-right">
+                          {spec.value} {spec.unit || ''}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               )}
 
-              {/* Product Details */}
-              <div className="mt-6">
-                <h2 className="text-xl font-semibold text-brand-navy mb-4">Product Details</h2>
-                
-                {product.specifications && product.specifications.length > 0 && (
-                  <div>
-                    <h3 className="font-medium text-brand-navy mb-2">Specifications</h3>
-                    <table className="w-full text-sm">
-                      <tbody>
-                        {product.specifications.map((spec, index) => (
-                          <tr key={index} className="border-b border-slate-200">
-                            <td className="py-2 text-slate-500">{spec.name}</td>
-                            <td className="py-2 text-brand-navy font-medium text-right">
-                              {spec.value} {spec.unit || ''}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-
-                <div className="mt-4 space-y-2 text-sm">
-                  <p className="text-slate-500">
-                    Category: <span className="text-brand-navy font-medium">
-                      {product.category.level1MainCategory} &gt; {product.category.level2SubCategory} &gt; {product.category.level3ProductType}
-                    </span>
-                  </p>
-                  <p className="text-slate-500">
-                    HSN Code: <span className="text-brand-navy font-medium font-mono">{product.category.hsnCode}</span>
-                  </p>
-                </div>
+              <div className="space-y-2 text-sm">
+                <p className="text-gray-500">
+                  Category: <span className="text-gray-900 font-medium">
+                    {product.category.level1MainCategory} &gt; {product.category.level2SubCategory} &gt; {product.category.level3ProductType}
+                  </span>
+                </p>
+                <p className="text-gray-500">
+                  HSN Code: <span className="text-gray-900 font-medium font-mono">{product.category.hsnCode}</span>
+                </p>
               </div>
             </div>
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }

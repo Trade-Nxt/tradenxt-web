@@ -50,6 +50,14 @@ export const branchService = {
     return response.data;
   },
 
+  // Get branch users
+  getBranchUsers: async (branchId: string) => {
+    const response = await axios.get(`${API_URL}/branches/${branchId}/users`, {
+      headers: getAuthHeader()
+    });
+    return response.data;
+  },
+
   // Create branch user
   createBranchUser: async (branchId: string, userData: any) => {
     const response = await axios.post(`${API_URL}/branches/${branchId}/users`, userData, {
