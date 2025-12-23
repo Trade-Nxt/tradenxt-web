@@ -5,47 +5,34 @@ import axios from 'axios'
 import Header from '@/components/Header'
 import CategoryNav from '@/components/CategoryNav'
 
-interface Category {
-  _id: string;
-  name: string;
-  productCount: number;
-}
-
 export default function HomePage() {
   const navigate = useNavigate()
   const { addItem, items } = useCartStore()
   const [products, setProducts] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
+  const [selectedLevel1, setSelectedLevel1] = useState<string | undefined>()
+  const [selectedLevel2, setSelectedLevel2] = useState<string | undefined>()
   const [showDialog, setShowDialog] = useState(false)
   const [showOptionsDialog, setShowOptionsDialog] = useState(false)
   const [addedProduct, setAddedProduct] = useState<any>(null)
   const [quantities, setQuantities] = useState<{[key: string]: number}>({})
 
-  const categories = useMemo(() => {
-    const categoryMap = new Map<string, Category>();
-    products.forEach(p => {
-      if (p.category) {
-        const catId = p.category._id;
-        if (!categoryMap.has(catId)) {
-          categoryMap.set(catId, {
-            _id: p.category._id,
-            name: p.category.name,
-            productCount: 1
-          });
-        } else {
-          const cat = categoryMap.get(catId)!;
-          cat.productCount++;
-        }
-      }
-    });
-    return Array.from(categoryMap.values());
-  }, [products]);
-
   const filteredProducts = useMemo(() => {
-    if (!selectedCategory) return products;
-    return products.filter(p => p.category?._id === selectedCategory);
-  }, [products, selectedCategory]);
+    if (!selectedLevel1 && !selectedLevel2) return products;
+    return products.filter(p => {
+      if (!p.category) return false;
+      if (selectedLevel2) {
+        return p.category.level1MainCategory === selectedLevel1 && 
+               p.category.level2SubCategory === selectedLevel2;
+      }
+      return p.category.level1MainCategory === selectedLevel1;
+    });
+  }, [products, selectedLevel1, selectedLevel2]);
+
+  const handleCategorySelect = (level1?: string, level2?: string) => {
+    setSelectedLevel1(level1);
+    setSelectedLevel2(level2);
+  };
 
   const handleAddToCart = (e: React.MouseEvent, product: any) => {
     e.stopPropagation()
@@ -103,20 +90,20 @@ export default function HomePage() {
     )
   }
 
+  const getCategoryBreadcrumb = () => {
+    if (!selectedLevel1) return 'All Products';
+    if (!selectedLevel2) return selectedLevel1;
+    return `${selectedLevel1} > ${selectedLevel2}`;
+  };
+
   return (
     <div className="min-h-screen">
       <Header />
-      <CategoryNav 
-        categories={categories}
-        selectedCategory={selectedCategory}
-        onSelectCategory={setSelectedCategory}
-      />
+      <CategoryNav onSelectCategory={handleCategorySelect} />
 
       <main className="max-w-7xl mx-auto px-4 py-6">
         <h1 className="text-2xl font-bold text-brand-navy mb-6">
-          {selectedCategory 
-            ? categories.find(c => c._id === selectedCategory)?.name 
-            : 'All Products'}
+          {getCategoryBreadcrumb()}
           <span className="text-slate-500 text-base font-normal ml-2">({filteredProducts.length})</span>
         </h1>
         

@@ -13,7 +13,11 @@ interface Product {
   brand: string;
   category: {
     _id: string;
-    name: string;
+    categoryId: string;
+    level1MainCategory: string;
+    level2SubCategory: string;
+    level3ProductType: string;
+    hsnCode: string;
   };
   images: string[];
   customPrice: number;
@@ -123,8 +127,16 @@ export default function ProductDetailPage() {
             <button onClick={() => navigate('/home')} className="hover:text-brand-blue transition-colors duration-150">
               Home
             </button>
-            <span className="mx-2">/</span>
-            <span>{product.category.name}</span>
+            {product.category && (
+              <>
+                <span className="mx-2">/</span>
+                <span>{product.category.level1MainCategory}</span>
+                <span className="mx-2">&gt;</span>
+                <span>{product.category.level2SubCategory}</span>
+                <span className="mx-2">&gt;</span>
+                <span>{product.category.level3ProductType}</span>
+              </>
+            )}
             <span className="mx-2">/</span>
             <span className="text-brand-navy font-medium">{product.name}</span>
           </div>
@@ -249,8 +261,15 @@ export default function ProductDetailPage() {
                   </div>
                 )}
 
-                <div className="mt-4 text-sm text-slate-500">
-                  <p>HSN Code: <span className="text-brand-navy font-medium">{product.hsnCode}</span></p>
+                <div className="mt-4 space-y-2 text-sm">
+                  <p className="text-slate-500">
+                    Category: <span className="text-brand-navy font-medium">
+                      {product.category.level1MainCategory} &gt; {product.category.level2SubCategory} &gt; {product.category.level3ProductType}
+                    </span>
+                  </p>
+                  <p className="text-slate-500">
+                    HSN Code: <span className="text-brand-navy font-medium font-mono">{product.category.hsnCode}</span>
+                  </p>
                 </div>
               </div>
             </div>
