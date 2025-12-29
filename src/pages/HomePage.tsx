@@ -98,7 +98,7 @@ export default function HomePage() {
             icon={BarChart3}
             title="Reports"
             description="View analytics"
-            onClick={() => navigate('/orders')}
+            onClick={() => navigate('/budget-overview')}
             iconBgColor="bg-purple-100"
             iconColor="text-purple-600"
           />

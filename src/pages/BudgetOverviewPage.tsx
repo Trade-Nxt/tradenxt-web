@@ -18,7 +18,7 @@ interface BranchBudget {
     _id: string;
     branchName: string;
     branchCode: string;
-  };
+  } | null;
   allocatedAmount: number;
   usedAmount: number;
   availableAmount: number;
@@ -170,10 +170,12 @@ export default function BudgetOverviewPage() {
                       return (
                         <tr key={budget._id} className="hover:bg-gray-50">
                           <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="font-medium text-gray-900">{budget.branchId.branchName}</div>
+                            <div className="font-medium text-gray-900">
+                              {budget.branchId ? budget.branchId.branchName : 'Unassigned Branch'}
+                            </div>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                            {budget.branchId.branchCode}
+                            {budget.branchId ? budget.branchId.branchCode : 'N/A'}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-right font-medium text-gray-900">
                             ₹{budget.allocatedAmount.toLocaleString()}
@@ -196,12 +198,16 @@ export default function BudgetOverviewPage() {
                             </div>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-right">
-                            <button
-                              onClick={() => navigate(`/branches/${budget.branchId._id}/budget`)}
-                              className="text-blue-600 hover:text-blue-700 text-sm font-medium"
-                            >
-                              Manage
-                            </button>
+                            {budget.branchId ? (
+                              <button
+                                onClick={() => navigate(`/branches/${budget.branchId._id}/budget`)}
+                                className="text-blue-600 hover:text-blue-700 text-sm font-medium"
+                              >
+                                Manage
+                              </button>
+                            ) : (
+                              <span className="text-gray-400 text-sm">No Branch</span>
+                            )}
                           </td>
                         </tr>
                       );

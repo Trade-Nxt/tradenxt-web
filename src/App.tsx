@@ -16,13 +16,15 @@ import ManageBranchBudgetPage from '@/pages/ManageBranchBudgetPage'
 import BranchUsersPage from '@/pages/BranchUsersPage'
 import InvoicesPage from '@/pages/InvoicesPage'
 import InvoiceDetailPage from '@/pages/InvoiceDetailPage'
+import ManageUsersPage from '@/pages/ManageUsersPage'
+import CreateUserPage from '@/pages/CreateUserPage'
 import { useAuthStore } from '@/stores/authStore'
 
 function App() {
   const { isAuthenticated } = useAuthStore()
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-slate-50">
       <Routes>
         <Route path="/login" element={isAuthenticated ? <Navigate to="/home" replace /> : <LoginPage />} />
         <Route path="/home" element={isAuthenticated ? <HomePage /> : <Navigate to="/login" replace />} />
@@ -36,6 +38,8 @@ function App() {
         <Route path="/branches/create" element={isAuthenticated ? <CreateBranchPage /> : <Navigate to="/login" replace />} />
         <Route path="/branches/:id/budget" element={isAuthenticated ? <ManageBranchBudgetPage /> : <Navigate to="/login" replace />} />
         <Route path="/branches/:id/users" element={isAuthenticated ? <BranchUsersPage /> : <Navigate to="/login" replace />} />
+        <Route path="/manage-users" element={isAuthenticated ? <ManageUsersPage /> : <Navigate to="/login" replace />} />
+        <Route path="/create-user" element={isAuthenticated ? <CreateUserPage /> : <Navigate to="/login" replace />} />
         <Route path="/pending-approvals" element={isAuthenticated ? <PendingApprovalsPage /> : <Navigate to="/login" replace />} />
         <Route path="/budget-overview" element={isAuthenticated ? <BudgetOverviewPage /> : <Navigate to="/login" replace />} />
         <Route path="/branch-budget" element={isAuthenticated ? <BranchBudgetPage /> : <Navigate to="/login" replace />} />

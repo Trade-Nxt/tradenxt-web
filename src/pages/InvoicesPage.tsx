@@ -10,10 +10,8 @@ interface Invoice {
   invoiceDate: string;
   dueDate: string;
   status: string;
-  totals: {
-    grandTotal: number;
-  };
-  orderId: {
+  amount: number;
+  orderId?: {
     _id: string;
     orderNumber: string;
   };
@@ -45,7 +43,7 @@ export default function InvoicesPage() {
     switch (status) {
       case 'paid': return 'bg-green-100 text-green-700';
       case 'sent': return 'bg-blue-100 text-blue-700';
-      case 'overdue': return 'bg-red-100 text-red-700';
+      case 'pending': return 'bg-red-100 text-red-700';
       case 'cancelled': return 'bg-gray-100 text-gray-700';
       default: return 'bg-gray-100 text-gray-700';
     }
@@ -75,7 +73,7 @@ export default function InvoicesPage() {
 
         {/* Filter Tabs */}
         <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
-          {['all', 'sent', 'paid', 'overdue'].map(status => (
+          {['all', 'sent', 'paid', 'pending'].map(status => (
             <button
               key={status}
               onClick={() => setFilter(status)}
@@ -121,7 +119,7 @@ export default function InvoicesPage() {
                       <div className="font-medium text-gray-900">{invoice.invoiceNumber}</div>
                     </td>
                     <td className="px-6 py-4">
-                      <div className="text-sm text-gray-600">{invoice.orderId?.orderNumber}</div>
+                      <div className="text-sm text-gray-600">{invoice.orderId?.orderNumber || 'N/A'}</div>
                     </td>
                     <td className="px-6 py-4">
                       <div className="text-sm text-gray-600">
@@ -135,7 +133,7 @@ export default function InvoicesPage() {
                     </td>
                     <td className="px-6 py-4">
                       <div className="font-semibold text-gray-900">
-                        ₹{invoice.totals.grandTotal.toLocaleString('en-IN')}
+                        ₹{invoice.amount.toLocaleString('en-IN')}
                       </div>
                     </td>
                     <td className="px-6 py-4">

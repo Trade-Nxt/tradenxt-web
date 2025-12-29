@@ -8,9 +8,8 @@ import { orderApprovalService } from '@/services/orderApprovalService';
 interface Order {
   _id: string;
   orderNumber: string;
-  branchId: {
-    branchName: string;
-    branchCode: string;
+  customerId: {
+    companyName: string;
   };
   placedBy: {
     firstName: string;
@@ -125,7 +124,7 @@ export default function PendingApprovalsPage() {
                     <div className="flex items-center gap-4 mt-2 text-sm text-gray-600">
                       <div className="flex items-center gap-1">
                         <Building2 className="w-4 h-4" />
-                        <span>{order.branchId.branchName}</span>
+                        <span>{order.customerId?.companyName || 'N/A'}</span>
                       </div>
                       <div className="flex items-center gap-1">
                         <Package className="w-4 h-4" />

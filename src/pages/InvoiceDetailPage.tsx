@@ -12,6 +12,7 @@ interface Invoice {
   status: string;
   paymentTerms: string;
   notes: string;
+  amount: number;
   items: Array<{
     name: string;
     sku: string;
@@ -21,14 +22,7 @@ interface Invoice {
     gstAmount: number;
     totalAmount: number;
   }>;
-  totals: {
-    subtotal: number;
-    totalDiscount: number;
-    taxableAmount: number;
-    gstTotal: number;
-    grandTotal: number;
-  };
-  orderId: {
+  orderId?: {
     _id: string;
     orderNumber: string;
   };
@@ -72,7 +66,7 @@ export default function InvoiceDetailPage() {
     switch (status) {
       case 'paid': return 'bg-green-100 text-green-700';
       case 'sent': return 'bg-blue-100 text-blue-700';
-      case 'overdue': return 'bg-red-100 text-red-700';
+      case 'pending': return 'bg-red-100 text-red-700';
       case 'cancelled': return 'bg-gray-100 text-gray-700';
       default: return 'bg-gray-100 text-gray-700';
     }
@@ -130,9 +124,13 @@ export default function InvoiceDetailPage() {
             <div>
               <h1 className="text-3xl font-bold text-gray-900 mb-2">{invoice.invoiceNumber}</h1>
               <p className="text-gray-600">
-                Order: <span className="font-medium text-blue-600 cursor-pointer" onClick={() => navigate(`/orders/${invoice.orderId._id}`)}>
-                  {invoice.orderId.orderNumber}
-                </span>
+                {invoice.orderId ? (
+                  <>Order: <span className="font-medium text-blue-600 cursor-pointer" onClick={() => navigate(`/orders/${invoice.orderId!._id}`)}>
+                    {invoice.orderId.orderNumber}
+                  </span></>
+                ) : (
+                  <span className="text-gray-500">No order reference</span>
+                )}
               </p>
             </div>
             <span className={`text-sm px-3 py-1 rounded font-medium ${getStatusColor(invoice.status)}`}>
@@ -204,17 +202,9 @@ export default function InvoiceDetailPage() {
           {/* Totals */}
           <div className="flex justify-end">
             <div className="w-80 space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-600">Subtotal:</span>
-                <span className="font-medium">₹{invoice.totals.subtotal.toLocaleString('en-IN')}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-600">GST Total:</span>
-                <span className="font-medium">₹{invoice.totals.gstTotal.toLocaleString('en-IN')}</span>
-              </div>
               <div className="flex justify-between text-lg font-bold pt-2 border-t border-gray-200">
-                <span>Grand Total:</span>
-                <span>₹{invoice.totals.grandTotal.toLocaleString('en-IN')}</span>
+                <span>Total Amount:</span>
+                <span>₹{invoice.amount.toLocaleString('en-IN')}</span>
               </div>
             </div>
           </div>

@@ -86,6 +86,61 @@ const products = [
   }
 ]
 
+// Mock branches data
+let branches = [
+  {
+    _id: '6942558199be39c8e8607dab',
+    branchName: 'Main Branch',
+    branchCode: 'MB001',
+    contactDetails: {
+      email: 'main@company.com',
+      phone: '+1234567890'
+    },
+    addresses: {
+      billing: {
+        city: 'New York',
+        state: 'NY'
+      }
+    },
+    isActive: true,
+    createdAt: '2024-01-01T00:00:00.000Z'
+  },
+  {
+    _id: '6942558199be39c8e8607dac',
+    branchName: 'West Branch',
+    branchCode: 'WB002',
+    contactDetails: {
+      email: 'west@company.com',
+      phone: '+1234567891'
+    },
+    addresses: {
+      billing: {
+        city: 'Los Angeles',
+        state: 'CA'
+      }
+    },
+    isActive: true,
+    createdAt: '2024-01-02T00:00:00.000Z'
+  },
+  {
+    _id: '694b9f24eee81828c6939817',
+    branchName: 'East Branch',
+    branchCode: 'EB003',
+    contactDetails: {
+      email: 'east@company.com',
+      phone: '+1234567892'
+    },
+    addresses: {
+      billing: {
+        city: 'Miami',
+        state: 'FL'
+      }
+    },
+    isActive: true,
+    createdAt: '2024-01-03T00:00:00.000Z'
+  }
+]
+
 app.post('/api/v1/auth/login', (req, res) => {
   const { email, password } = req.body
   
@@ -120,6 +175,23 @@ app.get('/api/v1/catalog/products/:id', (req, res) => {
   } else {
     res.status(404).json({ error: 'Product not found' })
   }
+})
+
+// Branch endpoints
+app.get('/api/v1/branches', (req, res) => {
+  res.json({ branches })
+})
+
+app.delete('/api/v1/branches/:id', (req, res) => {
+  const branchId = req.params.id
+  const branchIndex = branches.findIndex(b => b._id === branchId)
+  
+  if (branchIndex === -1) {
+    return res.status(404).json({ error: 'Branch not found' })
+  }
+  
+  branches.splice(branchIndex, 1)
+  res.json({ message: 'Branch deleted successfully' })
 })
 
 app.listen(5000, () => {

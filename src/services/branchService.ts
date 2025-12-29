@@ -11,7 +11,12 @@ const getAuthHeader = () => {
 export const branchService = {
   // Get all branches for a customer
   getBranches: async (customerId: string, params?: { page?: number; limit?: number; search?: string }) => {
-    const response = await axios.get(`${API_URL}/customers/${customerId}/branches`, {
+    // If no customerId provided, use direct branches endpoint for admin
+    const endpoint = customerId ? 
+      `${API_URL}/customers/${customerId}/branches` : 
+      `${API_URL}/branches`;
+    
+    const response = await axios.get(endpoint, {
       headers: getAuthHeader(),
       params
     });
@@ -28,7 +33,12 @@ export const branchService = {
 
   // Create branch
   createBranch: async (customerId: string, branchData: any) => {
-    const response = await axios.post(`${API_URL}/customers/${customerId}/branches`, branchData, {
+    // If no customerId provided, use direct branches endpoint for admin
+    const endpoint = customerId ? 
+      `${API_URL}/customers/${customerId}/branches` : 
+      `${API_URL}/branches`;
+    
+    const response = await axios.post(endpoint, branchData, {
       headers: getAuthHeader()
     });
     return response.data;

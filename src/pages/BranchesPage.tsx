@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/stores/authStore';
 import { branchService } from '@/services/branchService';
 import Header from '@/components/Header';
-import { Plus, Building2, Users, Wallet } from 'lucide-react';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import { Plus, Building2, Users, Wallet, Trash2 } from 'lucide-react';
 
 interface Branch {
   _id: string;
@@ -29,6 +30,11 @@ export default function BranchesPage() {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [deleteDialog, setDeleteDialog] = useState<{
+    isOpen: boolean;
+    branchId: string;
+    branchName: string;
+  }>({ isOpen: false, branchId: '', branchName: '' });
 
   useEffect(() => {
     if (!isMainAdmin()) {
@@ -40,17 +46,28 @@ export default function BranchesPage() {
 
   const fetchBranches = async () => {
     try {
-      if (!user?.customerId) {
-        setError('Customer ID not found');
-        setLoading(false);
-        return;
-      }
-      const data = await branchService.getBranches(user.customerId);
+      // For admin users without customerId, pass empty string to use direct /branches endpoint
+      const customerId = user?.customerId || '';
+      const data = await branchService.getBranches(customerId);
       setBranches(data.branches || []);
     } catch (err: any) {
       setError(err.response?.data?.error || 'Failed to load branches');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDeleteBranch = async (branchId: string, branchName: string) => {
+    setDeleteDialog({ isOpen: true, branchId, branchName });
+  };
+
+  const confirmDelete = async () => {
+    try {
+      await branchService.deleteBranch(deleteDialog.branchId);
+      setBranches(branches.filter(branch => branch._id !== deleteDialog.branchId));
+      setDeleteDialog({ isOpen: false, branchId: '', branchName: '' });
+    } catch (err: any) {
+      setError(err.response?.data?.error || 'Failed to delete branch');
     }
   };
 
@@ -164,12 +181,32 @@ export default function BranchesPage() {
                       <Users className="w-4 h-4" />
                       Users
                     </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteBranch(branch._id, branch.branchName);
+                      }}
+                      className="flex-1 text-sm text-red-600 hover:bg-red-50 py-2 rounded flex items-center justify-center gap-1"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      Delete
+                    </button>
                   </div>
                 </div>
               ))}
             </div>
         )}
       </div>
+
+      <ConfirmDialog
+        isOpen={deleteDialog.isOpen}
+        onClose={() => setDeleteDialog({ isOpen: false, branchId: '', branchName: '' })}
+        onConfirm={confirmDelete}
+        title="Delete Branch"
+        message={`Are you sure you want to delete branch "${deleteDialog.branchName}"? This action cannot be undone and will deactivate all branch users.`}
+        confirmText="Delete Branch"
+        type="danger"
+      />
     </div>
   );
 }
