@@ -18,6 +18,7 @@ import InvoicesPage from '@/pages/InvoicesPage'
 import InvoiceDetailPage from '@/pages/InvoiceDetailPage'
 import ManageUsersPage from '@/pages/ManageUsersPage'
 import CreateUserPage from '@/pages/CreateUserPage'
+import AnalyticsPage from '@/pages/AnalyticsPage'
 import { useAuthStore } from '@/stores/authStore'
 
 function App() {
@@ -41,6 +42,7 @@ function App() {
         <Route path="/manage-users" element={isAuthenticated ? <ManageUsersPage /> : <Navigate to="/login" replace />} />
         <Route path="/create-user" element={isAuthenticated ? <CreateUserPage /> : <Navigate to="/login" replace />} />
         <Route path="/pending-approvals" element={isAuthenticated ? <PendingApprovalsPage /> : <Navigate to="/login" replace />} />
+        <Route path="/analytics" element={isAuthenticated ? <AnalyticsPage /> : <Navigate to="/login" replace />} />
         <Route path="/budget-overview" element={isAuthenticated ? <BudgetOverviewPage /> : <Navigate to="/login" replace />} />
         <Route path="/branch-budget" element={isAuthenticated ? <BranchBudgetPage /> : <Navigate to="/login" replace />} />
         <Route path="/invoices" element={isAuthenticated ? <InvoicesPage /> : <Navigate to="/login" replace />} />

@@ -139,7 +139,7 @@ export default function Header() {
               {/* Role Badge */}
               {isMainAdmin() && (
                 <span className="hidden sm:inline-flex items-center px-2.5 py-1 text-xs font-medium bg-primary-100 text-primary-800 rounded-full">
-                  Main Admin
+                  Central Admin
                 </span>
               )}
               {isBranchUser() && (
