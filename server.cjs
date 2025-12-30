@@ -131,3 +131,53 @@ app.get('/api/v1/catalog/products/:id', (req, res) => {
 app.listen(5000, () => {
   console.log('Backend server running on http://localhost:5000')
 })
+
+// Mock orders data
+let orders = [
+  {
+    _id: 'order-1',
+    orderNumber: 'ORD-001',
+    status: 'pending',
+    totalAmount: 1299.99,
+    items: [
+      { productId: '1', quantity: 2, price: 299.99 },
+      { productId: '2', quantity: 1, price: 89.99 }
+    ],
+    createdAt: '2024-12-29T10:00:00.000Z'
+  },
+  {
+    _id: 'order-2',
+    orderNumber: 'ORD-002',
+    status: 'approved',
+    totalAmount: 549.99,
+    items: [
+      { productId: '4', quantity: 1, price: 549.99 }
+    ],
+    createdAt: '2024-12-28T15:30:00.000Z'
+  }
+]
+
+// Orders endpoints
+app.get('/api/v1/orders', (req, res) => {
+  res.json({ orders })
+})
+
+app.get('/api/v1/orders/:id', (req, res) => {
+  const order = orders.find(o => o._id === req.params.id)
+  if (order) {
+    res.json({ order })
+  } else {
+    res.status(404).json({ error: 'Order not found' })
+  }
+})
+
+// Categories endpoint
+app.get('/api/v1/categories', (req, res) => {
+  const categories = [
+    { _id: 'cat1', name: 'Industrial' },
+    { _id: 'cat2', name: 'Electronics' },
+    { _id: 'cat3', name: 'Furniture' },
+    { _id: 'cat4', name: 'Tools' }
+  ]
+  res.json({ categories })
+})
