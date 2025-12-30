@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { CheckCircle, XCircle, Clock } from 'lucide-react';
+import { CheckCircle, XCircle, Clock, Package } from 'lucide-react';
 import Header from '@/components/Header';
 import StatusBadge from '@/components/ui/StatusBadge';
+import DeliveryProofUpload from '@/components/DeliveryProofUpload';
 import { orderService } from '../services/orderService';
 import { useAuthStore } from '@/stores/authStore';
 
@@ -47,17 +48,25 @@ interface Order {
     gstTotal: number;
     grandTotal: number;
   };
+  deliveryProof?: {
+    imageUrl: string;
+    uploadedBy: string;
+    uploadedAt: string;
+  };
 }
 
 export default function OrderDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { isBranchUser } = useAuthStore();
+  const { isBranchUser, user } = useAuthStore();
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
+  const [markingDelivered, setMarkingDelivered] = useState(false);
 
   const orderCreated = location.state?.orderCreated;
+
+  const isCustomerAdmin = user?.role === 'customer_admin';
 
   useEffect(() => {
     if (id) {
@@ -73,6 +82,23 @@ export default function OrderDetailPage() {
       console.error('Failed to fetch order:', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleMarkAsDelivered = async () => {
+    if (!order?.deliveryProof?.imageUrl) {
+      alert('Please upload delivery proof before marking as delivered');
+      return;
+    }
+
+    setMarkingDelivered(true);
+    try {
+      await orderService.updateOrderStatus(order._id, 'delivered', 'Order marked as delivered');
+      await fetchOrder();
+    } catch (err: any) {
+      alert(err.response?.data?.error || 'Failed to update order status');
+    } finally {
+      setMarkingDelivered(false);
     }
   };
 
@@ -222,6 +248,53 @@ export default function OrderDetailPage() {
                   <p>{order.deliveryDetails.address.city}, {order.deliveryDetails.address.state}</p>
                   <p>{order.deliveryDetails.address.pincode}</p>
                 </div>
+              </div>
+            )}
+
+            {/* Delivery Proof Section */}
+            {isCustomerAdmin && order.status === 'shipped' && !order.deliveryProof?.imageUrl && (
+              <DeliveryProofUpload orderId={order._id} onSuccess={fetchOrder} />
+            )}
+
+            {order.deliveryProof?.imageUrl && (
+              <div className="bg-white rounded-lg border border-gray-200 p-6">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                  <Package className="w-5 h-5" />
+                  Delivery Proof
+                </h3>
+                <img
+                  src={order.deliveryProof.imageUrl}
+                  alt="Delivery proof"
+                  className="w-full rounded-lg mb-3"
+                />
+                <p className="text-sm text-gray-600">
+                  Uploaded on {new Date(order.deliveryProof.uploadedAt).toLocaleDateString('en-IN', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </p>
+                {isCustomerAdmin && order.status === 'shipped' && (
+                  <button
+                    onClick={handleMarkAsDelivered}
+                    disabled={markingDelivered}
+                    className="w-full mt-4 bg-green-600 text-white py-3 rounded-lg font-medium hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  >
+                    {markingDelivered ? (
+                      <>
+                        <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        Updating...
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle className="w-5 h-5" />
+                        Mark as Delivered
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
             )}
           </div>

@@ -41,4 +41,18 @@ export const orderService = {
     const response = await api.get(`/orders/${id}`);
     return response.data;
   },
+
+  uploadDeliveryProof: async (orderId: string, imageFile: File) => {
+    const formData = new FormData();
+    formData.append('image', imageFile);
+    const response = await api.post(`/orders/${orderId}/delivery-proof`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+    return response.data;
+  },
+
+  updateOrderStatus: async (orderId: string, status: string, comments?: string) => {
+    const response = await api.put(`/orders/${orderId}/status`, { status, comments });
+    return response.data;
+  },
 };
