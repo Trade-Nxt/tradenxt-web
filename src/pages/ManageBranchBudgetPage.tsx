@@ -53,7 +53,7 @@ export default function ManageBranchBudgetPage() {
     setSaving(true);
     try {
       if (budget) {
-        await budgetService.updateBudget(budget._id, {
+        await budgetService.updateBranchBudget(id!, {
           allocatedAmount: Number(formData.allocatedAmount),
           period: formData.period,
           startDate: formData.startDate,

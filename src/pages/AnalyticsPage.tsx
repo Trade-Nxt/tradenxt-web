@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BarChart3, TrendingUp, TrendingDown, Users, Package, DollarSign, Calendar, ArrowUpRight, ArrowDownRight, Activity, Target, Award, Clock } from 'lucide-react';
+import { BarChart3, TrendingUp, TrendingDown, Users, Package, DollarSign, Calendar, ArrowUpRight, ArrowDownRight, Activity, Target, Award, Clock, Download, Filter } from 'lucide-react';
 import Header from '@/components/Header';
 import { useAuthStore } from '@/stores/authStore';
 import { orderService } from '@/services/orderService';
@@ -10,6 +10,7 @@ export default function AnalyticsPage() {
   const navigate = useNavigate();
   const { user, isMainAdmin, isBranchUser } = useAuthStore();
   const [loading, setLoading] = useState(true);
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [analyticsData, setAnalyticsData] = useState({
     totalOrders: 0,
     totalSpent: 0,
@@ -22,18 +23,58 @@ export default function AnalyticsPage() {
 
   useEffect(() => {
     fetchAnalyticsData();
-  }, []);
+  }, [selectedYear]);
 
+  const handleExport = () => {
+    const exportData = {
+      year: selectedYear,
+      summary: {
+        totalOrders: analyticsData.totalOrders,
+        totalSpent: analyticsData.totalSpent,
+        avgOrderValue: analyticsData.avgOrderValue,
+        completionRate: analyticsData.completionRate,
+        monthlyGrowth: analyticsData.monthlyGrowth
+      },
+      topCategories: analyticsData.topCategories,
+      recentActivity: analyticsData.recentActivity
+    };
+    
+    const dataStr = JSON.stringify(exportData, null, 2);
+    const dataBlob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(dataBlob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `analytics-report-${selectedYear}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const getAvailableYears = () => {
+    const currentYear = new Date().getFullYear();
+    const years = [];
+    for (let year = 2020; year <= 2030; year++) {
+      years.push(year);
+    }
+    return years.sort((a, b) => b - a); // Sort descending (newest first)
+  };
   const fetchAnalyticsData = async () => {
     try {
       const ordersRes = await orderService.getOrders();
       const orders = ordersRes.orders || [];
       
-      // Calculate analytics
-      const totalOrders = orders.length;
-      const totalSpent = orders.reduce((sum, order) => sum + (order.totals?.grandTotal || order.totalAmount || 0), 0);
+      // Filter orders by selected year
+      const filteredOrders = orders.filter(order => {
+        const orderYear = new Date(order.createdAt).getFullYear();
+        return orderYear === selectedYear;
+      });
+      
+      // Calculate analytics for filtered data
+      const totalOrders = filteredOrders.length;
+      const totalSpent = filteredOrders.reduce((sum, order) => sum + (order.totals?.grandTotal || order.totalAmount || 0), 0);
       const avgOrderValue = totalOrders > 0 ? totalSpent / totalOrders : 0;
-      const completedOrders = orders.filter(order => order.status === 'delivered' || order.status === 'completed').length;
+      const completedOrders = filteredOrders.filter(order => order.status === 'delivered' || order.status === 'completed').length;
       const completionRate = totalOrders > 0 ? (completedOrders / totalOrders) * 100 : 0;
       
       // Mock monthly growth (in real app, this would come from historical data)
@@ -54,7 +95,7 @@ export default function AnalyticsPage() {
         completionRate,
         monthlyGrowth,
         topCategories,
-        recentActivity: orders.slice(0, 5)
+        recentActivity: filteredOrders.slice(0, 5)
       });
     } catch (error) {
       console.error('Error fetching analytics data:', error);
@@ -95,10 +136,30 @@ export default function AnalyticsPage() {
               <h1 className="text-3xl font-bold text-slate-900">Analytics & Insights</h1>
               <p className="text-slate-600 mt-2">Comprehensive view of your procurement performance</p>
             </div>
-            <div className="flex items-center gap-3">
-              <div className="text-right">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="text-right sm:text-left">
                 <p className="text-sm text-slate-500">Last Updated</p>
                 <p className="font-semibold text-slate-900">{new Date().toLocaleDateString()}</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="bg-white rounded-lg border border-slate-200 px-3 py-2 shadow-sm">
+                  <select
+                    value={selectedYear}
+                    onChange={(e) => setSelectedYear(Number(e.target.value))}
+                    className="text-sm font-medium text-slate-700 bg-transparent border-none outline-none cursor-pointer"
+                  >
+                    {getAvailableYears().map(year => (
+                      <option key={year} value={year}>{year}</option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  onClick={handleExport}
+                  className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg font-medium text-sm transition-colors shadow-lg hover:shadow-xl"
+                >
+                  <Download className="w-4 h-4" />
+                  Export {selectedYear}
+                </button>
               </div>
             </div>
           </div>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { CheckCircle, XCircle, Clock, Package } from 'lucide-react';
+import { CheckCircle, XCircle, Clock, Package, MapPin, Truck, ShoppingCart } from 'lucide-react';
 import Header from '@/components/Header';
 import StatusBadge from '@/components/ui/StatusBadge';
 import DeliveryProofUpload from '@/components/DeliveryProofUpload';
@@ -35,13 +35,19 @@ interface Order {
   approvedAt?: string;
   rejectionReason?: string;
   items: OrderItem[];
-  deliveryDetails: {
-    address: {
+  deliveryDetails?: {
+    address?: {
       street: string;
       city: string;
       state: string;
       pincode: string;
     };
+  };
+  deliveryAddress?: {
+    street: string;
+    city: string;
+    state: string;
+    pincode: string;
   };
   totals: {
     subtotal: number;
@@ -63,6 +69,7 @@ export default function OrderDetailPage() {
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [markingDelivered, setMarkingDelivered] = useState(false);
+  const [savedAddress, setSavedAddress] = useState<any>(null);
 
   const orderCreated = location.state?.orderCreated;
 
@@ -71,18 +78,46 @@ export default function OrderDetailPage() {
   useEffect(() => {
     if (id) {
       fetchOrder();
+      // Load saved address from localStorage
+      const savedAddr = localStorage.getItem(`deliveryAddress_${id}`);
+      if (savedAddr) {
+        setSavedAddress(JSON.parse(savedAddr));
+      }
     }
   }, [id]);
 
   const fetchOrder = async () => {
     try {
+      console.log('=== FETCH ORDER DEBUG START ===');
+      console.log('Fetching order with ID:', id);
       const response = await orderService.getOrderById(id!);
+      console.log('Order fetch response:', response);
+      console.log('Order object:', response.order);
       setOrder(response.order);
     } catch (err) {
       console.error('Failed to fetch order:', err);
     } finally {
       setLoading(false);
     }
+    console.log('=== FETCH ORDER DEBUG END ===');
+  };
+
+  const getOrderStatusSteps = () => {
+    const steps = [
+      { key: 'pending', label: 'Order Placed', icon: ShoppingCart },
+      { key: 'confirmed', label: 'Confirmed', icon: CheckCircle },
+      { key: 'shipped', label: 'Shipped', icon: Truck },
+      { key: 'delivered', label: 'Delivered', icon: Package }
+    ];
+
+    const statusOrder = ['pending', 'confirmed', 'shipped', 'delivered'];
+    const currentIndex = statusOrder.indexOf(order?.status || 'pending');
+
+    return steps.map((step, index) => ({
+      ...step,
+      completed: index <= currentIndex,
+      current: index === currentIndex
+    }));
   };
 
   const handleMarkAsDelivered = async () => {
@@ -99,6 +134,15 @@ export default function OrderDetailPage() {
       alert(err.response?.data?.error || 'Failed to update order status');
     } finally {
       setMarkingDelivered(false);
+    }
+  };
+
+  const handleStatusChange = async (newStatus: string) => {
+    try {
+      await orderService.updateOrderStatus(order!._id, newStatus, `Status changed to ${newStatus}`);
+      await fetchOrder();
+    } catch (err: any) {
+      alert(err.response?.data?.error || 'Failed to update order status');
     }
   };
 
@@ -169,6 +213,22 @@ export default function OrderDetailPage() {
             </div>
             <StatusBadge status={order.status as any} size="md" />
           </div>
+          
+          {/* Status Change Buttons for Testing */}
+          <div className="mt-4 flex gap-2 flex-wrap">
+            <button
+              onClick={() => handleStatusChange('confirmed')}
+              className="px-3 py-1 bg-blue-100 text-blue-700 rounded text-sm hover:bg-blue-200"
+            >
+              Mark Confirmed
+            </button>
+            <button
+              onClick={() => handleStatusChange('shipped')}
+              className="px-3 py-1 bg-orange-100 text-orange-700 rounded text-sm hover:bg-orange-200"
+            >
+              Mark Shipped
+            </button>
+          </div>
 
           {/* Approval Status */}
           {isBranchUser() && order.approvalStatus && order.approvalStatus !== 'not_required' && (
@@ -216,6 +276,42 @@ export default function OrderDetailPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
+            {/* Order Tracking */}
+            <div className="bg-white rounded-lg border border-gray-200 p-6">
+              <h2 className="text-xl font-bold text-gray-900 mb-6">Order Tracking</h2>
+              <div className="relative">
+                <div className="absolute left-4 top-8 bottom-0 w-0.5 bg-gray-200"></div>
+                <div className="space-y-6">
+                  {getOrderStatusSteps().map((step, index) => {
+                    const Icon = step.icon;
+                    return (
+                      <div key={step.key} className="relative flex items-center">
+                        <div className={`relative z-10 w-8 h-8 rounded-full flex items-center justify-center ${
+                          step.completed 
+                            ? 'bg-green-500 text-white' 
+                            : step.current 
+                            ? 'bg-blue-500 text-white' 
+                            : 'bg-gray-200 text-gray-400'
+                        }`}>
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <div className="ml-4">
+                          <p className={`font-medium ${
+                            step.completed || step.current ? 'text-gray-900' : 'text-gray-400'
+                          }`}>
+                            {step.label}
+                          </p>
+                          {step.current && (
+                            <p className="text-sm text-blue-600">Current Status</p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
             <div className="bg-white rounded-lg border border-gray-200 p-6">
               <h2 className="text-xl font-bold text-gray-900 mb-4">Order Items</h2>
               <div className="space-y-4">
@@ -240,63 +336,77 @@ export default function OrderDetailPage() {
               </div>
             </div>
 
-            {order.deliveryDetails?.address && (
-              <div className="bg-white rounded-lg border border-gray-200 p-6">
-                <h2 className="text-xl font-bold text-gray-900 mb-4">Delivery Address</h2>
+            {/* Delivery Address - Always show */}
+            <div className="bg-white rounded-lg border border-gray-200 p-6">
+              <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+                <MapPin className="w-5 h-5" />
+                Delivery Address
+              </h2>
+              
+              {(order.deliveryDetails?.address || order.deliveryAddress || savedAddress) ? (
                 <div className="text-gray-700">
-                  <p>{order.deliveryDetails.address.street}</p>
-                  <p>{order.deliveryDetails.address.city}, {order.deliveryDetails.address.state}</p>
-                  <p>{order.deliveryDetails.address.pincode}</p>
+                  <p>{order.deliveryDetails?.address?.street || order.deliveryAddress?.street || savedAddress?.street}</p>
+                  <p>{order.deliveryDetails?.address?.city || order.deliveryAddress?.city || savedAddress?.city}, {order.deliveryDetails?.address?.state || order.deliveryAddress?.state || savedAddress?.state}</p>
+                  <p>{order.deliveryDetails?.address?.pincode || order.deliveryAddress?.pincode || savedAddress?.pincode}</p>
                 </div>
-              </div>
-            )}
+              ) : (
+                <div className="text-gray-500 italic">
+                  <p>No delivery address provided</p>
+                </div>
+              )}
+            </div>
 
-            {/* Delivery Proof Section */}
-            {isCustomerAdmin && order.status === 'shipped' && !order.deliveryProof?.imageUrl && (
-              <DeliveryProofUpload orderId={order._id} onSuccess={fetchOrder} />
-            )}
-
-            {order.deliveryProof?.imageUrl && (
-              <div className="bg-white rounded-lg border border-gray-200 p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                  <Package className="w-5 h-5" />
-                  Delivery Proof
-                </h3>
-                <img
-                  src={order.deliveryProof.imageUrl}
-                  alt="Delivery proof"
-                  className="w-full rounded-lg mb-3"
-                />
-                <p className="text-sm text-gray-600">
-                  Uploaded on {new Date(order.deliveryProof.uploadedAt).toLocaleDateString('en-IN', {
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </p>
-                {isCustomerAdmin && order.status === 'shipped' && (
-                  <button
-                    onClick={handleMarkAsDelivered}
-                    disabled={markingDelivered}
-                    className="w-full mt-4 bg-green-600 text-white py-3 rounded-lg font-medium hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                  >
-                    {markingDelivered ? (
-                      <>
-                        <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        Updating...
-                      </>
-                    ) : (
-                      <>
-                        <CheckCircle className="w-5 h-5" />
-                        Mark as Delivered
-                      </>
-                    )}
-                  </button>
-                )}
-              </div>
-            )}
+            {/* Delivery Proof Section - Always show for testing */}
+            <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-6">
+              <h3 className="text-lg font-semibold text-blue-900 mb-4 flex items-center gap-2">
+                <Package className="w-5 h-5" />
+                📸 Delivery Proof Upload (Testing)
+              </h3>
+              
+              {!order.deliveryProof?.imageUrl ? (
+                <div>
+                  <p className="text-blue-800 mb-4 font-medium">⬇️ Upload proof of delivery below:</p>
+                  <DeliveryProofUpload orderId={order._id} onSuccess={fetchOrder} />
+                </div>
+              ) : (
+                <div>
+                  <p className="text-green-700 font-medium mb-3">✅ Delivery proof uploaded successfully!</p>
+                  <img
+                    src={order.deliveryProof.imageUrl}
+                    alt="Delivery proof"
+                    className="w-full rounded-lg mb-3"
+                  />
+                  <p className="text-sm text-gray-600 mb-4">
+                    Uploaded on {new Date(order.deliveryProof.uploadedAt).toLocaleDateString('en-IN', {
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </p>
+                  {order.status === 'shipped' && (
+                    <button
+                      onClick={handleMarkAsDelivered}
+                      disabled={markingDelivered}
+                      className="w-full bg-green-600 text-white py-3 rounded-lg font-medium hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    >
+                      {markingDelivered ? (
+                        <>
+                          <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                          Updating...
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle className="w-5 h-5" />
+                          Mark as Delivered
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="lg:col-span-1">

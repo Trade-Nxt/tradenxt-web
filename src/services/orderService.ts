@@ -26,9 +26,16 @@ export interface OrderItem {
   quantity: number;
 }
 
+export interface DeliveryAddress {
+  street: string;
+  city: string;
+  state: string;
+  pincode: string;
+}
+
 export const orderService = {
-  createOrder: async (items: OrderItem[]) => {
-    const response = await api.post('/orders', { items });
+  createOrder: async (items: OrderItem[], deliveryAddress?: DeliveryAddress) => {
+    const response = await api.post('/orders', { items, deliveryAddress });
     return response.data;
   },
 
@@ -53,6 +60,12 @@ export const orderService = {
 
   updateOrderStatus: async (orderId: string, status: string, comments?: string) => {
     const response = await api.put(`/orders/${orderId}/status`, { status, comments });
+    return response.data;
+  },
+
+  // Get delivery proof for an order
+  getDeliveryProof: async (orderId: string) => {
+    const response = await api.get(`/orders/${orderId}/delivery-proof`);
     return response.data;
   },
 };
