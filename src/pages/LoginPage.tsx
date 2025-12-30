@@ -138,8 +138,11 @@ export default function LoginPage() {
         
         {/* Footer */}
         <div className="text-center mt-6">
+          <p className="text-sm text-gray-500 mb-1">
+            TradeNXT | A ProcurAI Technologies's Initiative
+          </p>
           <p className="text-sm text-gray-400">
-            © 2025 TradeNXT. All rights reserved.
+            © 2025 Procurai Technologies. All rights reserved.
           </p>
         </div>
       </div>
