@@ -37,7 +37,7 @@ export const useAuthStore = create<AuthState>()(
       login: async (email: string, password: string) => {
         try {
           const response = await authService.login({ email, password })
-          const user = response.data.data.user
+          const user = response.data.user
           set({
             user: {
               ...user,
@@ -46,7 +46,7 @@ export const useAuthStore = create<AuthState>()(
               canApproveOrders: user.canApproveOrders || false,
               canCreateBranches: user.canCreateBranches || false
             },
-            token: response.data.data.accessToken || response.data.data.token,
+            token: response.data.accessToken,
             isAuthenticated: true
           })
         } catch (error) {
