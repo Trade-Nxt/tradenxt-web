@@ -2,7 +2,21 @@ import express from 'express'
 import cors from 'cors'
 const app = express()
 
-app.use(cors())
+// Configure CORS for Azure deployment
+const corsOptions = {
+  origin: [
+    'http://localhost:3000',
+    'http://localhost:5173',
+    'https://tradenxt-web.azurewebsites.net',
+    'https://*.azurestaticapps.net',
+    'https://*.azurewebsites.net'
+  ],
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}
+
+app.use(cors(corsOptions))
 app.use(express.json())
 
 // JWT validation middleware
@@ -27,10 +41,10 @@ const authenticateToken = (req, res, next) => {
 const users = [
   {
     id: '1',
-    email: 'admin@tradenxt.com',
-    password: 'admin123',
-    firstName: 'Admin',
-    lastName: 'User',
+    email: 'john@gmail.com',
+    password: 'john@gmail.com',
+    firstName: 'John',
+    lastName: 'Admin',
     role: 'admin',
     customerId: 'customer-1'
   },
@@ -47,6 +61,7 @@ const users = [
 
 // Mock products data
 const products = [
+  // Industrial Category
   {
     _id: '1',
     name: 'Industrial Steel Pipes',
@@ -60,6 +75,29 @@ const products = [
   },
   {
     _id: '2',
+    name: 'Heavy Duty Conveyor Belt',
+    description: 'Durable conveyor belt for manufacturing',
+    basePrice: 1799.99,
+    customPrice: 1599.99,
+    category: { _id: 'cat1', name: 'Industrial' },
+    inStock: true,
+    images: ['/api/placeholder/300/200'],
+    sku: 'HDB-002'
+  },
+  {
+    _id: '3',
+    name: 'Industrial Welding Machine',
+    description: 'Professional grade welding equipment',
+    basePrice: 2799.99,
+    customPrice: 2499.99,
+    category: { _id: 'cat1', name: 'Industrial' },
+    inStock: true,
+    images: ['/api/placeholder/300/200'],
+    sku: 'IWM-003'
+  },
+  // Electronics Category
+  {
+    _id: '4',
     name: 'Commercial LED Lights',
     description: 'Energy-efficient LED lighting solutions',
     basePrice: 99.99,
@@ -67,10 +105,33 @@ const products = [
     category: { _id: 'cat2', name: 'Electronics' },
     inStock: true,
     images: ['/api/placeholder/300/200'],
-    sku: 'LED-002'
+    sku: 'LED-004'
   },
   {
-    _id: '3',
+    _id: '5',
+    name: 'Security Camera System',
+    description: '8-channel HD security camera system',
+    basePrice: 899.99,
+    customPrice: 799.99,
+    category: { _id: 'cat2', name: 'Electronics' },
+    inStock: true,
+    images: ['/api/placeholder/300/200'],
+    sku: 'SCS-005'
+  },
+  {
+    _id: '6',
+    name: 'Network Switch 24-Port',
+    description: 'Managed Gigabit Ethernet switch',
+    basePrice: 399.99,
+    customPrice: 349.99,
+    category: { _id: 'cat2', name: 'Electronics' },
+    inStock: true,
+    images: ['/api/placeholder/300/200'],
+    sku: 'NSW-006'
+  },
+  // Furniture Category
+  {
+    _id: '7',
     name: 'Office Furniture Set',
     description: 'Complete office furniture package',
     basePrice: 1499.99,
@@ -78,29 +139,97 @@ const products = [
     category: { _id: 'cat3', name: 'Furniture' },
     inStock: true,
     images: ['/api/placeholder/300/200'],
-    sku: 'OFS-003'
+    sku: 'OFS-007'
   },
   {
-    _id: '4',
-    name: 'Power Tools Kit',
-    description: 'Professional grade power tools',
-    basePrice: 599.99,
-    customPrice: 549.99,
+    _id: '8',
+    name: 'Executive Conference Table',
+    description: 'Premium wooden conference table for 12 people',
+    basePrice: 2499.99,
+    customPrice: 2199.99,
+    category: { _id: 'cat3', name: 'Furniture' },
+    inStock: true,
+    images: ['/api/placeholder/300/200'],
+    sku: 'ECT-008'
+  },
+  {
+    _id: '9',
+    name: 'Ergonomic Office Chairs',
+    description: 'Set of 6 ergonomic office chairs',
+    basePrice: 999.99,
+    customPrice: 899.99,
+    category: { _id: 'cat3', name: 'Furniture' },
+    inStock: true,
+    images: ['/api/placeholder/300/200'],
+    sku: 'EOC-009'
+  },
+  // Tools Category
+  {
+    _id: '10',
+    name: 'Professional Tool Kit',
+    description: '150-piece professional mechanic tool set',
+    basePrice: 499.99,
+    customPrice: 449.99,
     category: { _id: 'cat4', name: 'Tools' },
     inStock: true,
     images: ['/api/placeholder/300/200'],
-    sku: 'PTK-004'
+    sku: 'PTK-010'
   },
   {
-    _id: '5',
-    name: 'Safety Equipment Bundle',
-    description: 'Complete safety gear for industrial work',
-    basePrice: 199.99,
-    customPrice: 179.99,
-    category: { _id: 'cat1', name: 'Industrial' },
+    _id: '11',
+    name: 'Cordless Drill Set',
+    description: 'Heavy-duty cordless drill with accessories',
+    basePrice: 229.99,
+    customPrice: 199.99,
+    category: { _id: 'cat4', name: 'Tools' },
     inStock: true,
     images: ['/api/placeholder/300/200'],
-    sku: 'SEB-005'
+    sku: 'CDS-011'
+  },
+  {
+    _id: '12',
+    name: 'Hydraulic Jack Set',
+    description: '3-ton hydraulic floor jack with stands',
+    basePrice: 369.99,
+    customPrice: 329.99,
+    category: { _id: 'cat4', name: 'Tools' },
+    inStock: true,
+    images: ['/api/placeholder/300/200'],
+    sku: 'HJS-012'
+  },
+  // Safety Equipment Category
+  {
+    _id: '13',
+    name: 'Safety Helmet Pack',
+    description: 'Pack of 10 industrial safety helmets',
+    basePrice: 169.99,
+    customPrice: 149.99,
+    category: { _id: 'cat5', name: 'Safety' },
+    inStock: true,
+    images: ['/api/placeholder/300/200'],
+    sku: 'SHP-013'
+  },
+  {
+    _id: '14',
+    name: 'Fire Extinguisher Set',
+    description: 'Set of 4 ABC dry chemical fire extinguishers',
+    basePrice: 329.99,
+    customPrice: 299.99,
+    category: { _id: 'cat5', name: 'Safety' },
+    inStock: true,
+    images: ['/api/placeholder/300/200'],
+    sku: 'FES-014'
+  },
+  {
+    _id: '15',
+    name: 'First Aid Station',
+    description: 'Complete workplace first aid station',
+    basePrice: 219.99,
+    customPrice: 189.99,
+    category: { _id: 'cat5', name: 'Safety' },
+    inStock: true,
+    images: ['/api/placeholder/300/200'],
+    sku: 'FAS-015'
   }
 ]
 
@@ -306,6 +435,8 @@ app.post('/api/v1/orders', authenticateToken, (req, res) => {
   res.status(201).json({ order: newOrder })
 })
 
-app.listen(5000, () => {
-  console.log('Backend server running on http://localhost:5000')
+const PORT = process.env.PORT || 5000
+
+app.listen(PORT, () => {
+  console.log(`Backend server running on port ${PORT}`)
 })

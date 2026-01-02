@@ -5,8 +5,8 @@ import { useAuthStore } from '@/stores/authStore'
 
 export default function LoginPage() {
   const [formData, setFormData] = useState({
-    email: 'admin@tradenxt.com',
-    password: 'admin123'
+    email: 'john@gmail.com',
+    password: 'john@gmail.com'
   })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
