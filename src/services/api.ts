@@ -1,8 +1,18 @@
 import axios from 'axios'
 import { useAuthStore } from '@/stores/authStore'
 
+// Environment-based API URL configuration
+const getBaseURL = () => {
+  // In development, use local backend or proxy
+  if (import.meta.env.DEV) {
+    return '/api/v1' // This will use Vite proxy to localhost:5000
+  }
+  // In production, use Azure backend
+  return 'https://tradenxt-server.azurewebsites.net/api/v1'
+}
+
 const api = axios.create({
-  baseURL: 'https://tradenxt-server.azurewebsites.net/api/v1',
+  baseURL: getBaseURL(),
   timeout: 10000
 })
 
