@@ -12,7 +12,7 @@ const getBaseURL = () => {
 }
 
 const api = axios.create({
-  baseURL: getBaseURL(),
+  baseURL: 'https://tradenxt-server.azurewebsites.net/api/v1',
   timeout: 10000
 })
 

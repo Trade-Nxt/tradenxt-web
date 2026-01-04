@@ -48,7 +48,7 @@ export default function ProductDetailPage() {
       const storage = localStorage.getItem('auth-storage');
       const token = storage ? JSON.parse(storage).state?.token : '';
       
-      const res = await axios.get('http://localhost:5000/api/v1/catalog/products', {
+      const res = await axios.get('https://tradenxt-server.azurewebsites.net/api/v1/catalog/products', {
         headers: { Authorization: `Bearer ${token}` }
       });
       
