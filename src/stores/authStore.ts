@@ -8,8 +8,9 @@ interface User {
   firstName: string
   lastName: string
   role: string
+  displayRole?: string
   customerId: string
-  userType?: 'main_admin' | 'branch_user'
+  userType?: 'central_admin' | 'branch_admin'
   branchId?: string
   canApproveOrders?: boolean
   canCreateBranches?: boolean
@@ -21,10 +22,13 @@ interface AuthState {
   isAuthenticated: boolean
   login: (email: string, password: string) => Promise<void>
   logout: () => void
-  isMainAdmin: () => boolean
-  isBranchUser: () => boolean
+  isCentralAdmin: () => boolean
+  isBranchAdmin: () => boolean
   canManageBranches: () => boolean
   canApprove: () => boolean
+  // Legacy aliases for backward compatibility
+  isMainAdmin: () => boolean
+  isBranchUser: () => boolean
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -41,7 +45,7 @@ export const useAuthStore = create<AuthState>()(
           set({
             user: {
               ...user,
-              userType: user.userType || 'main_admin',
+              userType: user.userType || 'central_admin',
               branchId: user.branchId || null,
               canApproveOrders: user.canApproveOrders || false,
               canCreateBranches: user.canCreateBranches || false
@@ -58,24 +62,39 @@ export const useAuthStore = create<AuthState>()(
         set({ user: null, token: null, isAuthenticated: false })
       },
       
-      isMainAdmin: () => {
+      isCentralAdmin: () => {
         const state = useAuthStore.getState()
-        return state.user?.userType === 'main_admin'
+        return state.user?.role === 'central_admin' || state.user?.userType === 'central_admin'
       },
       
-      isBranchUser: () => {
+      isBranchAdmin: () => {
         const state = useAuthStore.getState()
-        return state.user?.userType === 'branch_user'
+        return state.user?.role === 'branch_admin' || state.user?.userType === 'branch_admin'
       },
       
       canManageBranches: () => {
         const state = useAuthStore.getState()
-        return state.user?.canCreateBranches === true || state.user?.userType === 'main_admin'
+        return state.user?.canCreateBranches === true || 
+               state.user?.role === 'central_admin' || 
+               state.user?.userType === 'central_admin'
       },
       
       canApprove: () => {
         const state = useAuthStore.getState()
-        return state.user?.canApproveOrders === true || state.user?.userType === 'main_admin'
+        return state.user?.canApproveOrders === true || 
+               state.user?.role === 'central_admin' || 
+               state.user?.userType === 'central_admin'
+      },
+      
+      // Legacy aliases for backward compatibility
+      isMainAdmin: () => {
+        const state = useAuthStore.getState()
+        return state.user?.role === 'central_admin' || state.user?.userType === 'central_admin'
+      },
+      
+      isBranchUser: () => {
+        const state = useAuthStore.getState()
+        return state.user?.role === 'branch_admin' || state.user?.userType === 'branch_admin'
       }
     }),
     { name: 'auth-storage' }

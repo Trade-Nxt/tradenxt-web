@@ -7,7 +7,7 @@ import { useState, useRef, useEffect } from 'react';
 export default function Header() {
   const navigate = useNavigate();
   const { getTotalItems } = useCartStore();
-  const { user, logout, isMainAdmin, isBranchUser } = useAuthStore();
+  const { user, logout, isCentralAdmin, isBranchAdmin } = useAuthStore();
   const [showDropdown, setShowDropdown] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -77,7 +77,7 @@ export default function Header() {
                 >
                   Orders
                 </button>
-                {isMainAdmin() && (
+                {isCentralAdmin() && (
                   <div className="relative group">
                     <button className="flex items-center gap-1 px-3 py-2 text-sm font-medium text-slate-700 hover:text-slate-900 hover:bg-white/50 rounded-md transition-colors duration-150">
                       Management
@@ -136,15 +136,14 @@ export default function Header() {
                 </div>
               )}
               
-              {/* Role Badge */}
-              {isMainAdmin() && (
-                <span className="hidden sm:inline-flex items-center px-2.5 py-1 text-xs font-medium bg-primary-100 text-primary-800 rounded-full">
-                  Central Admin
-                </span>
-              )}
-              {isBranchUser() && (
-                <span className="hidden sm:inline-flex items-center px-2.5 py-1 text-xs font-medium bg-success-100 text-success-800 rounded-full">
-                  Branch User
+              {/* Role Badge - Use displayRole from API response */}
+              {user?.displayRole && (
+                <span className={`hidden sm:inline-flex items-center px-2.5 py-1 text-xs font-medium rounded-full ${
+                  isCentralAdmin() 
+                    ? 'bg-primary-100 text-primary-800' 
+                    : 'bg-success-100 text-success-800'
+                }`}>
+                  {user.displayRole}
                 </span>
               )}
 
@@ -224,8 +223,8 @@ export default function Header() {
 
                     {/* Menu Items */}
                     <div className="p-2">
-                      {/* Main Admin Menu */}
-                      {isMainAdmin() && (
+                      {/* Central Admin Menu */}
+                      {isCentralAdmin() && (
                         <>
                           <button
                             onClick={() => {
@@ -261,8 +260,8 @@ export default function Header() {
                         </>
                       )}
 
-                      {/* Branch User Menu */}
-                      {isBranchUser() && (
+                      {/* Branch Admin Menu */}
+                      {isBranchAdmin() && (
                         <>
                           <button
                             onClick={() => {
