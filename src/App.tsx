@@ -20,6 +20,7 @@ import ManageUsersPage from '@/pages/ManageUsersPage'
 import CreateUserPage from '@/pages/CreateUserPage'
 import AnalyticsPage from '@/pages/AnalyticsPage'
 import { useAuthStore } from '@/stores/authStore'
+import { ProtectedRoute } from '@/components/ProtectedRoute'
 
 function App() {
   const { isAuthenticated } = useAuthStore()
@@ -27,26 +28,73 @@ function App() {
   return (
     <div className="min-h-screen bg-slate-50">
       <Routes>
+        {/* Public Routes */}
         <Route path="/login" element={isAuthenticated ? <Navigate to="/home" replace /> : <LoginPage />} />
-        <Route path="/home" element={isAuthenticated ? <HomePage /> : <Navigate to="/login" replace />} />
-        <Route path="/products" element={isAuthenticated ? <ProductsPage /> : <Navigate to="/login" replace />} />
-        <Route path="/product/:id" element={isAuthenticated ? <ProductDetailPage /> : <Navigate to="/login" replace />} />
-        <Route path="/cart" element={isAuthenticated ? <CartPage /> : <Navigate to="/login" replace />} />
-        <Route path="/checkout" element={isAuthenticated ? <CheckoutPage /> : <Navigate to="/login" replace />} />
-        <Route path="/orders" element={isAuthenticated ? <OrdersPage /> : <Navigate to="/login" replace />} />
-        <Route path="/orders/:id" element={isAuthenticated ? <OrderDetailPage /> : <Navigate to="/login" replace />} />
-        <Route path="/branches" element={isAuthenticated ? <BranchesPage /> : <Navigate to="/login" replace />} />
-        <Route path="/branches/create" element={isAuthenticated ? <CreateBranchPage /> : <Navigate to="/login" replace />} />
-        <Route path="/branches/:id/budget" element={isAuthenticated ? <ManageBranchBudgetPage /> : <Navigate to="/login" replace />} />
-        <Route path="/branches/:id/users" element={isAuthenticated ? <BranchUsersPage /> : <Navigate to="/login" replace />} />
-        <Route path="/manage-users" element={isAuthenticated ? <ManageUsersPage /> : <Navigate to="/login" replace />} />
-        <Route path="/create-user" element={isAuthenticated ? <CreateUserPage /> : <Navigate to="/login" replace />} />
-        <Route path="/pending-approvals" element={isAuthenticated ? <PendingApprovalsPage /> : <Navigate to="/login" replace />} />
-        <Route path="/analytics" element={isAuthenticated ? <AnalyticsPage /> : <Navigate to="/login" replace />} />
-        <Route path="/budget-overview" element={isAuthenticated ? <BudgetOverviewPage /> : <Navigate to="/login" replace />} />
-        <Route path="/branch-budget" element={isAuthenticated ? <BranchBudgetPage /> : <Navigate to="/login" replace />} />
-        <Route path="/invoices" element={isAuthenticated ? <InvoicesPage /> : <Navigate to="/login" replace />} />
-        <Route path="/invoices/:id" element={isAuthenticated ? <InvoiceDetailPage /> : <Navigate to="/login" replace />} />
+        
+        {/* Common Routes - All authenticated users */}
+        <Route path="/home" element={
+          <ProtectedRoute><HomePage /></ProtectedRoute>
+        } />
+        <Route path="/products" element={
+          <ProtectedRoute><ProductsPage /></ProtectedRoute>
+        } />
+        <Route path="/product/:id" element={
+          <ProtectedRoute><ProductDetailPage /></ProtectedRoute>
+        } />
+        <Route path="/cart" element={
+          <ProtectedRoute><CartPage /></ProtectedRoute>
+        } />
+        <Route path="/checkout" element={
+          <ProtectedRoute><CheckoutPage /></ProtectedRoute>
+        } />
+        <Route path="/orders" element={
+          <ProtectedRoute><OrdersPage /></ProtectedRoute>
+        } />
+        <Route path="/orders/:id" element={
+          <ProtectedRoute><OrderDetailPage /></ProtectedRoute>
+        } />
+        <Route path="/invoices" element={
+          <ProtectedRoute><InvoicesPage /></ProtectedRoute>
+        } />
+        <Route path="/invoices/:id" element={
+          <ProtectedRoute><InvoiceDetailPage /></ProtectedRoute>
+        } />
+        <Route path="/analytics" element={
+          <ProtectedRoute><AnalyticsPage /></ProtectedRoute>
+        } />
+        
+        {/* Central Admin Only Routes */}
+        <Route path="/branches" element={
+          <ProtectedRoute centralAdminOnly><BranchesPage /></ProtectedRoute>
+        } />
+        <Route path="/branches/create" element={
+          <ProtectedRoute centralAdminOnly><CreateBranchPage /></ProtectedRoute>
+        } />
+        <Route path="/branches/:id/budget" element={
+          <ProtectedRoute centralAdminOnly><ManageBranchBudgetPage /></ProtectedRoute>
+        } />
+        <Route path="/branches/:id/users" element={
+          <ProtectedRoute centralAdminOnly><BranchUsersPage /></ProtectedRoute>
+        } />
+        <Route path="/manage-users" element={
+          <ProtectedRoute centralAdminOnly><ManageUsersPage /></ProtectedRoute>
+        } />
+        <Route path="/create-user" element={
+          <ProtectedRoute centralAdminOnly><CreateUserPage /></ProtectedRoute>
+        } />
+        <Route path="/pending-approvals" element={
+          <ProtectedRoute centralAdminOnly><PendingApprovalsPage /></ProtectedRoute>
+        } />
+        <Route path="/budget-overview" element={
+          <ProtectedRoute centralAdminOnly><BudgetOverviewPage /></ProtectedRoute>
+        } />
+        
+        {/* Branch Admin Only Routes */}
+        <Route path="/branch-budget" element={
+          <ProtectedRoute branchAdminOnly><BranchBudgetPage /></ProtectedRoute>
+        } />
+        
+        {/* Default Route */}
         <Route path="/" element={<Navigate to={isAuthenticated ? "/home" : "/login"} replace />} />
       </Routes>
     </div>

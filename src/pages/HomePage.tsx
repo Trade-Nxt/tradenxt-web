@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ShoppingCart, Package, Wallet, BarChart3, ChevronRight, TrendingUp, Users, Clock, Star, ArrowUpRight, Zap, Target, Award, MapPin, Mail, Phone, Globe } from 'lucide-react';
+import { ShoppingCart, Package, Wallet, BarChart3, ChevronRight, TrendingUp, Users, Clock, Star, ArrowUpRight, Zap, Target, Award, MapPin, Mail, Phone, Globe, Building2 } from 'lucide-react';
 import Header from '@/components/Header';
 import ActionCard from '@/components/ui/ActionCard';
 import OrderCard from '@/components/ui/OrderCard';
@@ -8,12 +8,14 @@ import KPICard from '@/components/ui/KPICard';
 import { useAuthStore } from '@/stores/authStore';
 import { orderService } from '@/services/orderService';
 import { budgetService } from '@/services/budgetService';
+import { branchService } from '@/services/branchService';
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const { user, isBranchUser, isMainAdmin } = useAuthStore();
+  const { user, isBranchUser, isMainAdmin, isBranchAdmin, isCentralAdmin } = useAuthStore();
   const [recentOrders, setRecentOrders] = useState<any[]>([]);
   const [budgetData, setBudgetData] = useState<any>(null);
+  const [branchInfo, setBranchInfo] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -22,9 +24,21 @@ export default function HomePage() {
         const ordersRes = await orderService.getOrders();
         setRecentOrders((ordersRes.orders || []).slice(0, 5));
 
-        if (isBranchUser()) {
-          const budgetRes = await budgetService.getBranchBudget();
-          setBudgetData(budgetRes.budget);
+        // Fetch branch-specific data for branch admins
+        if (isBranchAdmin() && user?.branchId) {
+          try {
+            const budgetRes = await budgetService.getBranchBudget();
+            setBudgetData(budgetRes.budget);
+          } catch (err) {
+            console.log('Budget data not available');
+          }
+          
+          try {
+            const branchRes = await branchService.getBranchById(user.branchId);
+            setBranchInfo(branchRes.branch || branchRes);
+          } catch (err) {
+            console.log('Branch info not available');
+          }
         }
       } catch (err) {
         console.error('Error fetching dashboard data:', err);
@@ -33,7 +47,7 @@ export default function HomePage() {
       }
     };
     fetchData();
-  }, [isBranchUser]);
+  }, [isBranchAdmin, user?.branchId]);
 
   if (loading) {
     return (
@@ -92,13 +106,21 @@ export default function HomePage() {
                       })}
                     </span>
                   </div>
-                  {isBranchUser() && (
-                    <div className="flex items-center gap-2 text-white bg-white bg-opacity-20 px-4 py-2 rounded-lg">
-                      <Target className="w-4 h-4" />
-                      <span className="text-sm font-medium">Branch User</span>
-                    </div>
+                  {isBranchAdmin() && (
+                    <>
+                      <div className="flex items-center gap-2 text-white bg-white bg-opacity-20 px-4 py-2 rounded-lg">
+                        <Target className="w-4 h-4" />
+                        <span className="text-sm font-medium">Branch Admin</span>
+                      </div>
+                      {branchInfo && (
+                        <div className="flex items-center gap-2 text-white bg-white bg-opacity-20 px-4 py-2 rounded-lg">
+                          <Building2 className="w-4 h-4" />
+                          <span className="text-sm font-medium">{branchInfo.branchName || branchInfo.companyName}</span>
+                        </div>
+                      )}
+                    </>
                   )}
-                  {isMainAdmin() && (
+                  {isCentralAdmin() && (
                     <div className="flex items-center gap-2 text-white bg-white bg-opacity-20 px-4 py-2 rounded-lg">
                       <Award className="w-4 h-4" />
                       <span className="text-sm font-medium">Central Administrator</span>
@@ -171,7 +193,7 @@ export default function HomePage() {
               </button>
             </div>
 
-            {isBranchUser() && (
+            {isBranchAdmin() && (
               <div className="group bg-white rounded-2xl p-6 shadow-sm hover:shadow-xl transition-all duration-300 border border-slate-200 hover:border-orange-300 transform hover:-translate-y-1">
                 <div className="flex items-center justify-between mb-4">
                   <div className="w-14 h-14 bg-gradient-to-r from-orange-500 to-orange-600 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
@@ -190,7 +212,7 @@ export default function HomePage() {
               </div>
             )}
 
-            {isMainAdmin() && (
+            {isCentralAdmin() && (
               <div className="group bg-white rounded-2xl p-6 shadow-sm hover:shadow-xl transition-all duration-300 border border-slate-200 hover:border-purple-300 transform hover:-translate-y-1">
                 <div className="flex items-center justify-between mb-4">
                   <div className="w-14 h-14 bg-gradient-to-r from-purple-500 to-purple-600 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
@@ -297,7 +319,7 @@ export default function HomePage() {
           {/* Enhanced Sidebar */}
           <div className="space-y-6">
             {/* Budget Card - Enhanced */}
-            {isBranchUser() && budgetData && (
+            {isBranchAdmin() && budgetData && (
               <div className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-lg transition-shadow duration-300">
                 <div className="p-6 border-b border-slate-100">
                   <div className="flex items-center gap-3">
@@ -371,7 +393,7 @@ export default function HomePage() {
                   { label: 'Browse Catalog', path: '/products', icon: ShoppingCart },
                   { label: 'View Cart', path: '/cart', icon: Package },
                   { label: 'Order History', path: '/orders', icon: Clock },
-                  ...(isMainAdmin() ? [{ label: 'Manage Users', path: '/manage-users', icon: Users }] : [])
+                  ...(isCentralAdmin() ? [{ label: 'Manage Users', path: '/manage-users', icon: Users }] : [])
                 ].map((link, index) => (
                   <button
                     key={link.path}
