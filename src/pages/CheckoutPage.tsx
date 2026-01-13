@@ -161,7 +161,7 @@ export default function CheckoutPage() {
                     <div className="flex-1">
                       <h3 className="font-semibold text-gray-900">{item.name}</h3>
                       <p className="text-sm text-gray-600">SKU: {item.sku}</p>
-                      <p className="text-sm font-medium text-gray-900">₹{item.customPrice.toLocaleString()} × {item.quantity}</p>
+                      <p className="text-sm font-medium text-gray-900">₹{(item.customPrice || 0).toLocaleString()} × {item.quantity}</p>
                     </div>
                     <div className="flex flex-col items-end justify-between">
                       <button onClick={() => removeItem(item._id)} className="text-gray-400 hover:text-red-600">
@@ -182,7 +182,7 @@ export default function CheckoutPage() {
                           <Plus className="w-3 h-3" />
                         </button>
                       </div>
-                      <p className="font-bold text-gray-900">₹{(item.customPrice * item.quantity).toLocaleString()}</p>
+                      <p className="font-bold text-gray-900">₹{((item.customPrice || 0) * item.quantity).toLocaleString()}</p>
                     </div>
                   </div>
                 ))}

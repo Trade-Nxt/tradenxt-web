@@ -48,8 +48,8 @@ export default function CartPage() {
                   <h3 className="font-semibold text-gray-900 mb-1">{item.name}</h3>
                   <p className="text-sm text-gray-500">SKU: {item.sku}</p>
                   <div className="flex items-center gap-2 mt-2">
-                    <span className="text-lg font-bold text-gray-900">₹{item.customPrice.toLocaleString()}</span>
-                    <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded font-medium">GST: {item.gstRate}%</span>
+                    <span className="text-lg font-bold text-gray-900">₹{(item.customPrice || 0).toLocaleString()}</span>
+                    <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded font-medium">GST: {item.gstRate || 18}%</span>
                   </div>
                 </div>
                 
@@ -74,7 +74,7 @@ export default function CartPage() {
                     </button>
                   </div>
                   
-                  <p className="font-bold text-lg text-gray-900">₹{(item.customPrice * item.quantity).toLocaleString()}</p>
+                  <p className="font-bold text-lg text-gray-900">₹{((item.customPrice || 0) * item.quantity).toLocaleString()}</p>
                 </div>
               </div>
             ))}

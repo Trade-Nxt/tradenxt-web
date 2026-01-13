@@ -48,12 +48,12 @@ export const useCartStore = create<CartState>()(
               _id: product._id,
               name: product.name,
               sku: product.sku || 'N/A',
-              customPrice: product.customPrice,
-              gstRate: product.gstRate || 18,
-              unit: product.unit || 'pcs',
-              minOrderQty: product.minOrderQty || 1,
-              quantity: Math.max(quantity, product.minOrderQty || 1),
-              image: product.images?.[0]
+              customPrice: product.customPrice || product.pricing?.basePrice || 0,
+              gstRate: product.gstRate || product.pricing?.gstRate || 18,
+              unit: product.unit || product.inventory?.unit || 'pcs',
+              minOrderQty: product.minOrderQty || product.inventory?.minOrderQty || 1,
+              quantity: Math.max(quantity, product.minOrderQty || product.inventory?.minOrderQty || 1),
+              image: product.images?.[0]?.url || product.images?.[0]
             }]
           })
         }
@@ -76,12 +76,12 @@ export const useCartStore = create<CartState>()(
       },
 
       getSubtotal: () => {
-        return get().items.reduce((sum, item) => sum + (item.customPrice * item.quantity), 0)
+        return get().items.reduce((sum, item) => sum + ((item.customPrice || 0) * item.quantity), 0)
       },
 
       getTax: () => {
         return get().items.reduce((sum, item) => 
-          sum + (item.customPrice * item.quantity * item.gstRate / 100), 0
+          sum + ((item.customPrice || 0) * item.quantity * (item.gstRate || 0) / 100), 0
         )
       },
 
