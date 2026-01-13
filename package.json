@@ -4,8 +4,9 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "dev:full": "concurrently \"node server.js\" \"vite\"",
+    "dev": "vite --mode development",
+    "dev:full": "concurrently \"node server.js\" \"vite --mode development\"",
+    "start": "vite --mode production",
     "build": "vite build",
     "build:prod": "tsc && vite build --mode production",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",

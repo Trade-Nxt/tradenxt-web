@@ -130,8 +130,8 @@ export default function ProductDetailPage() {
           <div className="bg-white border border-gray-200 rounded-lg p-6">
             <div className="aspect-square bg-gray-50 rounded-lg flex items-center justify-center">
               <img
-                src={product.images?.[0] || 'https://m.media-amazon.com/images/I/61Qe0euJJZL.jpg'}
-                alt={product.name}
+                src={product.images?.[0]?.url || 'https://m.media-amazon.com/images/I/61Qe0euJJZL.jpg'}
+                alt={product.images?.[0]?.alt || product.name}
                 className="w-full h-full object-contain p-4"
               />
             </div>

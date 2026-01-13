@@ -318,8 +318,8 @@ export default function OrderDetailPage() {
                 {order.items.map((item, index) => (
                   <div key={index} className="flex gap-4 pb-4 border-b last:border-b-0">
                     <img
-                      src={item.productId?.images?.[0] || 'https://via.placeholder.com/80'}
-                      alt={item.name}
+                      src={item.productId?.images?.[0]?.url || 'https://via.placeholder.com/80'}
+                      alt={item.productId?.images?.[0]?.alt || item.name}
                       className="w-20 h-20 object-cover rounded-lg bg-gray-50"
                     />
                     <div className="flex-1">

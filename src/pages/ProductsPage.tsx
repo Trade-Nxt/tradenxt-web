@@ -1,16 +1,16 @@
 import { useCartStore } from '@/stores/cartStore';
+import { useAuthStore } from '@/stores/authStore';
 import { useEffect, useState, useMemo } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
+import api from '@/services/api';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import Header from '@/components/Header';
 
 export default function ProductsPage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
   const { addItem } = useCartStore();
+  const { user } = useAuthStore();
   const [products, setProducts] = useState<any[]>([]);
-  const [categories, setCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedLevel1, setSelectedLevel1] = useState<string | undefined>();
   const [selectedLevel2, setSelectedLevel2] = useState<string | undefined>();
@@ -18,6 +18,11 @@ export default function ProductsPage() {
   const [showDialog, setShowDialog] = useState(false);
   const [showOptionsDialog, setShowOptionsDialog] = useState(false);
   const [addedProduct, setAddedProduct] = useState<any>(null);
+
+  // Check if user can see prices (Central Admin or Super Admin)
+  const canSeePrices = user?.userType === 'central_admin' || 
+                       user?.role === 'super_admin' ||
+                       user?.role === 'central_admin';
 
   const filteredProducts = useMemo(() => {
     if (!selectedLevel1 && !selectedLevel2) return products;
@@ -82,16 +87,10 @@ export default function ProductsPage() {
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        const storage = localStorage.getItem('auth-storage');
-        const token = storage ? JSON.parse(storage).state?.token : '';
-        
-        const res = await axios.get(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1'}/catalog/products`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        
+        const res = await api.get('/catalog/products');
         setProducts(res.data.products || []);
       } catch (err) {
-        console.error(err);
+        console.error('Error fetching products:', err);
       } finally {
         setLoading(false);
       }
@@ -204,8 +203,8 @@ export default function ProductsPage() {
                 >
                   <div className="aspect-square bg-gray-50 flex items-center justify-center p-3">
                     <img 
-                      src={p.images?.[0] || 'https://m.media-amazon.com/images/I/61Qe0euJJZL.jpg'} 
-                      alt={p.name} 
+                      src={p.images?.[0]?.url || 'https://m.media-amazon.com/images/I/61Qe0euJJZL.jpg'} 
+                      alt={p.images?.[0]?.alt || p.name} 
                       className="w-full h-full object-contain" 
                     />
                   </div>
@@ -215,9 +214,11 @@ export default function ProductsPage() {
                       {p.name}
                     </h3>
                     
-                    <div className="mb-2">
-                      <span className="text-xl font-bold text-gray-900">₹{p.customPrice?.toLocaleString()}</span>
-                    </div>
+                    {canSeePrices && p.customPrice && (
+                      <div className="mb-2">
+                        <span className="text-xl font-bold text-gray-900">₹{p.customPrice?.toLocaleString()}</span>
+                      </div>
+                    )}
                     
                     <div className="mb-3">
                       {p.inStock ? (
