@@ -186,7 +186,7 @@ export default function HomePage() {
               <h3 className="text-lg font-bold text-slate-900 mb-2">Budget Overview</h3>
               <p className="text-slate-600 text-sm mb-4">View comprehensive budget insights</p>
               <button
-                onClick={() => navigate('/budget-overview')}
+                onClick={() => navigate(isBranchAdmin() ? '/branch-budget' : '/budget-overview')}
                 className="w-full bg-green-50 hover:bg-green-100 text-green-700 py-2 px-4 rounded-lg font-medium text-sm transition-colors"
               >
                 View Budget
