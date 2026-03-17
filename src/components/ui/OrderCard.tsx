@@ -5,7 +5,7 @@ interface OrderCardProps {
   orderNumber: string;
   itemsDescription: string;
   amount: number;
-  status: 'pending' | 'approved' | 'rejected' | 'completed' | 'delivered' | 'cancelled';
+  status: 'pending' | 'pending_approval' | 'approved' | 'rejected' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
   date?: string;
   onClick: () => void;
 }

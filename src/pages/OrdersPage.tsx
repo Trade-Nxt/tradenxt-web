@@ -45,7 +45,7 @@ export default function OrdersPage() {
   const filteredOrders = orders.filter(order => {
     if (filter === 'all') return true;
     if (filter === 'pending') {
-      return order.status.toLowerCase() === 'pending' || order.approvalStatus === 'pending';
+      return order.status.toLowerCase() === 'pending' || order.status.toLowerCase() === 'pending_approval';
     }
     return order.status.toLowerCase() === filter;
   });
@@ -80,7 +80,7 @@ export default function OrdersPage() {
 
         {/* Filter Tabs */}
         <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
-          {['all', 'pending', 'confirmed', 'delivered', 'cancelled'].map(status => (
+          {['all', 'pending', 'approved', 'rejected', 'processing', 'shipped', 'delivered', 'cancelled'].map(status => (
             <button
               key={status}
               onClick={() => setFilter(status)}

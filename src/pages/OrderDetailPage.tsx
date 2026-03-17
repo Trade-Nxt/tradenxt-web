@@ -104,13 +104,14 @@ export default function OrderDetailPage() {
 
   const getOrderStatusSteps = () => {
     const steps = [
-      { key: 'pending', label: 'Order Placed', icon: ShoppingCart },
-      { key: 'confirmed', label: 'Confirmed', icon: CheckCircle },
+      { key: 'pending', label: 'Pending', icon: ShoppingCart },
+      { key: 'approved', label: 'Approved', icon: CheckCircle },
+      { key: 'processing', label: 'Processing', icon: Clock },
       { key: 'shipped', label: 'Shipped', icon: Truck },
       { key: 'delivered', label: 'Delivered', icon: Package }
     ];
 
-    const statusOrder = ['pending', 'confirmed', 'shipped', 'delivered'];
+    const statusOrder = ['pending', 'approved', 'processing', 'shipped', 'delivered'];
     const currentIndex = statusOrder.indexOf(order?.status || 'pending');
 
     return steps.map((step, index) => ({
@@ -217,14 +218,14 @@ export default function OrderDetailPage() {
           {/* Status Change Buttons for Testing */}
           <div className="mt-4 flex gap-2 flex-wrap">
             <button
-              onClick={() => handleStatusChange('confirmed')}
+              onClick={() => handleStatusChange('processing')}
               className="px-3 py-1 bg-blue-100 text-blue-700 rounded text-sm hover:bg-blue-200"
             >
-              Mark Confirmed
+              Mark Processing
             </button>
             <button
               onClick={() => handleStatusChange('shipped')}
-              className="px-3 py-1 bg-orange-100 text-orange-700 rounded text-sm hover:bg-orange-200"
+              className="px-3 py-1 bg-indigo-100 text-indigo-700 rounded text-sm hover:bg-indigo-200"
             >
               Mark Shipped
             </button>

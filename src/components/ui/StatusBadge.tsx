@@ -1,27 +1,29 @@
 interface StatusBadgeProps {
-  status: 'pending' | 'approved' | 'rejected' | 'completed' | 'delivered' | 'cancelled';
+  status: 'pending' | 'pending_approval' | 'approved' | 'rejected' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
   size?: 'sm' | 'md';
 }
 
 export default function StatusBadge({ status, size = 'sm' }: StatusBadgeProps) {
-  const styles = {
-    pending: 'bg-orange-100 text-orange-700',
+  const styles: Record<string, string> = {
+    pending: 'bg-yellow-100 text-yellow-700',
+    pending_approval: 'bg-yellow-100 text-yellow-700',
     approved: 'bg-green-100 text-green-700',
     rejected: 'bg-red-100 text-red-700',
-    completed: 'bg-blue-100 text-blue-700',
+    processing: 'bg-blue-100 text-blue-700',
+    shipped: 'bg-indigo-100 text-indigo-700',
     delivered: 'bg-green-100 text-green-700',
     cancelled: 'bg-gray-100 text-gray-700'
   };
 
+  const displayNames: Record<string, string> = {
+    pending_approval: 'Pending',
+  };
+
   const sizeClasses = size === 'sm' ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm';
-  
-  // Format status text: replace underscores with spaces and capitalize
-  const displayText = status.split('_').map(word => 
-    word.charAt(0).toUpperCase() + word.slice(1)
-  ).join(' ');
+  const displayText = displayNames[status] || status.charAt(0).toUpperCase() + status.slice(1);
 
   return (
-    <span className={`inline-block rounded-full font-medium ${styles[status]} ${sizeClasses}`}>
+    <span className={`inline-block rounded-full font-medium ${styles[status] || 'bg-gray-100 text-gray-700'} ${sizeClasses}`}>
       {displayText}
     </span>
   );
