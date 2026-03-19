@@ -4,9 +4,10 @@ import StatusBadge from './StatusBadge';
 interface OrderCardProps {
   orderNumber: string;
   itemsDescription: string;
-  amount: number;
+  amount?: number | null;
   status: 'pending' | 'pending_approval' | 'approved' | 'rejected' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
   date?: string;
+  hideAmount?: boolean;
   onClick: () => void;
 }
 
@@ -16,6 +17,7 @@ export default function OrderCard({
   amount, 
   status, 
   date,
+  hideAmount,
   onClick 
 }: OrderCardProps) {
   return (
@@ -31,7 +33,7 @@ export default function OrderCard({
         <ChevronRight className="w-5 h-5 text-gray-400 flex-shrink-0 ml-2" />
       </div>
       <div className="flex items-center justify-between mt-3">
-        <span className="text-lg font-bold text-gray-900">₹{(amount || 0).toLocaleString('en-IN')}</span>
+        <span className="text-lg font-bold text-gray-900">{hideAmount ? '₹ ***' : `₹${(amount || 0).toLocaleString('en-IN')}`}</span>
         <div className="flex items-center gap-2">
           {date && <span className="text-sm text-gray-500">{date}</span>}
           <StatusBadge status={status} />

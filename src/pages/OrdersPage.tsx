@@ -114,7 +114,8 @@ export default function OrdersPage() {
                 <OrderCard
                   orderNumber={order.orderNumber}
                   itemsDescription={`${order.items.length} item${order.items.length > 1 ? 's' : ''}`}
-                  amount={order.totals.grandTotal}
+                  amount={order.totals?.grandTotal}
+                  hideAmount={!order.totals}
                   status={order.status as any}
                   date={new Date(order.createdAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}
                   onClick={() => navigate(`/orders/${order._id}`)}

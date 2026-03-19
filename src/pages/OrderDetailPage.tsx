@@ -275,8 +275,8 @@ export default function OrderDetailPage() {
           )}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 space-y-6">
+        <div className={`grid grid-cols-1 ${order.totals ? 'lg:grid-cols-3' : ''} gap-6`}>
+          <div className={`${order.totals ? 'lg:col-span-2' : ''} space-y-6`}>
             {/* Order Tracking */}
             <div className="bg-white rounded-lg border border-gray-200 p-6">
               <h2 className="text-xl font-bold text-gray-900 mb-6">Order Tracking</h2>
@@ -329,8 +329,14 @@ export default function OrderDetailPage() {
                       <p className="text-sm text-gray-600">Quantity: {item.quantity}</p>
                     </div>
                     <div className="text-right">
-                      <p className="font-semibold text-gray-900">₹{item.totalAmount.toFixed(2)}</p>
-                      <p className="text-sm text-gray-600">₹{item.unitPrice.toFixed(2)} / unit</p>
+                      {item.totalAmount != null ? (
+                        <>
+                          <p className="font-semibold text-gray-900">₹{item.totalAmount.toFixed(2)}</p>
+                          <p className="text-sm text-gray-600">₹{item.unitPrice?.toFixed(2)} / unit</p>
+                        </>
+                      ) : (
+                        <p className="font-semibold text-gray-400">₹ ***</p>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -410,25 +416,27 @@ export default function OrderDetailPage() {
             </div>
           </div>
 
-          <div className="lg:col-span-1">
-            <div className="bg-white rounded-lg border border-gray-200 p-6 sticky top-20">
-              <h2 className="text-xl font-bold text-gray-900 mb-4">Order Summary</h2>
-              <div className="space-y-3">
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">Subtotal</span>
-                  <span className="font-medium text-gray-900">₹{order.totals.subtotal.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">Tax (GST)</span>
-                  <span className="font-medium text-gray-900">₹{order.totals.gstTotal.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between text-xl font-bold border-t border-gray-200 pt-3">
-                  <span>Total</span>
-                  <span>₹{order.totals.grandTotal.toFixed(2)}</span>
+          {order.totals && (
+            <div className="lg:col-span-1">
+              <div className="bg-white rounded-lg border border-gray-200 p-6 sticky top-20">
+                <h2 className="text-xl font-bold text-gray-900 mb-4">Order Summary</h2>
+                <div className="space-y-3">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600">Subtotal</span>
+                    <span className="font-medium text-gray-900">₹{order.totals.subtotal.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600">Tax (GST)</span>
+                    <span className="font-medium text-gray-900">₹{order.totals.gstTotal.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between text-xl font-bold border-t border-gray-200 pt-3">
+                    <span>Total</span>
+                    <span>₹{order.totals.grandTotal.toFixed(2)}</span>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>
