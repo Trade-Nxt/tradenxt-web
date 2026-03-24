@@ -47,4 +47,17 @@ api.interceptors.response.use(
   }
 )
 
+// Excel bulk upload
+export const uploadProductsExcel = (file: File) => {
+  const formData = new FormData()
+  formData.append('file', file)
+  return api.post('/products/excel-upload', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 60000
+  })
+}
+
+export const downloadProductTemplate = () =>
+  api.get('/products/excel-template', { responseType: 'blob' })
+
 export default api

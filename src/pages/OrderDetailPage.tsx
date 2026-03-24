@@ -104,15 +104,16 @@ export default function OrderDetailPage() {
 
   const getOrderStatusSteps = () => {
     const steps = [
-      { key: 'pending', label: 'Pending', icon: ShoppingCart },
+      { key: 'pending_approval', label: 'Pending', icon: ShoppingCart },
       { key: 'approved', label: 'Approved', icon: CheckCircle },
       { key: 'processing', label: 'Processing', icon: Clock },
       { key: 'shipped', label: 'Shipped', icon: Truck },
       { key: 'delivered', label: 'Delivered', icon: Package }
     ];
 
-    const statusOrder = ['pending', 'approved', 'processing', 'shipped', 'delivered'];
-    const currentIndex = statusOrder.indexOf(order?.status || 'pending');
+    const statusOrder = ['pending_approval', 'approved', 'processing', 'shipped', 'delivered'];
+    const currentStatus = order?.status || 'pending_approval';
+    const currentIndex = statusOrder.indexOf(currentStatus === 'draft' ? 'pending_approval' : currentStatus);
 
     return steps.map((step, index) => ({
       ...step,

@@ -19,6 +19,7 @@ import InvoiceDetailPage from '@/pages/InvoiceDetailPage'
 import ManageUsersPage from '@/pages/ManageUsersPage'
 import CreateUserPage from '@/pages/CreateUserPage'
 import AnalyticsPage from '@/pages/AnalyticsPage'
+import BulkUploadPage from '@/pages/BulkUploadPage'
 import { useAuthStore } from '@/stores/authStore'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 
@@ -75,6 +76,9 @@ function App() {
         } />
         <Route path="/branches/:id/users" element={
           <ProtectedRoute centralAdminOnly><BranchUsersPage /></ProtectedRoute>
+        } />
+        <Route path="/bulk-upload" element={
+          <ProtectedRoute centralAdminOnly><BulkUploadPage /></ProtectedRoute>
         } />
         <Route path="/manage-users" element={
           <ProtectedRoute centralAdminOnly><ManageUsersPage /></ProtectedRoute>
