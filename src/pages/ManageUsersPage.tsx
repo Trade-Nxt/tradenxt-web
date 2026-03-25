@@ -557,7 +557,7 @@ export default function ManageUsersPage() {
                   <tr key={user._id} className="hover:bg-slate-50">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center">
-                        <div className="w-10 h-10 bg-gradient-to-br from-primary-500 to-primary-600 rounded-full flex items-center justify-center text-white font-medium text-sm">
+                        <div className="w-10 h-10 gradient-brand rounded-full flex items-center justify-center text-white font-medium text-sm">
                           {user.firstName.charAt(0)}{user.lastName.charAt(0)}
                         </div>
                         <div className="ml-4">

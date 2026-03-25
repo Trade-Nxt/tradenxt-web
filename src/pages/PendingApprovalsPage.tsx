@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle, XCircle, Building2, Package } from 'lucide-react';
+import {
+  CheckCircle, XCircle, Building2, Package, Clock,
+  ChevronRight, User, AlertTriangle, Eye, X, MessageSquare,
+  ShoppingBag, TrendingUp, Inbox
+} from 'lucide-react';
 import Header from '@/components/Header';
 import { useAuthStore } from '@/stores/authStore';
 import { orderApprovalService } from '@/services/orderApprovalService';
@@ -8,48 +12,50 @@ import { orderApprovalService } from '@/services/orderApprovalService';
 interface Order {
   _id: string;
   orderNumber: string;
-  customerId: {
-    companyName: string;
-  };
-  placedBy: {
-    firstName: string;
-    lastName: string;
-  };
-  totals: {
-    grandTotal: number;
-  };
+  customerId: { companyName: string };
+  placedBy: { firstName: string; lastName: string };
+  branchId?: { branchName: string };
+  totals: { grandTotal: number };
   items: any[];
   createdAt: string;
 }
 
+const PAGE_BG = 'linear-gradient(160deg, hsl(220,28%,95%) 0%, hsl(240,22%,96%) 40%, hsl(260,20%,96%) 70%, hsl(220,25%,95%) 100%)';
+const CARD_BORDER = 'hsl(220,20%,88%)';
+
 export default function PendingApprovalsPage() {
   const navigate = useNavigate();
   const { isMainAdmin } = useAuthStore();
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [orders, setOrders]               = useState<Order[]>([]);
+  const [loading, setLoading]             = useState(true);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
-  const [showApproveModal, setShowApproveModal] = useState(false);
-  const [showRejectModal, setShowRejectModal] = useState(false);
+  const [modal, setModal]                 = useState<'approve' | 'reject' | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
-  const [processing, setProcessing] = useState(false);
+  const [processing, setProcessing]       = useState(false);
+  const [toast, setToast]                 = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
 
   useEffect(() => {
-    if (!isMainAdmin()) {
-      navigate('/home');
-      return;
-    }
-    fetchPendingOrders();
+    if (!isMainAdmin()) { navigate('/home'); return; }
+    fetchOrders();
   }, []);
 
-  const fetchPendingOrders = async () => {
+  const fetchOrders = async () => {
     try {
       const data = await orderApprovalService.getPendingApprovals();
       setOrders(data.orders || []);
-    } catch (err) {
-      console.error('Failed to load pending orders:', err);
-    } finally {
-      setLoading(false);
-    }
+    } catch { /* silent */ }
+    finally { setLoading(false); }
+  };
+
+  const showToast = (msg: string, type: 'success' | 'error') => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 3500);
+  };
+
+  const closeModal = () => {
+    setModal(null);
+    setSelectedOrder(null);
+    setRejectionReason('');
   };
 
   const handleApprove = async () => {
@@ -57,115 +63,218 @@ export default function PendingApprovalsPage() {
     setProcessing(true);
     try {
       await orderApprovalService.approveOrder(selectedOrder._id);
-      alert('Order approved successfully!');
-      setShowApproveModal(false);
-      setSelectedOrder(null);
-      fetchPendingOrders();
+      showToast(`Order #${selectedOrder.orderNumber} approved successfully`, 'success');
+      closeModal();
+      fetchOrders();
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Failed to approve order');
-    } finally {
-      setProcessing(false);
-    }
+      showToast(err.response?.data?.error || 'Failed to approve order', 'error');
+    } finally { setProcessing(false); }
   };
 
   const handleReject = async () => {
-    if (!selectedOrder || !rejectionReason.trim()) {
-      alert('Please provide a rejection reason');
-      return;
-    }
+    if (!selectedOrder) return;
+    if (!rejectionReason.trim()) { showToast('Please provide a rejection reason', 'error'); return; }
     setProcessing(true);
     try {
       await orderApprovalService.rejectOrder(selectedOrder._id, rejectionReason);
-      alert('Order rejected successfully!');
-      setShowRejectModal(false);
-      setSelectedOrder(null);
-      setRejectionReason('');
-      fetchPendingOrders();
+      showToast(`Order #${selectedOrder.orderNumber} rejected`, 'success');
+      closeModal();
+      fetchOrders();
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Failed to reject order');
-    } finally {
-      setProcessing(false);
-    }
+      showToast(err.response?.data?.error || 'Failed to reject order', 'error');
+    } finally { setProcessing(false); }
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <Header />
-        <div className="flex items-center justify-center py-20">
-          <div className="text-center">
-            <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-gray-500">Loading pending approvals...</p>
+  const totalValue = orders.reduce((s, o) => s + (o.totals?.grandTotal || 0), 0);
+  const totalItems = orders.reduce((s, o) => s + (o.items?.length || 0), 0);
+
+  /* ── loading ── */
+  if (loading) return (
+    <div className="min-h-screen" style={{ background: PAGE_BG }}>
+      <Header />
+      <div className="flex items-center justify-center py-40">
+        <div className="text-center">
+          <div className="w-12 h-12 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-slate-500 text-sm">Loading pending approvals…</p>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen" style={{ background: PAGE_BG }}>
+      <Header />
+
+      {/* ── toast ── */}
+      {toast && (
+        <div className={`fixed top-4 right-4 z-[100] flex items-center gap-3 px-4 py-3 rounded-xl shadow-xl text-sm font-semibold transition-all ${
+          toast.type === 'success'
+            ? 'bg-emerald-600 text-white'
+            : 'bg-red-500 text-white'
+        }`}>
+          {toast.type === 'success'
+            ? <CheckCircle className="w-4 h-4 flex-shrink-0" />
+            : <AlertTriangle className="w-4 h-4 flex-shrink-0" />}
+          {toast.msg}
+        </div>
+      )}
+
+      {/* ── page header ── */}
+      <div className="border-b" style={{ background: 'linear-gradient(135deg,hsl(220,30%,93%) 0%,hsl(250,24%,94%) 50%,hsl(260,22%,94%) 100%)', borderColor: CARD_BORDER }}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <nav className="flex items-center gap-1.5 text-xs text-slate-400 mb-1">
+                <button onClick={() => navigate('/home')} className="hover:text-primary transition-colors">Dashboard</button>
+                <ChevronRight className="w-3 h-3" />
+                <span className="text-slate-600 font-medium">Pending Approvals</span>
+              </nav>
+              <h1 className="text-xl font-bold text-slate-900">Pending Approvals</h1>
+              <p className="text-slate-400 text-xs mt-0.5">Review and action orders awaiting your approval</p>
+            </div>
+            {/* live count badge */}
+            {orders.length > 0 && (
+              <div className="flex items-center gap-2 px-4 py-2 bg-amber-50 border border-amber-200 rounded-xl">
+                <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+                <span className="text-sm font-semibold text-amber-700">{orders.length} order{orders.length !== 1 ? 's' : ''} awaiting review</span>
+              </div>
+            )}
           </div>
         </div>
       </div>
-    );
-  }
 
-  return (
-    <div className="min-h-screen bg-gray-50">
-      <Header />
-      <div className="max-w-7xl mx-auto px-4 py-6">
-        <h1 className="text-3xl font-bold text-gray-900 mb-6">Pending Approvals</h1>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
 
-        {orders.length === 0 ? (
-          <div className="bg-white border border-gray-200 rounded-lg p-12 text-center">
-            <CheckCircle className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">No Pending Approvals</h3>
-            <p className="text-gray-600">All orders have been processed</p>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {orders.map((order) => (
-              <div key={order._id} className="bg-white border border-gray-200 rounded-lg p-6">
-                <div className="flex justify-between items-start mb-4">
-                  <div>
-                    <h3 className="text-lg font-semibold text-gray-900">Order #{order.orderNumber}</h3>
-                    <div className="flex items-center gap-4 mt-2 text-sm text-gray-600">
-                      <div className="flex items-center gap-1">
-                        <Building2 className="w-4 h-4" />
-                        <span>{order.customerId?.companyName || 'N/A'}</span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Package className="w-4 h-4" />
-                        <span>{order.items.length} items</span>
-                      </div>
-                      <span>Placed by: {order.placedBy.firstName} {order.placedBy.lastName}</span>
-                    </div>
+        {/* ── summary stats ── */}
+        {orders.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {[
+              { label: 'Pending Orders',  value: orders.length,                          icon: Clock,       from: '#f59e0b', to: '#d97706' },
+              { label: 'Total Value',     value: `₹${totalValue.toLocaleString()}`,       icon: TrendingUp,  from: '#0ea5e9', to: '#0284c7' },
+              { label: 'Total Items',     value: totalItems,                              icon: ShoppingBag, from: '#8b5cf6', to: '#7c3aed' },
+            ].map(s => (
+              <div key={s.label} className="relative bg-white rounded-2xl overflow-hidden shadow-sm" style={{ border: `1px solid ${CARD_BORDER}` }}>
+                <div className="h-1 w-full" style={{ background: `linear-gradient(90deg,${s.from},${s.to})` }} />
+                <div className="p-4 flex items-center gap-4">
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
+                    style={{ background: `linear-gradient(135deg,${s.from},${s.to})` }}>
+                    <s.icon className="w-5 h-5 text-white" />
                   </div>
-                  <div className="text-right">
-                    <p className="text-2xl font-bold text-gray-900">₹{order.totals.grandTotal.toLocaleString()}</p>
-                    <p className="text-sm text-gray-500">{new Date(order.createdAt).toLocaleDateString()}</p>
+                  <div>
+                    <p className="text-xl font-extrabold text-slate-900 leading-none">{s.value}</p>
+                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mt-1">{s.label}</p>
                   </div>
                 </div>
+              </div>
+            ))}
+          </div>
+        )}
 
-                <div className="flex gap-3">
-                  <button
-                    onClick={() => navigate(`/orders/${order._id}`)}
-                    className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-900 font-semibold py-2 rounded-lg"
-                  >
-                    View Details
-                  </button>
-                  <button
-                    onClick={() => {
-                      setSelectedOrder(order);
-                      setShowApproveModal(true);
-                    }}
-                    className="flex-1 bg-green-600 hover:bg-green-700 text-white font-semibold py-2 rounded-lg flex items-center justify-center gap-2"
-                  >
-                    <CheckCircle className="w-5 h-5" />
-                    Approve
-                  </button>
-                  <button
-                    onClick={() => {
-                      setSelectedOrder(order);
-                      setShowRejectModal(true);
-                    }}
-                    className="flex-1 bg-red-600 hover:bg-red-700 text-white font-semibold py-2 rounded-lg flex items-center justify-center gap-2"
-                  >
-                    <XCircle className="w-5 h-5" />
-                    Reject
-                  </button>
+        {/* ── empty state ── */}
+        {orders.length === 0 ? (
+          <div className="bg-white rounded-2xl shadow-sm flex flex-col items-center justify-center py-20 px-6 text-center" style={{ border: `1px solid ${CARD_BORDER}` }}>
+            <div className="w-16 h-16 rounded-2xl bg-emerald-50 flex items-center justify-center mb-4">
+              <Inbox className="w-8 h-8 text-emerald-500" />
+            </div>
+            <h3 className="text-lg font-bold text-slate-900 mb-1">All caught up!</h3>
+            <p className="text-slate-400 text-sm">No orders are pending approval right now.</p>
+          </div>
+        ) : (
+          /* ── order cards ── */
+          <div className="space-y-4">
+            {orders.map((order, idx) => (
+              <div
+                key={order._id}
+                className="bg-white rounded-2xl shadow-sm overflow-hidden hover:shadow-md transition-shadow duration-300"
+                style={{ border: `1px solid ${CARD_BORDER}` }}
+              >
+                {/* amber top accent */}
+                <div className="h-0.5 w-full" style={{ background: 'linear-gradient(90deg,#f59e0b,#fb923c)' }} />
+
+                <div className="p-5 sm:p-6">
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+
+                    {/* left — order info */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-3 mb-3">
+                        <div className="w-9 h-9 rounded-xl bg-amber-50 flex items-center justify-center flex-shrink-0">
+                          <Package className="w-4.5 h-4.5 text-amber-500" />
+                        </div>
+                        <div>
+                          <p className="text-base font-bold text-slate-900">Order #{order.orderNumber}</p>
+                          <p className="text-xs text-slate-400">
+                            {new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                          </p>
+                        </div>
+                        {/* pending badge */}
+                        <span className="ml-auto sm:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-600 border border-amber-200">
+                          <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                          Pending
+                        </span>
+                      </div>
+
+                      {/* metadata chips */}
+                      <div className="flex flex-wrap gap-2">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-medium text-slate-600">
+                          <Building2 className="w-3.5 h-3.5 text-slate-400" />
+                          {order.customerId?.companyName || 'N/A'}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-medium text-slate-600">
+                          <User className="w-3.5 h-3.5 text-slate-400" />
+                          {order.placedBy?.firstName} {order.placedBy?.lastName}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-medium text-slate-600">
+                          <ShoppingBag className="w-3.5 h-3.5 text-slate-400" />
+                          {order.items?.length || 0} item{(order.items?.length || 0) !== 1 ? 's' : ''}
+                        </span>
+                        {order.branchId?.branchName && (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-xs font-medium text-blue-600">
+                            <Building2 className="w-3.5 h-3.5" />
+                            {order.branchId.branchName}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* right — amount + badge */}
+                    <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-2 flex-shrink-0">
+                      <div className="text-right">
+                        <p className="text-2xl font-extrabold text-slate-900 leading-none">₹{order.totals?.grandTotal?.toLocaleString()}</p>
+                        <p className="text-xs text-slate-400 mt-0.5">Grand Total</p>
+                      </div>
+                      <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-600 border border-amber-200">
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                        Pending
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* divider */}
+                  <div className="my-4 border-t border-slate-100" />
+
+                  {/* action buttons */}
+                  <div className="flex flex-col sm:flex-row gap-2.5">
+                    <button
+                      onClick={() => navigate(`/orders/${order._id}`)}
+                      className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-all duration-150"
+                    >
+                      <Eye className="w-4 h-4" /> View Details
+                    </button>
+                    <button
+                      onClick={() => { setSelectedOrder(order); setModal('approve'); }}
+                      className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-all duration-150 hover:opacity-90 shadow-sm"
+                      style={{ background: 'linear-gradient(135deg,#10b981,#059669)' }}
+                    >
+                      <CheckCircle className="w-4 h-4" /> Approve
+                    </button>
+                    <button
+                      onClick={() => { setSelectedOrder(order); setModal('reject'); }}
+                      className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-all duration-150 hover:opacity-90 shadow-sm"
+                      style={{ background: 'linear-gradient(135deg,#ef4444,#dc2626)' }}
+                    >
+                      <XCircle className="w-4 h-4" /> Reject
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -173,70 +282,125 @@ export default function PendingApprovalsPage() {
         )}
       </div>
 
-      {/* Approve Modal */}
-      {showApproveModal && selectedOrder && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-            <h3 className="text-xl font-bold text-gray-900 mb-4">Approve Order</h3>
-            <p className="text-gray-600 mb-6">
-              Are you sure you want to approve order #{selectedOrder.orderNumber} for ₹{selectedOrder.totals.grandTotal.toLocaleString()}?
-            </p>
-            <div className="flex gap-3">
-              <button
-                onClick={() => {
-                  setShowApproveModal(false);
-                  setSelectedOrder(null);
-                }}
-                disabled={processing}
-                className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-900 font-semibold py-2 rounded-lg disabled:opacity-50"
-              >
+      {/* ══════════════════════════════════════
+          APPROVE MODAL
+      ══════════════════════════════════════ */}
+      {modal === 'approve' && selectedOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)' }}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden" style={{ border: `1px solid ${CARD_BORDER}` }}>
+            {/* modal header */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center">
+                  <CheckCircle className="w-5 h-5 text-emerald-500" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-slate-900">Approve Order</p>
+                  <p className="text-xs text-slate-400">#{selectedOrder.orderNumber}</p>
+                </div>
+              </div>
+              <button onClick={closeModal} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* modal body */}
+            <div className="px-6 py-5">
+              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 mb-5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs text-emerald-600 font-medium">Order Amount</p>
+                    <p className="text-2xl font-extrabold text-emerald-700">₹{selectedOrder.totals?.grandTotal?.toLocaleString()}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs text-emerald-600 font-medium">Placed by</p>
+                    <p className="text-sm font-semibold text-emerald-700">{selectedOrder.placedBy?.firstName} {selectedOrder.placedBy?.lastName}</p>
+                  </div>
+                </div>
+              </div>
+              <p className="text-sm text-slate-600">
+                This will approve the order and notify the branch. The order will proceed to processing immediately.
+              </p>
+            </div>
+
+            {/* modal footer */}
+            <div className="flex gap-3 px-6 pb-6">
+              <button onClick={closeModal} disabled={processing}
+                className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors disabled:opacity-50">
                 Cancel
               </button>
-              <button
-                onClick={handleApprove}
-                disabled={processing}
-                className="flex-1 bg-green-600 hover:bg-green-700 text-white font-semibold py-2 rounded-lg disabled:opacity-50"
-              >
-                {processing ? 'Approving...' : 'Confirm Approve'}
+              <button onClick={handleApprove} disabled={processing}
+                className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50 shadow-sm"
+                style={{ background: 'linear-gradient(135deg,#10b981,#059669)' }}>
+                {processing ? 'Approving…' : 'Confirm Approve'}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Reject Modal */}
-      {showRejectModal && selectedOrder && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-            <h3 className="text-xl font-bold text-gray-900 mb-4">Reject Order</h3>
-            <p className="text-gray-600 mb-4">
-              Order #{selectedOrder.orderNumber}
-            </p>
-            <textarea
-              value={rejectionReason}
-              onChange={(e) => setRejectionReason(e.target.value)}
-              placeholder="Enter rejection reason (required)"
-              className="w-full border border-gray-300 rounded-lg p-3 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-blue-600"
-              rows={4}
-            />
-            <div className="flex gap-3">
-              <button
-                onClick={() => {
-                  setShowRejectModal(false);
-                  setSelectedOrder(null);
-                  setRejectionReason('');
-                }}
-                disabled={processing}
-                className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-900 font-semibold py-2 rounded-lg disabled:opacity-50"
-              >
+      {/* ══════════════════════════════════════
+          REJECT MODAL
+      ══════════════════════════════════════ */}
+      {modal === 'reject' && selectedOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)' }}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden" style={{ border: `1px solid ${CARD_BORDER}` }}>
+            {/* modal header */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-red-50 flex items-center justify-center">
+                  <XCircle className="w-5 h-5 text-red-500" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-slate-900">Reject Order</p>
+                  <p className="text-xs text-slate-400">#{selectedOrder.orderNumber}</p>
+                </div>
+              </div>
+              <button onClick={closeModal} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* modal body */}
+            <div className="px-6 py-5 space-y-4">
+              <div className="bg-red-50 border border-red-200 rounded-xl p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs text-red-500 font-medium">Order Amount</p>
+                    <p className="text-2xl font-extrabold text-red-600">₹{selectedOrder.totals?.grandTotal?.toLocaleString()}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs text-red-500 font-medium">Placed by</p>
+                    <p className="text-sm font-semibold text-red-600">{selectedOrder.placedBy?.firstName} {selectedOrder.placedBy?.lastName}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  Rejection Reason <span className="text-red-400">*</span>
+                </label>
+                <textarea
+                  value={rejectionReason}
+                  onChange={e => setRejectionReason(e.target.value)}
+                  placeholder="Explain why this order is being rejected…"
+                  rows={4}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 placeholder-slate-400 outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400 resize-none transition-all"
+                />
+              </div>
+            </div>
+
+            {/* modal footer */}
+            <div className="flex gap-3 px-6 pb-6">
+              <button onClick={closeModal} disabled={processing}
+                className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors disabled:opacity-50">
                 Cancel
               </button>
-              <button
-                onClick={handleReject}
-                disabled={processing}
-                className="flex-1 bg-red-600 hover:bg-red-700 text-white font-semibold py-2 rounded-lg disabled:opacity-50"
-              >
-                {processing ? 'Rejecting...' : 'Confirm Reject'}
+              <button onClick={handleReject} disabled={processing}
+                className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50 shadow-sm"
+                style={{ background: 'linear-gradient(135deg,#ef4444,#dc2626)' }}>
+                {processing ? 'Rejecting…' : 'Confirm Reject'}
               </button>
             </div>
           </div>

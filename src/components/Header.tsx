@@ -1,179 +1,269 @@
-import { ShoppingCart, User, LogOut, Package, Building2, CheckCircle, Wallet, FileText, Bell, Search, Menu, ChevronDown } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import {
+  ShoppingCart, LogOut, Package, Building2, CheckCircle, Wallet,
+  FileText, Bell, Search, Menu, ChevronDown, BarChart3, Users, X,
+  Home, ShoppingBag, ClipboardList, TrendingUp
+} from 'lucide-react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useCartStore } from '@/stores/cartStore';
 import { useAuthStore } from '@/stores/authStore';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
+import tradenxtLogo from '@/assets/tradenxt-logo.svg';
+import api from '@/services/api';
+import { orderService } from '@/services/orderService';
+
+const NAV_ITEMS = [
+  { label: 'Dashboard',  path: '/home',      icon: Home },
+  { label: 'Products',   path: '/products',  icon: ShoppingBag },
+  { label: 'Orders',     path: '/orders',    icon: ClipboardList },
+  { label: 'Invoices',   path: '/invoices',  icon: FileText },
+  { label: 'Analytics',  path: '/analytics', icon: TrendingUp },
+];
+
+const NOTIFICATIONS = [
+  { id: 1, text: 'New order requires approval',      time: '2 min ago',  unread: true  },
+  { id: 2, text: 'Budget threshold reached (85%)',   time: '1 hr ago',   unread: true  },
+  { id: 3, text: 'Order #ORD-0042 delivered',        time: '3 hr ago',   unread: false },
+];
 
 export default function Header() {
-  const navigate = useNavigate();
-  const { getTotalItems } = useCartStore();
+  const navigate  = useNavigate();
+  const location  = useLocation();
+  const { getTotalItems }                          = useCartStore();
   const { user, logout, isCentralAdmin, isBranchAdmin } = useAuthStore();
-  const [showDropdown, setShowDropdown] = useState(false);
+
+  const [showDropdown,      setShowDropdown]      = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const notificationRef = useRef<HTMLDivElement>(null);
+  const [showMobileMenu,    setShowMobileMenu]    = useState(false);
+  const [searchFocused,     setSearchFocused]     = useState(false);
+  const [searchQuery,       setSearchQuery]       = useState('');
+  const [searchResults,     setSearchResults]     = useState<{ products: any[]; orders: any[] }>({ products: [], orders: [] });
+  const [searchLoading,     setSearchLoading]     = useState(false);
+  const [showSearchResults, setShowSearchResults] = useState(false);
+
+  const dropdownRef      = useRef<HTMLDivElement>(null);
+  const notificationRef  = useRef<HTMLDivElement>(null);
+  const searchRef        = useRef<HTMLDivElement>(null);
+  const searchTimer      = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const unreadCount = NOTIFICATIONS.filter(n => n.unread).length;
 
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setShowDropdown(false);
-      }
-      if (notificationRef.current && !notificationRef.current.contains(event.target as Node)) {
-        setShowNotifications(false);
-      }
+    const handler = (e: MouseEvent) => {
+      if (dropdownRef.current     && !dropdownRef.current.contains(e.target as Node))     setShowDropdown(false);
+      if (notificationRef.current && !notificationRef.current.contains(e.target as Node)) setShowNotifications(false);
+      if (searchRef.current       && !searchRef.current.contains(e.target as Node))       { setShowSearchResults(false); setSearchFocused(false); }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
+  const runSearch = useCallback(async (q: string) => {
+    if (!q.trim()) { setSearchResults({ products: [], orders: [] }); setShowSearchResults(false); return; }
+    setSearchLoading(true);
+    try {
+      const [productsRes, ordersRes] = await Promise.allSettled([
+        api.get('/catalog/products', { params: { limit: 5, search: q } }),
+        orderService.getOrders(),
+      ]);
+      const products = productsRes.status === 'fulfilled'
+        ? (productsRes.value.data.products || []).filter((p: any) =>
+            p.name?.toLowerCase().includes(q.toLowerCase())
+          ).slice(0, 4)
+        : [];
+      const orders = ordersRes.status === 'fulfilled'
+        ? (ordersRes.value.orders || []).filter((o: any) =>
+            o.orderNumber?.toLowerCase().includes(q.toLowerCase())
+          ).slice(0, 3)
+        : [];
+      setSearchResults({ products, orders });
+      setShowSearchResults(true);
+    } catch { /* silent */ }
+    finally { setSearchLoading(false); }
+  }, []);
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const q = e.target.value;
+    setSearchQuery(q);
+    if (searchTimer.current) clearTimeout(searchTimer.current);
+    searchTimer.current = setTimeout(() => runSearch(q), 300);
   };
 
+  const handleSearchSelect = (path: string) => {
+    setSearchQuery('');
+    setShowSearchResults(false);
+    setSearchFocused(false);
+    navigate(path);
+  };
+
+  const clearSearch = () => {
+    setSearchQuery('');
+    setSearchResults({ products: [], orders: [] });
+    setShowSearchResults(false);
+  };
+
+  const handleLogout = () => { logout(); navigate('/login'); };
+  const isActive = (path: string) => location.pathname === path;
+
+  const adminNavItems = isCentralAdmin() ? [
+    { label: 'Branches',  path: '/branches',          icon: Building2  },
+    { label: 'Users',     path: '/manage-users',       icon: Users      },
+    { label: 'Approvals', path: '/pending-approvals',  icon: CheckCircle },
+    { label: 'Budget',    path: '/budget-overview',    icon: Wallet     },
+  ] : isBranchAdmin() ? [
+    { label: 'My Budget', path: '/branch-budget', icon: Wallet },
+  ] : [];
+
+  /* ─────────────────────────────────────────── */
   return (
-    <>
-      {/* Enterprise Header */}
-      <header className="bg-gradient-to-r from-blue-50 via-indigo-50 to-blue-50 border-b border-blue-100 sticky top-0 z-50 shadow-sm backdrop-blur-sm">
+    <div className="sticky top-0 z-50">
+
+      {/* ══════════════════════════════════════
+          TOP BAR  —  logo · search · actions
+      ══════════════════════════════════════ */}
+      <header
+        className="border-b border-white/10"
+        style={{ background: 'linear-gradient(135deg,hsl(220,45%,10%) 0%,hsl(230,50%,8%) 60%,hsl(267,55%,16%) 100%)' }}
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            {/* Logo & Brand */}
-            <div className="flex items-center gap-8">
-              <div 
-                className="cursor-pointer flex items-center gap-3 group"
-                onClick={() => navigate('/home')}
-              >
-                <div className="relative">
-                  <img 
-                    src="/images/logo.png" 
-                    alt="TradeNXT" 
-                    className="h-10 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
-                  />
-                </div>
-                {/* Commented out text branding to keep only logo */}
-                {/* <div className="hidden sm:block">
-                  <h1 className="text-xl font-bold text-slate-900 tracking-tight">TradeNXT</h1>
-                  <p className="text-xs text-slate-500 -mt-1">Enterprise Platform</p>
-                </div> */}
-              </div>
-              
-              {/* Navigation Menu */}
-              <nav className="hidden lg:flex items-center space-x-1">
-                <button
-                  onClick={() => navigate('/home')}
-                  className="px-3 py-2 text-sm font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors duration-150"
-                >
-                  Dashboard
+          <div className="flex items-center justify-between h-14 gap-4">
+
+            {/* Logo */}
+            <div
+              className="flex items-center gap-3 cursor-pointer flex-shrink-0"
+              onClick={() => navigate('/home')}
+            >
+              <img src={tradenxtLogo} alt="TradeNXT" className="h-8 w-auto object-contain" />
+              <div className="hidden sm:block h-5 w-px bg-white/20" />
+              <span className="hidden sm:block text-[11px] font-semibold text-white/40 uppercase tracking-widest">
+                Enterprise
+              </span>
+            </div>
+
+            {/* Search */}
+            <div ref={searchRef} className={`hidden md:flex relative items-center gap-2 px-3 py-1.5 rounded-lg border transition-all duration-200 flex-shrink-0 ${
+              searchFocused ? 'bg-white/12 border-white/25 w-96' : 'bg-white/6 border-white/10 w-72'
+            }`}>
+              <Search className="w-3.5 h-3.5 text-white/35 flex-shrink-0" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={handleSearchChange}
+                onFocus={() => { setSearchFocused(true); if (searchQuery) setShowSearchResults(true); }}
+                placeholder="Search products, orders…"
+                className="bg-transparent text-xs text-white placeholder-white/30 outline-none w-full"
+              />
+              {searchQuery && (
+                <button onClick={clearSearch} className="flex-shrink-0">
+                  <X className="w-3 h-3 text-white/40 hover:text-white/70" />
                 </button>
-                <button
-                  onClick={() => navigate('/products')}
-                  className="px-3 py-2 text-sm font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors duration-150"
-                >
-                  Products
-                </button>
-                <button
-                  onClick={() => navigate('/orders')}
-                  className="px-3 py-2 text-sm font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors duration-150"
-                >
-                  Orders
-                </button>
-                {isCentralAdmin() && (
-                  <div className="relative group">
-                    <button className="flex items-center gap-1 px-3 py-2 text-sm font-medium text-slate-700 hover:text-slate-900 hover:bg-white/50 rounded-md transition-colors duration-150">
-                      Management
-                      <ChevronDown className="w-4 h-4" />
-                    </button>
-                    <div className="absolute top-full left-0 mt-1 w-48 bg-white border border-slate-300 rounded-lg shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
-                      <button
-                        onClick={() => navigate('/branches')}
-                        className="w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 first:rounded-t-lg"
-                      >
-                        Branches
-                      </button>
-                      <button
-                        onClick={() => navigate('/manage-users')}
-                        className="w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
-                      >
-                        Manage Users
-                      </button>
-                      <button
-                        onClick={() => navigate('/budget-overview')}
-                        className="w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
-                      >
-                        Budget Overview
-                      </button>
-                      <button
-                        onClick={() => navigate('/pending-approvals')}
-                        className="w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 last:rounded-b-lg"
-                      >
-                        Approvals
-                      </button>
+              )}
+
+              {/* Results dropdown */}
+              {showSearchResults && (
+                <div className="absolute top-full left-0 right-0 mt-2 bg-slate-900 border border-white/10 rounded-xl shadow-2xl overflow-hidden z-50">
+                  {searchLoading ? (
+                    <div className="px-4 py-3 text-xs text-white/40 flex items-center gap-2">
+                      <div className="w-3 h-3 border border-white/30 border-t-transparent rounded-full animate-spin" />
+                      Searching…
                     </div>
-                  </div>
-                )}
-              </nav>
-            </div>
-
-            {/* Search Bar */}
-            <div className="hidden md:flex flex-1 max-w-md mx-8">
-              <div className="relative w-full">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="Search products, orders..."
-                  className="w-full pl-10 pr-4 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-slate-50 focus:bg-white transition-colors duration-150"
-                />
-              </div>
-            </div>
-
-            {/* Right Section */}
-            <div className="flex items-center gap-3">
-              {/* Company Info */}
-              {user?.companyName && (
-                <div className="hidden xl:flex items-center gap-2 px-3 py-1.5 bg-slate-100 rounded-lg">
-                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                  <span className="text-sm font-medium text-slate-700">{user.companyName}</span>
+                  ) : searchResults.products.length === 0 && searchResults.orders.length === 0 ? (
+                    <div className="px-4 py-3 text-xs text-white/40">No results for "{searchQuery}"</div>
+                  ) : (
+                    <>
+                      {searchResults.products.length > 0 && (
+                        <div>
+                          <p className="px-4 pt-3 pb-1 text-[10px] font-semibold text-white/30 uppercase tracking-widest">Products</p>
+                          {searchResults.products.map((p: any) => (
+                            <button
+                              key={p._id}
+                              onClick={() => handleSearchSelect(`/product/${p._id}`)}
+                              className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-white/8 transition-colors text-left"
+                            >
+                              <div className="w-7 h-7 bg-white/8 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden">
+                                {p.images?.[0]?.url
+                                  ? <img src={p.images[0].url} alt={p.name} className="w-full h-full object-contain p-0.5" />
+                                  : <ShoppingBag className="w-3.5 h-3.5 text-white/40" />}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-xs font-medium text-white truncate">{p.name}</p>
+                                {p.category?.level1MainCategory && (
+                                  <p className="text-[10px] text-white/35 truncate">{p.category.level1MainCategory}</p>
+                                )}
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {searchResults.orders.length > 0 && (
+                        <div className={searchResults.products.length > 0 ? 'border-t border-white/8' : ''}>
+                          <p className="px-4 pt-3 pb-1 text-[10px] font-semibold text-white/30 uppercase tracking-widest">Orders</p>
+                          {searchResults.orders.map((o: any) => (
+                            <button
+                              key={o._id}
+                              onClick={() => handleSearchSelect(`/orders/${o._id}`)}
+                              className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-white/8 transition-colors text-left"
+                            >
+                              <div className="w-7 h-7 bg-white/8 rounded-lg flex items-center justify-center flex-shrink-0">
+                                <Package className="w-3.5 h-3.5 text-white/40" />
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-xs font-medium text-white">{o.orderNumber}</p>
+                                <p className="text-[10px] text-white/35">{o.items?.length || 0} items · {o.status}</p>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      <div className="border-t border-white/8 px-4 py-2">
+                        <button
+                          onClick={() => handleSearchSelect(`/products`)}
+                          className="text-[11px] text-sky-400 hover:text-sky-300 font-medium transition-colors"
+                        >
+                          Browse all products →
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
-              
-              {/* Role Badge - Use displayRole from API response */}
-              {user?.displayRole && (
-                <span className={`hidden sm:inline-flex items-center px-2.5 py-1 text-xs font-medium rounded-full ${
-                  isCentralAdmin() 
-                    ? 'bg-primary-100 text-primary-800' 
-                    : 'bg-success-100 text-success-800'
-                }`}>
-                  {user.displayRole}
-                </span>
-              )}
+            </div>
+
+            {/* Right actions */}
+            <div className="flex items-center gap-1">
 
               {/* Notifications */}
               <div className="relative" ref={notificationRef}>
                 <button
-                  onClick={() => setShowNotifications(!showNotifications)}
-                  className="relative p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors duration-150"
+                  onClick={() => { setShowNotifications(!showNotifications); setShowDropdown(false); }}
+                  className="relative p-2 text-white/45 hover:text-white/90 hover:bg-white/8 rounded-lg transition-all"
                 >
-                  <Bell className="w-5 h-5" />
-                  <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                  <Bell className="w-[17px] h-[17px]" />
+                  {unreadCount > 0 && (
+                    <span className="absolute top-1 right-1 w-3.5 h-3.5 bg-rose-500 text-white text-[8px] font-bold rounded-full flex items-center justify-center">
+                      {unreadCount}
+                    </span>
+                  )}
                 </button>
-                
+
                 {showNotifications && (
-                  <div className="absolute right-0 mt-2 w-80 bg-white border border-slate-200 rounded-lg shadow-lg">
-                    <div className="p-4 border-b border-slate-200">
-                      <h3 className="text-sm font-semibold text-slate-900">Notifications</h3>
+                  <div className="absolute right-0 mt-2 w-80 bg-slate-900 border border-white/10 rounded-xl shadow-2xl overflow-hidden">
+                    <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
+                      <h3 className="text-sm font-semibold text-white">Notifications</h3>
+                      <span className="text-[10px] font-bold text-rose-400 bg-rose-400/10 px-2 py-0.5 rounded-full">{unreadCount} new</span>
                     </div>
-                    <div className="p-2">
-                      <div className="p-3 hover:bg-slate-50 rounded-md cursor-pointer">
-                        <p className="text-sm text-slate-900">New order requires approval</p>
-                        <p className="text-xs text-slate-500 mt-1">2 minutes ago</p>
-                      </div>
-                      <div className="p-3 hover:bg-slate-50 rounded-md cursor-pointer">
-                        <p className="text-sm text-slate-900">Budget threshold reached</p>
-                        <p className="text-xs text-slate-500 mt-1">1 hour ago</p>
-                      </div>
+                    <div className="divide-y divide-white/5">
+                      {NOTIFICATIONS.map(n => (
+                        <div key={n.id} className={`flex gap-3 px-4 py-3 hover:bg-white/5 cursor-pointer transition-colors ${n.unread ? 'bg-white/3' : ''}`}>
+                          <div className={`w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0 ${n.unread ? 'bg-rose-400' : 'bg-white/20'}`} />
+                          <div>
+                            <p className={`text-sm ${n.unread ? 'text-white' : 'text-white/50'}`}>{n.text}</p>
+                            <p className="text-[11px] text-white/30 mt-0.5">{n.time}</p>
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                    <div className="p-3 border-t border-slate-200">
-                      <button className="text-sm text-primary-600 hover:text-primary-700 font-medium">
+                    <div className="px-4 py-2.5 border-t border-white/10">
+                      <button className="text-xs text-sky-400 hover:text-sky-300 font-medium transition-colors">
                         View all notifications
                       </button>
                     </div>
@@ -184,144 +274,216 @@ export default function Header() {
               {/* Cart */}
               <button
                 onClick={() => navigate('/cart')}
-                className="relative p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors duration-150"
+                className="relative p-2 text-white/45 hover:text-white/90 hover:bg-white/8 rounded-lg transition-all"
               >
-                <ShoppingCart className="w-5 h-5" />
+                <ShoppingCart className="w-[17px] h-[17px]" />
                 {getTotalItems() > 0 && (
-                  <span className="absolute -top-1 -right-1 bg-primary-600 text-white text-xs font-semibold rounded-full w-5 h-5 flex items-center justify-center">
+                  <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 gradient-brand text-white text-[8px] font-bold rounded-full flex items-center justify-center">
                     {getTotalItems()}
                   </span>
                 )}
               </button>
 
-              {/* User Dropdown */}
+              {/* Divider */}
+              <div className="w-px h-5 bg-white/15 mx-2" />
+
+              {/* User avatar + dropdown */}
               <div className="relative" ref={dropdownRef}>
                 <button
-                  onClick={() => setShowDropdown(!showDropdown)}
-                  className="flex items-center gap-2 p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors duration-150"
+                  onClick={() => { setShowDropdown(!showDropdown); setShowNotifications(false); }}
+                  className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-white/8 transition-all"
                 >
-                  <div className="w-8 h-8 bg-gradient-to-br from-primary-500 to-primary-600 rounded-full flex items-center justify-center text-white font-medium text-sm">
+                  <div className="w-7 h-7 gradient-brand rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
                     {user?.firstName?.charAt(0)}{user?.lastName?.charAt(0)}
                   </div>
-                  <ChevronDown className="w-4 h-4 hidden sm:block" />
+                  <div className="hidden sm:block text-left">
+                    <p className="text-xs font-semibold text-white/85 leading-none">{user?.firstName}</p>
+                    <p className="text-[10px] text-white/35 mt-0.5 leading-none">
+                      {isCentralAdmin() ? 'Central Admin' : isBranchAdmin() ? 'Branch Admin' : 'User'}
+                    </p>
+                  </div>
+                  <ChevronDown className="w-3 h-3 text-white/25 hidden sm:block flex-shrink-0" />
                 </button>
 
                 {showDropdown && (
-                  <div className="absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-lg shadow-lg">
-                    {/* User Info */}
-                    <div className="p-4 border-b border-slate-200">
+                  <div className="absolute right-0 mt-2 w-60 bg-slate-900 border border-white/10 rounded-xl shadow-2xl overflow-hidden">
+                    <div className="px-4 py-3 border-b border-white/10 bg-white/3">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-gradient-to-br from-primary-500 to-primary-600 rounded-full flex items-center justify-center text-white font-medium">
+                        <div className="w-9 h-9 gradient-brand rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
                           {user?.firstName?.charAt(0)}{user?.lastName?.charAt(0)}
                         </div>
-                        <div>
-                          <p className="text-sm font-semibold text-slate-900">{user?.firstName} {user?.lastName}</p>
-                          <p className="text-xs text-slate-500">{user?.email}</p>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-white truncate">{user?.firstName} {user?.lastName}</p>
+                          <p className="text-[11px] text-white/40 truncate">{user?.email}</p>
                         </div>
                       </div>
                     </div>
 
-                    {/* Menu Items */}
-                    <div className="p-2">
-                      {/* Central Admin Menu */}
+                    <div className="p-1.5 space-y-0.5">
                       {isCentralAdmin() && (
                         <>
-                          <button
-                            onClick={() => {
-                              navigate('/branches');
-                              setShowDropdown(false);
-                            }}
-                            className="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-100 rounded-md flex items-center gap-3 transition-colors duration-150"
-                          >
-                            <Building2 className="w-4 h-4 text-slate-500" />
-                            Manage Branches
-                          </button>
-                          <button
-                            onClick={() => {
-                              navigate('/pending-approvals');
-                              setShowDropdown(false);
-                            }}
-                            className="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-100 rounded-md flex items-center gap-3 transition-colors duration-150"
-                          >
-                            <CheckCircle className="w-4 h-4 text-slate-500" />
-                            Pending Approvals
-                          </button>
-                          <button
-                            onClick={() => {
-                              navigate('/budget-overview');
-                              setShowDropdown(false);
-                            }}
-                            className="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-100 rounded-md flex items-center gap-3 transition-colors duration-150"
-                          >
-                            <Wallet className="w-4 h-4 text-slate-500" />
-                            Budget Overview
-                          </button>
-                          <div className="my-2 border-t border-slate-200"></div>
+                          {[
+                            { label: 'Manage Branches',   path: '/branches',          icon: Building2   },
+                            { label: 'Pending Approvals', path: '/pending-approvals', icon: CheckCircle },
+                            { label: 'Budget Overview',   path: '/budget-overview',   icon: Wallet      },
+                            { label: 'Analytics',         path: '/analytics',         icon: BarChart3   },
+                          ].map(item => (
+                            <button key={item.path} onClick={() => { navigate(item.path); setShowDropdown(false); }}
+                              className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-white/65 hover:text-white hover:bg-white/8 rounded-lg transition-colors">
+                              <item.icon className="w-3.5 h-3.5 text-white/35" />{item.label}
+                            </button>
+                          ))}
+                          <div className="my-1 border-t border-white/8" />
                         </>
                       )}
-
-                      {/* Branch Admin Menu */}
                       {isBranchAdmin() && (
                         <>
-                          <button
-                            onClick={() => {
-                              navigate('/branch-budget');
-                              setShowDropdown(false);
-                            }}
-                            className="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-100 rounded-md flex items-center gap-3 transition-colors duration-150"
-                          >
-                            <Wallet className="w-4 h-4 text-slate-500" />
-                            My Budget
+                          <button onClick={() => { navigate('/branch-budget'); setShowDropdown(false); }}
+                            className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-white/65 hover:text-white hover:bg-white/8 rounded-lg transition-colors">
+                            <Wallet className="w-3.5 h-3.5 text-white/35" /> My Budget
                           </button>
-                          <div className="my-2 border-t border-slate-200"></div>
+                          <div className="my-1 border-t border-white/8" />
                         </>
                       )}
-
-                      {/* Common Menu */}
-                      <button
-                        onClick={() => {
-                          navigate('/orders');
-                          setShowDropdown(false);
-                        }}
-                        className="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-100 rounded-md flex items-center gap-3 transition-colors duration-150"
-                      >
-                        <Package className="w-4 h-4 text-slate-500" />
-                        My Orders
-                      </button>
-                      <button
-                        onClick={() => {
-                          navigate('/invoices');
-                          setShowDropdown(false);
-                        }}
-                        className="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-100 rounded-md flex items-center gap-3 transition-colors duration-150"
-                      >
-                        <FileText className="w-4 h-4 text-slate-500" />
-                        Invoices
-                      </button>
+                      {[
+                        { label: 'My Orders', path: '/orders',   icon: Package  },
+                        { label: 'Invoices',  path: '/invoices', icon: FileText },
+                      ].map(item => (
+                        <button key={item.path} onClick={() => { navigate(item.path); setShowDropdown(false); }}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-white/65 hover:text-white hover:bg-white/8 rounded-lg transition-colors">
+                          <item.icon className="w-3.5 h-3.5 text-white/35" />{item.label}
+                        </button>
+                      ))}
                     </div>
-                    
-                    {/* Logout */}
-                    <div className="p-2 border-t border-slate-200">
-                      <button
-                        onClick={handleLogout}
-                        className="w-full px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50 rounded-md flex items-center gap-3 transition-colors duration-150"
-                      >
-                        <LogOut className="w-4 h-4" />
-                        Sign Out
+
+                    <div className="p-1.5 border-t border-white/10">
+                      <button onClick={handleLogout}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-rose-400 hover:text-rose-300 hover:bg-rose-400/8 rounded-lg transition-colors">
+                        <LogOut className="w-3.5 h-3.5" /> Sign Out
                       </button>
                     </div>
                   </div>
                 )}
               </div>
-              
-              {/* Mobile Menu Button */}
-              <button className="lg:hidden p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg">
-                <Menu className="w-5 h-5" />
+
+              {/* Mobile hamburger */}
+              <button
+                className="lg:hidden p-2 text-white/50 hover:text-white hover:bg-white/8 rounded-lg transition-all ml-1"
+                onClick={() => setShowMobileMenu(!showMobileMenu)}
+              >
+                {showMobileMenu ? <X className="w-[18px] h-[18px]" /> : <Menu className="w-[18px] h-[18px]" />}
               </button>
             </div>
           </div>
         </div>
       </header>
-    </>
+
+      {/* ══════════════════════════════════════
+          SUB-NAV BAR  —  page navigation
+      ══════════════════════════════════════ */}
+      <nav
+        className="hidden lg:block border-b border-white/8"
+        style={{ background: 'linear-gradient(135deg,hsl(220,38%,14%) 0%,hsl(230,42%,12%) 60%,hsl(267,45%,20%) 100%)' }}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-1 h-10">
+
+            {/* Main nav links */}
+            {NAV_ITEMS.map(item => (
+              <button
+                key={item.path}
+                onClick={() => navigate(item.path)}
+                className={`relative flex items-center gap-2 px-3.5 h-full text-sm font-medium transition-all duration-150 ${
+                  isActive(item.path)
+                    ? 'text-white'
+                    : 'text-white/45 hover:text-white/80'
+                }`}
+              >
+                <item.icon className="w-3.5 h-3.5 flex-shrink-0" />
+                {item.label}
+                {/* active underline */}
+                {isActive(item.path) && (
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 rounded-t-full gradient-brand" />
+                )}
+              </button>
+            ))}
+
+            {/* Admin / Management dropdown */}
+            {adminNavItems.length > 0 && (
+              <div className="relative group ml-1">
+                <button className="flex items-center gap-1.5 px-3.5 h-10 text-sm font-medium text-white/45 hover:text-white/80 transition-all duration-150">
+                  <Building2 className="w-3.5 h-3.5" />
+                  Management
+                  <ChevronDown className="w-3 h-3 opacity-60" />
+                </button>
+                <div className="absolute top-full left-0 mt-1 w-56 rounded-xl border border-slate-200 shadow-[0_8px_30px_rgba(0,0,0,0.18)] opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 py-1.5 overflow-hidden z-50" style={{ background: 'hsl(222,47%,14%)' }}>
+                  {adminNavItems.map(item => (
+                    <button
+                      key={item.path}
+                      onClick={() => navigate(item.path)}
+                      className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-all duration-150 ${
+                        isActive(item.path)
+                          ? 'text-white bg-white/10'
+                          : 'text-white/70 hover:text-white hover:bg-white/8'
+                      }`}
+                    >
+                      <div className="w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0" style={{ background: isActive(item.path) ? 'rgba(14,165,233,0.2)' : 'rgba(255,255,255,0.06)' }}>
+                        <item.icon className="w-3.5 h-3.5" style={{ color: isActive(item.path) ? '#38bdf8' : 'rgba(255,255,255,0.5)' }} />
+                      </div>
+                      {item.label}
+                      {isActive(item.path) && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-sky-400 flex-shrink-0" />}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </nav>
+
+      {/* ══════════════════════════════════════
+          MOBILE NAV  —  slide-down panel
+      ══════════════════════════════════════ */}
+      {showMobileMenu && (
+        <div
+          className="lg:hidden border-t border-white/10 backdrop-blur-sm"
+          style={{ background: 'hsl(220,42%,12%)' }}
+        >
+          <div className="max-w-7xl mx-auto px-4 py-3 space-y-0.5">
+            {NAV_ITEMS.map(item => (
+              <button
+                key={item.path}
+                onClick={() => { navigate(item.path); setShowMobileMenu(false); }}
+                className={`w-full flex items-center gap-3 text-left px-3 py-2.5 text-sm rounded-lg transition-colors ${
+                  isActive(item.path)
+                    ? 'text-white bg-white/10 font-semibold'
+                    : 'text-white/55 hover:text-white hover:bg-white/6'
+                }`}
+              >
+                <item.icon className="w-4 h-4 flex-shrink-0" />
+                {item.label}
+              </button>
+            ))}
+            {adminNavItems.length > 0 && (
+              <>
+                <div className="my-2 border-t border-white/8" />
+                <p className="px-3 py-1 text-[10px] font-semibold text-white/25 uppercase tracking-widest">Management</p>
+                {adminNavItems.map(item => (
+                  <button
+                    key={item.path}
+                    onClick={() => { navigate(item.path); setShowMobileMenu(false); }}
+                    className="w-full flex items-center gap-3 text-left px-3 py-2.5 text-sm text-white/55 hover:text-white hover:bg-white/6 rounded-lg transition-colors"
+                  >
+                    <item.icon className="w-4 h-4 text-white/35 flex-shrink-0" />
+                    {item.label}
+                  </button>
+                ))}
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+    </div>
   );
 }

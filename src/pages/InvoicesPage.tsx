@@ -1,6 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FileText, Download } from 'lucide-react';
+import {
+  FileText, ChevronRight, Search, X, IndianRupee,
+  CheckCircle2, Clock, XCircle, Send, ArrowRight, Eye
+} from 'lucide-react';
 import Header from '@/components/Header';
 import { invoiceService } from '@/services/invoiceService';
 
@@ -11,52 +14,80 @@ interface Invoice {
   dueDate: string;
   status: string;
   amount: number;
-  orderId?: {
-    _id: string;
-    orderNumber: string;
-  };
+  orderId?: { _id: string; orderNumber: string };
 }
+
+const STATUS_CONFIG: Record<string, {
+  label: string; badge: string; bar: string; dot: string; icon: any; rowBg: string;
+}> = {
+  paid:      { label: 'Paid',      badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', bar: 'bg-emerald-500', dot: 'bg-emerald-500', icon: CheckCircle2, rowBg: 'hover:bg-emerald-50/40' },
+  sent:      { label: 'Sent',      badge: 'bg-sky-50 text-sky-700 border-sky-200',             bar: 'bg-sky-500',     dot: 'bg-sky-500',     icon: Send,         rowBg: 'hover:bg-sky-50/40' },
+  pending:   { label: 'Pending',   badge: 'bg-amber-50 text-amber-700 border-amber-200',       bar: 'bg-amber-400',   dot: 'bg-amber-400',   icon: Clock,        rowBg: 'hover:bg-amber-50/40' },
+  cancelled: { label: 'Cancelled', badge: 'bg-slate-100 text-slate-600 border-slate-200',      bar: 'bg-slate-400',   dot: 'bg-slate-400',   icon: XCircle,      rowBg: 'hover:bg-slate-50' },
+};
+
+const FILTER_TABS = [
+  { key: 'all',       label: 'All' },
+  { key: 'sent',      label: 'Sent' },
+  { key: 'paid',      label: 'Paid' },
+  { key: 'pending',   label: 'Pending' },
+  { key: 'cancelled', label: 'Cancelled' },
+];
 
 export default function InvoicesPage() {
   const navigate = useNavigate();
   const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [allInvoices, setAllInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<string>('all');
+  const [filter, setFilter] = useState('all');
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
-    fetchInvoices();
-  }, [filter]);
+    invoiceService.getInvoices({})
+      .then(r => { setAllInvoices(r.invoices || []); setInvoices(r.invoices || []); })
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, []);
 
-  const fetchInvoices = async () => {
-    try {
-      const params = filter !== 'all' ? { status: filter } : {};
-      const response = await invoiceService.getInvoices(params);
-      setInvoices(response.invoices || []);
-    } catch (err) {
-      console.error('Failed to fetch invoices:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const counts = useMemo(() => {
+    const c: Record<string, number> = { all: allInvoices.length };
+    allInvoices.forEach(i => { c[i.status] = (c[i.status] || 0) + 1; });
+    return c;
+  }, [allInvoices]);
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'paid': return 'bg-green-100 text-green-700';
-      case 'sent': return 'bg-blue-100 text-blue-700';
-      case 'pending': return 'bg-red-100 text-red-700';
-      case 'cancelled': return 'bg-gray-100 text-gray-700';
-      default: return 'bg-gray-100 text-gray-700';
+  const filteredInvoices = useMemo(() => {
+    let list = allInvoices;
+    if (filter !== 'all') list = list.filter(i => i.status === filter);
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      list = list.filter(i =>
+        i.invoiceNumber?.toLowerCase().includes(q) ||
+        i.orderId?.orderNumber?.toLowerCase().includes(q)
+      );
     }
-  };
+    return list;
+  }, [allInvoices, filter, search]);
+
+  const totalAmount  = allInvoices.reduce((s, i) => s + (i.amount || 0), 0);
+  const paidAmount   = allInvoices.filter(i => i.status === 'paid').reduce((s, i) => s + (i.amount || 0), 0);
+  const pendingCount = allInvoices.filter(i => i.status === 'pending').length;
+  const sentCount    = allInvoices.filter(i => i.status === 'sent').length;
+
+  const kpis = [
+    { label: 'Total Invoices',  value: allInvoices.length,                          sub: 'all time',        icon: FileText,     gradient: 'from-sky-500 to-blue-600',      glow: 'shadow-sky-100' },
+    { label: 'Total Billed',    value: `₹${totalAmount.toLocaleString('en-IN')}`,   sub: 'cumulative',      icon: IndianRupee,  gradient: 'from-violet-500 to-purple-600', glow: 'shadow-violet-100' },
+    { label: 'Amount Paid',     value: `₹${paidAmount.toLocaleString('en-IN')}`,    sub: 'collected',       icon: CheckCircle2, gradient: 'from-emerald-500 to-teal-600',  glow: 'shadow-emerald-100' },
+    { label: 'Pending',         value: pendingCount,                                sub: 'awaiting payment', icon: Clock,        gradient: 'from-amber-500 to-orange-500',  glow: 'shadow-amber-100' },
+  ];
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-[#f8fafc]">
         <Header />
-        <div className="flex items-center justify-center py-20">
+        <div className="flex items-center justify-center py-32">
           <div className="text-center">
-            <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-gray-500">Loading invoices...</p>
+            <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+            <p className="text-slate-500 font-medium">Loading invoices…</p>
           </div>
         </div>
       </div>
@@ -64,99 +95,212 @@ export default function InvoicesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen" style={{ background: 'linear-gradient(160deg, hsl(220,45%,97%) 0%, hsl(267,30%,96%) 100%)' }}>
       <Header />
-      <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold text-gray-900">Invoices</h1>
-        </div>
 
-        {/* Filter Tabs */}
-        <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
-          {['all', 'sent', 'paid', 'pending'].map(status => (
-            <button
-              key={status}
-              onClick={() => setFilter(status)}
-              className={`px-4 py-2 rounded-lg font-medium text-sm whitespace-nowrap transition-colors ${
-                filter === status
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'
-              }`}
-            >
-              {status.charAt(0).toUpperCase() + status.slice(1)}
-            </button>
+      {/* ── DARK HEADER ── */}
+      <div className="relative overflow-hidden" style={{ background: 'linear-gradient(135deg, hsl(220,45%,10%) 0%, hsl(230,50%,8%) 60%, hsl(267,55%,16%) 100%)' }}>
+        <div className="absolute top-0 right-0 w-96 h-96 rounded-full opacity-10 pointer-events-none" style={{ background: 'radial-gradient(circle, hsl(199,89%,50%) 0%, transparent 70%)', transform: 'translate(30%,-50%)' }} />
+        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-16">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 text-xs text-white/40 mb-2">
+                <span className="hover:text-white/70 cursor-pointer transition-colors" onClick={() => navigate('/home')}>Home</span>
+                <ChevronRight className="w-3 h-3" />
+                <span className="text-white/60">Invoices</span>
+              </div>
+              <h1 className="text-2xl font-bold text-white mb-1">Invoices</h1>
+              <p className="text-white/40 text-sm">{allInvoices.length} invoices · GST-compliant billing</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── FLOATING KPI CARDS ── */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-10 mb-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {kpis.map(k => (
+            <div key={k.label} className={`bg-white rounded-2xl border border-slate-200/80 p-4 shadow-lg ${k.glow}`}>
+              <div className="mb-3">
+                <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${k.gradient} flex items-center justify-center shadow-md`}>
+                  <k.icon className="w-5 h-5 text-white" />
+                </div>
+              </div>
+              <p className="text-xl font-bold text-slate-900 leading-none">{k.value}</p>
+              <p className="text-xs text-slate-500 mt-1">{k.label}</p>
+              <p className="text-[10px] text-slate-400 mt-0.5 uppercase tracking-wide">{k.sub}</p>
+            </div>
           ))}
         </div>
+      </div>
 
-        {invoices.length === 0 ? (
-          <div className="bg-white border border-gray-200 rounded-lg p-12 text-center">
-            <FileText className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-            <h2 className="text-xl font-semibold text-gray-900 mb-2">No invoices found</h2>
-            <p className="text-gray-500">Invoices will appear here once orders are approved</p>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 space-y-4">
+
+        {/* ── TOOLBAR ── */}
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide bg-white border border-slate-200 rounded-2xl px-3 py-2 shadow-sm flex-1">
+            {FILTER_TABS.map(tab => (
+              <button
+                key={tab.key}
+                onClick={() => setFilter(tab.key)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex-shrink-0 ${
+                  filter === tab.key
+                    ? 'gradient-brand text-white shadow-brand'
+                    : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100'
+                }`}
+              >
+                {tab.label}
+                {(counts[tab.key] ?? 0) > 0 && (
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
+                    filter === tab.key ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500'
+                  }`}>{counts[tab.key]}</span>
+                )}
+              </button>
+            ))}
+          </div>
+          <div className="relative sm:w-56 flex-shrink-0">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Search invoice / order…"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="w-full pl-9 pr-8 py-2.5 bg-white border border-slate-200 rounded-2xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/30 shadow-sm"
+            />
+            {search && (
+              <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2">
+                <X className="w-3.5 h-3.5 text-slate-400 hover:text-slate-600" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* ── INVOICE LIST ── */}
+        {filteredInvoices.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-card overflow-hidden">
+            <div className="px-6 py-14 flex flex-col items-center text-center" style={{ background: 'linear-gradient(135deg, hsl(199,89%,97%) 0%, hsl(267,55%,97%) 100%)' }}>
+              <div className="w-16 h-16 gradient-brand rounded-2xl flex items-center justify-center shadow-brand mx-auto mb-4">
+                <FileText className="w-8 h-8 text-white" />
+              </div>
+              <h3 className="font-bold text-slate-900 text-base mb-1">
+                {filter === 'all' ? 'No invoices yet' : `No ${filter} invoices`}
+              </h3>
+              <p className="text-slate-500 text-sm mb-4 max-w-xs">
+                Invoices are generated automatically when orders are fulfilled.
+              </p>
+              {filter !== 'all' && (
+                <button onClick={() => setFilter('all')} className="text-sm text-primary font-semibold hover:underline">
+                  View all invoices
+                </button>
+              )}
+            </div>
           </div>
         ) : (
-          <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
-            <table className="w-full">
-              <thead className="bg-gray-50 border-b border-gray-200">
-                <tr>
-                  <th className="text-left px-6 py-3 text-sm font-semibold text-gray-900">Invoice #</th>
-                  <th className="text-left px-6 py-3 text-sm font-semibold text-gray-900">Order #</th>
-                  <th className="text-left px-6 py-3 text-sm font-semibold text-gray-900">Date</th>
-                  <th className="text-left px-6 py-3 text-sm font-semibold text-gray-900">Due Date</th>
-                  <th className="text-left px-6 py-3 text-sm font-semibold text-gray-900">Amount</th>
-                  <th className="text-left px-6 py-3 text-sm font-semibold text-gray-900">Status</th>
-                  <th className="text-left px-6 py-3 text-sm font-semibold text-gray-900">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200">
-                {invoices.map((invoice) => (
-                  <tr 
-                    key={invoice._id} 
-                    className="hover:bg-gray-50 cursor-pointer"
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-card overflow-hidden">
+            {/* Column headers */}
+            <div className="hidden sm:grid grid-cols-12 gap-4 px-6 py-3 border-b border-slate-100 bg-slate-50">
+              <div className="col-span-3 text-[11px] font-semibold text-slate-400 uppercase tracking-widest">Invoice</div>
+              <div className="col-span-2 text-[11px] font-semibold text-slate-400 uppercase tracking-widest">Order Ref</div>
+              <div className="col-span-2 text-[11px] font-semibold text-slate-400 uppercase tracking-widest">Invoice Date</div>
+              <div className="col-span-2 text-[11px] font-semibold text-slate-400 uppercase tracking-widest">Due Date</div>
+              <div className="col-span-2 text-[11px] font-semibold text-slate-400 uppercase tracking-widest">Amount</div>
+              <div className="col-span-1 text-[11px] font-semibold text-slate-400 uppercase tracking-widest">Status</div>
+            </div>
+
+            <div className="divide-y divide-slate-100">
+              {filteredInvoices.map(invoice => {
+                const cfg = STATUS_CONFIG[invoice.status] ?? STATUS_CONFIG['pending'];
+                const StatusIcon = cfg.icon;
+                const isOverdue = invoice.status === 'pending' && new Date(invoice.dueDate) < new Date();
+                return (
+                  <div
+                    key={invoice._id}
                     onClick={() => navigate(`/invoices/${invoice._id}`)}
+                    className={`group cursor-pointer transition-colors ${cfg.rowBg}`}
                   >
-                    <td className="px-6 py-4">
-                      <div className="font-medium text-gray-900">{invoice.invoiceNumber}</div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="text-sm text-gray-600">{invoice.orderId?.orderNumber || 'N/A'}</div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="text-sm text-gray-600">
-                        {new Date(invoice.invoiceDate).toLocaleDateString('en-IN')}
+                    <div className="flex items-center sm:grid sm:grid-cols-12 sm:gap-4 px-6 py-4">
+
+                      {/* Invoice info */}
+                      <div className="flex items-center gap-3 sm:col-span-3 flex-1 min-w-0">
+                        <div className={`w-1 h-10 rounded-full flex-shrink-0 ${cfg.bar}`} />
+                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${
+                          cfg.bar === 'bg-emerald-500' ? 'bg-emerald-50' :
+                          cfg.bar === 'bg-sky-500'     ? 'bg-sky-50' :
+                          cfg.bar === 'bg-amber-400'   ? 'bg-amber-50' : 'bg-slate-100'
+                        }`}>
+                          <StatusIcon className={`w-4 h-4 ${
+                            cfg.bar === 'bg-emerald-500' ? 'text-emerald-600' :
+                            cfg.bar === 'bg-sky-500'     ? 'text-sky-600' :
+                            cfg.bar === 'bg-amber-400'   ? 'text-amber-600' : 'text-slate-500'
+                          }`} />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-slate-900 truncate">{invoice.invoiceNumber}</p>
+                          {isOverdue && <p className="text-[10px] text-red-500 font-semibold mt-0.5">● Overdue</p>}
+                        </div>
                       </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="text-sm text-gray-600">
-                        {new Date(invoice.dueDate).toLocaleDateString('en-IN')}
+
+                      {/* Order ref */}
+                      <div className="hidden sm:block sm:col-span-2">
+                        {invoice.orderId ? (
+                          <button
+                            onClick={e => { e.stopPropagation(); navigate(`/orders/${invoice.orderId!._id}`); }}
+                            className="text-xs font-semibold text-primary hover:text-primary-700 hover:underline transition-colors"
+                          >
+                            {invoice.orderId.orderNumber}
+                          </button>
+                        ) : (
+                          <span className="text-xs text-slate-400">—</span>
+                        )}
                       </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="font-semibold text-gray-900">
-                        ₹{invoice.amount.toLocaleString('en-IN')}
+
+                      {/* Invoice date */}
+                      <div className="hidden sm:block sm:col-span-2">
+                        <p className="text-sm text-slate-700">
+                          {new Date(invoice.invoiceDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                        </p>
                       </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className={`text-xs px-2 py-1 rounded font-medium ${getStatusColor(invoice.status)}`}>
-                        {invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/invoices/${invoice._id}`);
-                        }}
-                        className="text-blue-600 hover:text-blue-700 text-sm font-medium flex items-center gap-1"
-                      >
-                        <Download className="w-4 h-4" />
-                        View
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+
+                      {/* Due date */}
+                      <div className="hidden sm:block sm:col-span-2">
+                        <p className={`text-sm ${isOverdue ? 'text-red-500 font-semibold' : 'text-slate-700'}`}>
+                          {new Date(invoice.dueDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                        </p>
+                      </div>
+
+                      {/* Amount */}
+                      <div className="hidden sm:block sm:col-span-2">
+                        <p className="text-sm font-bold text-slate-900">₹{invoice.amount.toLocaleString('en-IN')}</p>
+                      </div>
+
+                      {/* Status + action */}
+                      <div className="flex items-center justify-end gap-2 sm:col-span-1 flex-shrink-0">
+                        <span className={`hidden sm:inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full border ${cfg.badge}`}>
+                          {cfg.label}
+                        </span>
+                        {/* Mobile */}
+                        <div className="sm:hidden text-right mr-1">
+                          <p className="text-sm font-bold text-slate-900">₹{invoice.amount.toLocaleString('en-IN')}</p>
+                          <span className={`text-[10px] font-semibold ${cfg.badge.split(' ')[1]}`}>
+                            <span className={`inline-block w-1.5 h-1.5 rounded-full ${cfg.dot} mr-1`} />{cfg.label}
+                          </span>
+                        </div>
+                        <Eye className="w-4 h-4 text-slate-300 group-hover:text-primary group-hover:scale-110 transition-all flex-shrink-0" />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="px-6 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+              <p className="text-xs text-slate-400">
+                Showing <span className="font-semibold text-slate-600">{filteredInvoices.length}</span> of <span className="font-semibold text-slate-600">{allInvoices.length}</span> invoices
+              </p>
+              <p className="text-xs text-slate-500">
+                Total: <span className="font-bold text-slate-900">₹{filteredInvoices.reduce((s, i) => s + i.amount, 0).toLocaleString('en-IN')}</span>
+              </p>
+            </div>
           </div>
         )}
       </div>
