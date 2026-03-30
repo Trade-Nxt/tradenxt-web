@@ -12,6 +12,11 @@ import { useAuthStore } from '@/stores/authStore';
 interface Order {
   _id: string;
   orderNumber: string;
+  orderType?: string;
+  adhocDetails?: {
+    quotedPrice?: number | null;
+    targetPrice?: number | null;
+  };
   createdAt: string;
   status: string;
   approvalStatus?: string;
@@ -48,6 +53,8 @@ const FILTER_TABS = [
 export default function OrdersPage() {
   const navigate = useNavigate();
   const { isBranchUser } = useAuthStore();
+  const user = useAuthStore(s => s.user);
+  const isBranchAdmin = user?.role === 'branch_admin' || user?.userType === 'branch_admin';
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
@@ -86,7 +93,9 @@ export default function OrdersPage() {
     return list;
   }, [orders, filter, search]);
 
-  const totalSpend  = orders.reduce((s, o) => s + (o.totals?.grandTotal || 0), 0);
+  const totalSpend  = orders
+    .filter(o => !(o.orderType === 'adhoc' && isBranchAdmin))
+    .reduce((s, o) => s + (o.totals?.grandTotal || 0), 0);
   const pending     = orders.filter(o => ['pending', 'pending_approval'].includes(o.status)).length;
   const inProgress  = orders.filter(o => ['approved', 'processing', 'shipped'].includes(o.status)).length;
   const deliveredCt = orders.filter(o => o.status === 'delivered').length;
@@ -304,7 +313,9 @@ export default function OrdersPage() {
 
                       {/* Amount */}
                       <div className="hidden sm:block sm:col-span-2">
-                        {order.totals?.grandTotal
+                        {(isBranchAdmin && order.orderType === 'adhoc')
+                          ? <p className="text-xs text-slate-400 italic">Price TBD</p>
+                          : order.totals?.grandTotal
                           ? <p className="text-sm font-bold text-slate-900">₹{order.totals.grandTotal.toLocaleString('en-IN')}</p>
                           : <p className="text-xs text-slate-400">—</p>}
                       </div>
@@ -317,7 +328,7 @@ export default function OrdersPage() {
                         </span>
                         {/* Mobile status */}
                         <div className="sm:hidden text-right mr-1">
-                          {order.totals?.grandTotal && (
+                          {order.totals?.grandTotal && !(isBranchAdmin && order.orderType === 'adhoc') && (
                             <p className="text-sm font-bold text-slate-900">₹{order.totals.grandTotal.toLocaleString('en-IN')}</p>
                           )}
                           <span className={`inline-flex items-center gap-1 text-[10px] font-semibold`}>

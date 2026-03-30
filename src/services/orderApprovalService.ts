@@ -31,9 +31,9 @@ export const orderApprovalService = {
   },
 
   // Approve order
-  approveOrder: async (orderId: string, comments?: string) => {
+  approveOrder: async (orderId: string, comments?: string, targetPrice?: number) => {
     const response = await axios.post(`${API_URL}/orders/${orderId}/approve`, 
-      { comments },
+      { comments, ...(targetPrice !== undefined && { targetPrice }) },
       { headers: getAuthHeader() }
     );
     return response.data;
