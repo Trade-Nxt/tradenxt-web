@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { CheckCircle, XCircle, Clock, Package, MapPin, Truck, ShoppingCart, MessageSquare, X } from 'lucide-react';
+import {  CheckCircle, XCircle, Clock, Package, MapPin, Truck, ShoppingCart, ClipboardList, AlertCircle, DollarSign, ImagePlus, Trash2, MessageSquare, X} from 'lucide-react';
 import Header from '@/components/Header';
 import StatusBadge from '@/components/ui/StatusBadge';
 
@@ -9,61 +9,39 @@ import { orderApprovalService } from '@/services/orderApprovalService';
 import { useAuthStore } from '@/stores/authStore';
 
 interface OrderItem {
-  productId: {
-    _id: string;
-    name: string;
-    sku: string;
-    images: string[];
-  };
-  name: string;
-  sku: string;
-  quantity: number;
-  unitPrice: number;
-  totalAmount: number;
-  gstAmount: number;
+  productId: { _id: string; name: string; sku: string; images: string[] };
+  name: string; sku: string; quantity: number;
+  unitPrice: number; totalAmount: number; gstAmount: number;
 }
 
 interface Order {
   _id: string;
   orderNumber: string;
-  createdAt: string;
-  status: string;
-  approvalStatus?: string;
-  approvedBy?: {
-    firstName: string;
-    lastName: string;
+  orderType?: string;
+  adhocDetails?: {
+    itemName: string; itemDescription: string;
+    quantity: number; unit: string;
+    estimatedPrice?: number | null;
+    targetPrice?: number | null;
+    quotedPrice?: number | null;
+    referenceImageUrl?: string | null;
+    justification: string;
+    urgency: 'normal' | 'urgent';
   };
-  approvedAt?: string;
-  rejectionReason?: string;
-  approvals?: {
-    approverRole: string;
-    status: string;
-  }[];
+  createdAt: string; status: string; approvalStatus?: string;
+  approvals?: Array<{
+    level: number; approverRole: string; status: string;
+    comments?: string;
+    approverId?: { firstName: string; lastName: string; role: string } | null;
+  }>;
+  placedBy?: { firstName: string; lastName: string; role?: string; userType?: string };
+  approvedBy?: { firstName: string; lastName: string };
+  approvedAt?: string; rejectionReason?: string;
   items: OrderItem[];
-  deliveryDetails?: {
-    address?: {
-      street: string;
-      city: string;
-      state: string;
-      pincode: string;
-    };
-  };
-  deliveryAddress?: {
-    street: string;
-    city: string;
-    state: string;
-    pincode: string;
-  };
-  totals: {
-    subtotal: number;
-    gstTotal: number;
-    grandTotal: number;
-  };
-  deliveryProof?: {
-    imageUrl: string;
-    uploadedBy: string;
-    uploadedAt: string;
-  };
+  deliveryDetails?: { address?: { street: string; city: string; state: string; pincode: string } };
+  deliveryAddress?: { street: string; city: string; state: string; pincode: string };
+  totals: { subtotal: number; gstTotal: number; grandTotal: number };
+  deliveryProof?: { imageUrl: string; uploadedBy: string; uploadedAt: string };
 }
 
 export default function OrderDetailPage() {
@@ -82,52 +60,41 @@ export default function OrderDetailPage() {
   const orderCreated = location.state?.orderCreated;
 
   const isCustomerAdmin = user?.role === 'customer_admin';
-  const isBranch = isBranchUser();
 
   useEffect(() => {
     if (id) {
       fetchOrder();
-      // Load saved address from localStorage
       const savedAddr = localStorage.getItem(`deliveryAddress_${id}`);
-      if (savedAddr) {
-        setSavedAddress(JSON.parse(savedAddr));
-      }
+      if (savedAddr) setSavedAddress(JSON.parse(savedAddr));
     }
   }, [id]);
 
   const fetchOrder = async () => {
     try {
-      console.log('=== FETCH ORDER DEBUG START ===');
-      console.log('Fetching order with ID:', id);
       const response = await orderService.getOrderById(id!);
-      console.log('Order fetch response:', response);
-      console.log('Order object:', response.order);
       setOrder(response.order);
     } catch (err) {
       console.error('Failed to fetch order:', err);
     } finally {
       setLoading(false);
     }
-    console.log('=== FETCH ORDER DEBUG END ===');
   };
 
   const getOrderStatusSteps = () => {
     const steps = [
-      { key: 'pending_approval', label: 'Pending', icon: ShoppingCart },
-      { key: 'approved', label: 'Approved', icon: CheckCircle },
-      { key: 'processing', label: 'Processing', icon: Clock },
-      { key: 'shipped', label: 'Shipped', icon: Truck },
-      { key: 'delivered', label: 'Delivered', icon: Package }
+      { key: 'pending_approval', label: 'Pending',    icon: ShoppingCart },
+      { key: 'approved',         label: 'Approved',   icon: CheckCircle  },
+      { key: 'processing',       label: 'Processing', icon: Clock        },
+      { key: 'shipped',          label: 'Shipped',    icon: Truck        },
+      { key: 'delivered',        label: 'Delivered',  icon: Package      },
     ];
-
-    const statusOrder = ['pending_approval', 'approved', 'processing', 'shipped', 'delivered'];
+    const statusOrder  = ['pending_approval', 'approved', 'processing', 'shipped', 'delivered'];
     const currentStatus = order?.status || 'pending_approval';
-    const currentIndex = statusOrder.indexOf(currentStatus === 'draft' ? 'pending_approval' : currentStatus);
-
+    const currentIndex  = statusOrder.indexOf(currentStatus === 'draft' ? 'pending_approval' : currentStatus);
     return steps.map((step, index) => ({
       ...step,
       completed: index <= currentIndex,
-      current: index === currentIndex
+      current:   index === currentIndex,
     }));
   };
 
@@ -163,43 +130,64 @@ export default function OrderDetailPage() {
     } finally { setProcessing(false); }
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <Header />
-        <div className="flex items-center justify-center py-20">
-          <div className="text-center">
-            <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-gray-500">Loading order details...</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const handleRefImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { setRefImageError('Only image files allowed'); return; }
+    if (file.size > 5 * 1024 * 1024) { setRefImageError('Image must be under 5MB'); return; }
+    setRefImageError('');
+    setUploadingRefImage(true);
+    try {
+      await orderService.uploadAdhocImage(order!._id, file);
+      await fetchOrder();
+    } catch (err: any) {
+      setRefImageError(err.response?.data?.error || 'Upload failed');
+    } finally {
+      setUploadingRefImage(false);
+      if (refImageInputRef.current) refImageInputRef.current.value = '';
+    }
+  };
 
-  if (!order) {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <Header />
-        <div className="flex items-center justify-center py-20">
-          <div className="text-center">
-            <div className="text-red-600 mb-4">Order not found</div>
-            <button
-              onClick={() => navigate('/orders')}
-              className="bg-blue-600 text-white px-6 py-2 rounded-lg font-medium"
-            >
-              Back to Orders
-            </button>
-          </div>
+  if (loading) return (
+    <div className="min-h-screen bg-gray-50">
+      <Header />
+      <div className="flex items-center justify-center py-20">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-gray-500">Loading order details...</p>
         </div>
       </div>
-    );
-  }
+    </div>
+  );
+
+  if (!order) return (
+    <div className="min-h-screen bg-gray-50">
+      <Header />
+      <div className="flex items-center justify-center py-20">
+        <div className="text-center">
+          <div className="text-red-600 mb-4">Order not found</div>
+          <button onClick={() => navigate('/orders')} className="bg-blue-600 text-white px-6 py-2 rounded-lg font-medium">
+            Back to Orders
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  const isAdhoc = order.orderType === 'adhoc';
+  const ad       = order.adhocDetails;
+
+  // Price visibility: branch_admin never sees any price on adhoc orders
+  const canSeePrice = !isBranchAdmin;
+
+  // For adhoc order summary sidebar: hide entirely for branch_admin
+  const showOrderSummary = order.totals && (!isAdhoc || canSeePrice);
 
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
       <div className="max-w-6xl mx-auto px-4 py-6">
+
         {orderCreated && (
           <div className="bg-green-50 border border-green-200 text-green-800 p-4 rounded-lg mb-6">
             <h2 className="text-lg font-semibold mb-1">Order Placed Successfully!</h2>
@@ -207,24 +195,25 @@ export default function OrderDetailPage() {
           </div>
         )}
 
-        <button
-          onClick={() => navigate('/orders')}
-          className="text-blue-600 hover:text-blue-700 mb-6 font-medium"
-        >
+        <button onClick={() => navigate('/orders')} className="text-blue-600 hover:text-blue-700 mb-6 font-medium">
           ← Back to Orders
         </button>
 
+        {/* ── header card ── */}
         <div className="bg-white rounded-lg border border-gray-200 p-6 mb-6">
           <div className="flex justify-between items-start mb-4">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900 mb-2">Order #{order.orderNumber}</h1>
+              <div className="flex items-center gap-3 mb-1">
+                <h1 className="text-3xl font-bold text-gray-900">Order #{order.orderNumber}</h1>
+                {isAdhoc && (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700 border border-amber-300">
+                    <ClipboardList className="w-3.5 h-3.5" /> Ad-Hoc Request
+                  </span>
+                )}
+              </div>
               <p className="text-gray-600">
                 Placed on {new Date(order.createdAt).toLocaleDateString('en-IN', {
-                  year: 'numeric',
-                  month: 'long',
-                  day: 'numeric',
-                  hour: '2-digit',
-                  minute: '2-digit',
+                  year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit',
                 })}
               </p>
             </div>
@@ -233,41 +222,29 @@ export default function OrderDetailPage() {
           
           {/* Status Change Buttons for Testing */}
           <div className="mt-4 flex gap-2 flex-wrap">
-            {canApproveOrder() && (
-              <>
-                <button
-                  onClick={() => setModal('approve')}
-                  className="px-3 py-1 bg-emerald-100 text-emerald-700 rounded text-sm hover:bg-emerald-200 font-medium flex items-center gap-1"
-                >
-                  <CheckCircle className="w-3.5 h-3.5" /> Approve
-                </button>
-                <button
-                  onClick={() => setModal('reject')}
-                  className="px-3 py-1 bg-red-100 text-red-700 rounded text-sm hover:bg-red-200 font-medium flex items-center gap-1"
-                >
-                  <XCircle className="w-3.5 h-3.5" /> Reject
-                </button>
-              </>
-            )}
-
+            <button
+              onClick={() => handleStatusChange('processing')}
+              className="px-3 py-1 bg-blue-100 text-blue-700 rounded text-sm hover:bg-blue-200"
+            >
+              Mark Processing
+            </button>
+            <button
+              onClick={() => handleStatusChange('shipped')}
+              className="px-3 py-1 bg-indigo-100 text-indigo-700 rounded text-sm hover:bg-indigo-200"
+            >
+              Mark Shipped
+            </button>
           </div>
 
           {/* Approval Status */}
           {isBranchUser() && order.approvalStatus && order.approvalStatus !== 'not_required' && (
             <div className="mt-4 pt-4 border-t border-gray-200">
-              {order.approvalStatus === 'pending' && (() => {
-                const centralPending = order.approvals?.some(a => a.approverRole === 'central_admin' && a.status === 'pending');
-                return (
-                  <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 flex items-start gap-3">
-                    <Clock className="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" />
-                    <div>
-                      <p className="font-semibold text-orange-700">Pending Approval</p>
-                      <p className="text-sm text-orange-600 mt-1">
-                        {centralPending
-                          ? 'Your order is awaiting approval of Central admin.'
-                          : 'Your order is approved by Central admin but awaiting approval of Main admin.'}
-                      </p>
-                    </div>
+              {order.approvalStatus === 'pending' && (
+                <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 flex items-start gap-3">
+                  <Clock className="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-semibold text-orange-700">Pending Approval</p>
+                    <p className="text-sm text-orange-600 mt-1">Your order is awaiting approval from the main admin.</p>
                   </div>
                 );
               })()}
@@ -288,9 +265,7 @@ export default function OrderDetailPage() {
                   <XCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
                   <div>
                     <p className="font-semibold text-red-700">Order Rejected</p>
-                    {order.rejectionReason && (
-                      <p className="text-sm text-red-600 mt-1">Reason: {order.rejectionReason}</p>
-                    )}
+                    {order.rejectionReason && <p className="text-sm text-red-600 mt-1">Reason: {order.rejectionReason}</p>}
                     {order.approvedBy && (
                       <p className="text-xs text-red-600 mt-1">
                         Rejected by {order.approvedBy.firstName} {order.approvedBy.lastName}
@@ -301,38 +276,73 @@ export default function OrderDetailPage() {
               )}
             </div>
           )}
+
+          {/* Approval chain */}
+          {order.approvals && order.approvals.length > 0 && (
+            <div className="mt-4 pt-4 border-t border-gray-200">
+              <p className="text-sm font-semibold text-gray-700 mb-3">Approval Chain</p>
+              <div className="space-y-2">
+                {order.approvals.map((a, i) => {
+                  const isAutoApproved = a.status === 'approved' && !a.approverId && isAdhoc;
+                  return (
+                    <div key={i} className={`flex items-start gap-3 px-4 py-3 rounded-xl border text-sm ${
+                      a.status === 'approved' ? 'bg-green-50 border-green-200'
+                        : a.status === 'rejected' ? 'bg-red-50 border-red-200'
+                        : 'bg-orange-50 border-orange-200'
+                    }`}>
+                      {a.status === 'approved'
+                        ? <CheckCircle className="w-4 h-4 text-green-600 flex-shrink-0 mt-0.5" />
+                        : a.status === 'rejected'
+                        ? <XCircle className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
+                        : <Clock className="w-4 h-4 text-orange-500 flex-shrink-0 mt-0.5" />}
+                      <div className="flex-1 min-w-0">
+                        <p className="font-semibold capitalize" style={{
+                          color: a.status === 'approved' ? '#15803d' : a.status === 'rejected' ? '#dc2626' : '#b45309'
+                        }}>
+                          Level {a.level} — {a.approverRole.replace('_', ' ')}
+                        </p>
+                        {isAutoApproved
+                          ? <p className="text-xs text-green-600 mt-0.5">Auto-approved — requested by Central Admin</p>
+                          : a.comments ? <p className="text-xs text-gray-600 mt-0.5">{a.comments}</p>
+                          : null}
+                      </div>
+                      <span className={`text-xs font-bold px-2 py-0.5 rounded-full capitalize ${
+                        a.status === 'approved' ? 'bg-green-100 text-green-700'
+                          : a.status === 'rejected' ? 'bg-red-100 text-red-600'
+                          : 'bg-orange-100 text-orange-700'
+                      }`}>{a.status}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
-        <div className={`grid grid-cols-1 ${order.totals && !isBranch ? 'lg:grid-cols-3' : ''} gap-6`}>
-          <div className={`${order.totals && !isBranch ? 'lg:col-span-2' : ''} space-y-6`}>
+        <div className={`grid grid-cols-1 ${order.totals ? 'lg:grid-cols-3' : ''} gap-6`}>
+          <div className={`${order.totals ? 'lg:col-span-2' : ''} space-y-6`}>
             {/* Order Tracking */}
             <div className="bg-white rounded-lg border border-gray-200 p-6">
               <h2 className="text-xl font-bold text-gray-900 mb-6">Order Tracking</h2>
               <div className="relative">
-                <div className="absolute left-4 top-8 bottom-0 w-0.5 bg-gray-200"></div>
+                <div className="absolute left-4 top-8 bottom-0 w-0.5 bg-gray-200" />
                 <div className="space-y-6">
                   {getOrderStatusSteps().map((step, index) => {
                     const Icon = step.icon;
                     return (
                       <div key={step.key} className="relative flex items-center">
                         <div className={`relative z-10 w-8 h-8 rounded-full flex items-center justify-center ${
-                          step.completed 
-                            ? 'bg-green-500 text-white' 
-                            : step.current 
-                            ? 'bg-blue-500 text-white' 
+                          step.completed ? 'bg-green-500 text-white'
+                            : step.current ? 'bg-blue-500 text-white'
                             : 'bg-gray-200 text-gray-400'
                         }`}>
                           <Icon className="w-4 h-4" />
                         </div>
                         <div className="ml-4">
-                          <p className={`font-medium ${
-                            step.completed || step.current ? 'text-gray-900' : 'text-gray-400'
-                          }`}>
+                          <p className={`font-medium ${step.completed || step.current ? 'text-gray-900' : 'text-gray-400'}`}>
                             {step.label}
                           </p>
-                          {step.current && (
-                            <p className="text-sm text-blue-600">Current Status</p>
-                          )}
+                          {step.current && <p className="text-sm text-blue-600">Current Status</p>}
                         </div>
                       </div>
                     );
@@ -341,45 +351,174 @@ export default function OrderDetailPage() {
               </div>
             </div>
 
-            <div className="bg-white rounded-lg border border-gray-200 p-6">
-              <h2 className="text-xl font-bold text-gray-900 mb-4">Order Items</h2>
-              <div className="space-y-4">
-                {order.items.map((item, index) => (
-                  <div key={index} className="flex gap-4 pb-4 border-b last:border-b-0">
-                    <img
-                      src={item.productId?.images?.[0]?.url || 'https://via.placeholder.com/80'}
-                      alt={item.productId?.images?.[0]?.alt || item.name}
-                      className="w-20 h-20 object-cover rounded-lg bg-gray-50"
-                    />
-                    <div className="flex-1">
-                      <h3 className="font-semibold text-gray-900">{item.name}</h3>
-                      <p className="text-sm text-gray-600">SKU: {item.sku}</p>
-                      <p className="text-sm text-gray-600">Quantity: {item.quantity}</p>
+            {/* Catalogue order items */}
+            {!isAdhoc && (
+              <div className="bg-white rounded-lg border border-gray-200 p-6">
+                <h2 className="text-xl font-bold text-gray-900 mb-4">Order Items</h2>
+                <div className="space-y-4">
+                  {order.items.map((item, index) => (
+                    <div key={index} className="flex gap-4 pb-4 border-b last:border-b-0">
+                      <img
+                        src={item.productId?.images?.[0]?.url || 'https://via.placeholder.com/80'}
+                        alt={item.name}
+                        className="w-20 h-20 object-cover rounded-lg bg-gray-50"
+                      />
+                      <div className="flex-1">
+                        <h3 className="font-semibold text-gray-900">{item.name}</h3>
+                        <p className="text-sm text-gray-600">SKU: {item.sku}</p>
+                        <p className="text-sm text-gray-600">Quantity: {item.quantity}</p>
+                      </div>
+                      <div className="text-right">
+                        {item.totalAmount != null ? (
+                          <>
+                            <p className="font-semibold text-gray-900">₹{item.totalAmount.toFixed(2)}</p>
+                            <p className="text-sm text-gray-600">₹{item.unitPrice?.toFixed(2)} / unit</p>
+                          </>
+                        ) : (
+                          <p className="font-semibold text-gray-400">₹ ***</p>
+                        )}
+                      </div>
                     </div>
-                    <div className="text-right">
-                      {isBranch ? (
-                        <p className="font-semibold text-gray-400">***</p>
-                      ) : item.totalAmount != null ? (
-                        <>
-                          <p className="font-semibold text-gray-900">₹{item.totalAmount.toFixed(2)}</p>
-                          <p className="text-sm text-gray-600">₹{item.unitPrice?.toFixed(2)} / unit</p>
-                        </>
-                      ) : (
-                        <p className="font-semibold text-gray-400">₹ ***</p>
-                      )}
-                    </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
-            {/* Delivery Address - Always show */}
+            {/* Ad-Hoc Request Details */}
+            {isAdhoc && ad && (
+              <div className="bg-white rounded-lg border border-amber-200 p-6">
+                <div className="flex items-center gap-2 mb-5">
+                  <div className="w-8 h-8 rounded-lg bg-amber-100 flex items-center justify-center">
+                    <ClipboardList className="w-4 h-4 text-amber-600" />
+                  </div>
+                  <h2 className="text-xl font-bold text-gray-900">Ad-Hoc Request Details</h2>
+                  {ad.urgency === 'urgent' && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-600 border border-red-200 ml-auto">
+                      <AlertCircle className="w-3 h-3" /> Urgent
+                    </span>
+                  )}
+                </div>
+
+                {/* Non-price fields — visible to all */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                  {[
+                    { label: 'Item Name', value: ad.itemName },
+                    { label: 'Quantity',  value: `${ad.quantity} ${ad.unit}` },
+                    { label: 'Urgency',   value: ad.urgency === 'urgent' ? '🔴 Urgent' : '🟢 Normal' },
+                    { label: 'Requested By', value: order.placedBy ? `${order.placedBy.firstName} ${order.placedBy.lastName}` : '—' },
+                  ].map(f => (
+                    <div key={f.label} className="bg-slate-50 rounded-xl p-3.5">
+                      <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">{f.label}</p>
+                      <p className="text-sm font-semibold text-slate-900">{f.value}</p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Price section — central_admin and above only */}
+                {canSeePrice && (
+                  <div className="mb-4 space-y-3">
+                    {/* Quoted price — shown prominently when set */}
+                    {ad.quotedPrice ? (
+                      <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-emerald-100 flex items-center justify-center flex-shrink-0">
+                          <DollarSign className="w-5 h-5 text-emerald-600" />
+                        </div>
+                        <div className="flex-1">
+                          <p className="text-xs font-semibold text-emerald-600 uppercase tracking-wide">Final Quoted Price (by TradeNXT)</p>
+                          <p className="text-xl font-extrabold text-emerald-700">
+                            ₹{ad.quotedPrice.toLocaleString('en-IN')} / {ad.unit}
+                          </p>
+                          <p className="text-sm text-emerald-600 mt-0.5">
+                            Total: ₹{(ad.quotedPrice * ad.quantity).toLocaleString('en-IN')}
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex items-center gap-3">
+                        <Clock className="w-5 h-5 text-slate-400 flex-shrink-0" />
+                        <div>
+                          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Final Price</p>
+                          <p className="text-sm font-semibold text-slate-500">Pending — awaiting TradeNXT quote</p>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Target price — only if central_admin set one */}
+                    {ad.targetPrice && (
+                      <div className="bg-blue-50 border border-blue-200 rounded-xl p-3.5">
+                        <p className="text-xs font-semibold text-blue-500 uppercase tracking-wide mb-1">Target Price (Budget Expectation)</p>
+                        <p className="text-sm font-semibold text-blue-700">
+                          ₹{ad.targetPrice.toLocaleString('en-IN')} / {ad.unit}
+                          <span className="text-xs font-normal text-blue-500 ml-2">
+                            (Total: ₹{(ad.targetPrice * ad.quantity).toLocaleString('en-IN')})
+                          </span>
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="bg-slate-50 rounded-xl p-3.5 mb-3">
+                  <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">Description</p>
+                  <p className="text-sm text-slate-700">{ad.itemDescription}</p>
+                </div>
+                <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5">
+                  <p className="text-xs font-semibold text-amber-600 uppercase tracking-wide mb-1">Justification</p>
+                  <p className="text-sm text-slate-700">{ad.justification}</p>
+                </div>
+
+                {/* Reference Image — visible to all roles */}
+                {ad.referenceImageUrl ? (
+                  <div className="mt-4">
+                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">Reference Image</p>
+                    <img
+                      src={ad.referenceImageUrl}
+                      alt="Reference"
+                      className="w-full max-h-64 object-contain rounded-xl border border-slate-200 bg-slate-50"
+                    />
+                  </div>
+                ) : (isBranchAdmin || isCentralAdmin) && order.status === 'pending_approval' ? (
+                  <div className="mt-4">
+                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">
+                      Reference Image <span className="text-slate-300 font-normal normal-case">(optional)</span>
+                    </p>
+                    <input
+                      ref={refImageInputRef}
+                      type="file"
+                      accept="image/jpeg,image/jpg,image/png"
+                      onChange={handleRefImageUpload}
+                      className="hidden"
+                      id="ref-image-post"
+                    />
+                    <label
+                      htmlFor="ref-image-post"
+                      className={`flex items-center gap-3 px-4 py-3 border-2 border-dashed rounded-xl cursor-pointer transition-all ${
+                        uploadingRefImage
+                          ? 'border-slate-200 bg-slate-50 cursor-not-allowed'
+                          : 'border-slate-200 hover:border-amber-400 hover:bg-amber-50/30'
+                      }`}
+                    >
+                      {uploadingRefImage
+                        ? <div className="w-5 h-5 border-2 border-amber-500 border-t-transparent rounded-full animate-spin flex-shrink-0" />
+                        : <ImagePlus className="w-5 h-5 text-slate-400 flex-shrink-0" />}
+                      <div>
+                        <p className="text-sm font-medium text-slate-600">
+                          {uploadingRefImage ? 'Uploading…' : 'Add a reference photo'}
+                        </p>
+                        <p className="text-xs text-slate-400">JPG, PNG · max 5MB</p>
+                      </div>
+                    </label>
+                    {refImageError && <p className="text-xs text-red-500 mt-1">{refImageError}</p>}
+                  </div>
+                ) : null}
+              </div>
+            )}
+
+            {/* Delivery Address */}
             <div className="bg-white rounded-lg border border-gray-200 p-6">
               <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
-                <MapPin className="w-5 h-5" />
-                Delivery Address
+                <MapPin className="w-5 h-5" /> Delivery Address
               </h2>
-              
               {(order.deliveryDetails?.address || order.deliveryAddress || savedAddress) ? (
                 <div className="text-gray-700">
                   <p>{order.deliveryDetails?.address?.street || order.deliveryAddress?.street || savedAddress?.street}</p>
@@ -387,56 +526,90 @@ export default function OrderDetailPage() {
                   <p>{order.deliveryDetails?.address?.pincode || order.deliveryAddress?.pincode || savedAddress?.pincode}</p>
                 </div>
               ) : (
-                <div className="text-gray-500 italic">
-                  <p>No delivery address provided</p>
-                </div>
+                <p className="text-gray-500 italic">No delivery address provided</p>
               )}
             </div>
 
-            {/* Delivery Proof - View only (no upload/mark actions for web users) */}
-            {order.deliveryProof?.imageUrl && (
-              <div className="bg-white rounded-lg border border-gray-200 p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                  <Package className="w-5 h-5" />
-                  Delivery Proof
-                </h3>
-                <p className="text-green-700 font-medium mb-3">✅ Delivery proof uploaded</p>
-                <img
-                  src={order.deliveryProof.imageUrl}
-                  alt="Delivery proof"
-                  className="w-full rounded-lg mb-3"
-                />
-                <p className="text-sm text-gray-600">
-                  Uploaded on {new Date(order.deliveryProof.uploadedAt).toLocaleDateString('en-IN', {
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </p>
-              </div>
-            )}
+            {/* Delivery Proof */}
+            <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-6">
+              <h3 className="text-lg font-semibold text-blue-900 mb-4 flex items-center gap-2">
+                <Package className="w-5 h-5" /> 📸 Delivery Proof Upload
+              </h3>
+              {!order.deliveryProof?.imageUrl ? (
+                <div>
+                  <p className="text-blue-800 mb-4 font-medium">⬇️ Upload proof of delivery below:</p>
+                  <DeliveryProofUpload orderId={order._id} onSuccess={fetchOrder} />
+                </div>
+              ) : (
+                <div>
+                  <p className="text-green-700 font-medium mb-3">✅ Delivery proof uploaded successfully!</p>
+                  <img src={order.deliveryProof.imageUrl} alt="Delivery proof" className="w-full rounded-lg mb-3" />
+                  <p className="text-sm text-gray-600 mb-4">
+                    Uploaded on {new Date(order.deliveryProof.uploadedAt).toLocaleDateString('en-IN', {
+                      year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit',
+                    })}
+                  </p>
+                  {order.status === 'shipped' && (
+                    <button
+                      onClick={handleMarkAsDelivered}
+                      disabled={markingDelivered}
+                      className="w-full bg-green-600 text-white py-3 rounded-lg font-medium hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    >
+                      {markingDelivered
+                        ? <><div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> Updating...</>
+                        : <><CheckCircle className="w-5 h-5" /> Mark as Delivered</>}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
 
-          {order.totals && !isBranch && (
+          {order.totals && (
             <div className="lg:col-span-1">
               <div className="bg-white rounded-lg border border-gray-200 p-6 sticky top-20">
                 <h2 className="text-xl font-bold text-gray-900 mb-4">Order Summary</h2>
-                <div className="space-y-3">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-600">Subtotal</span>
-                    <span className="font-medium text-gray-900">₹{order.totals.subtotal.toFixed(2)}</span>
+                {isAdhoc && ad ? (
+                  <div className="space-y-3">
+                    {ad.quotedPrice ? (
+                      <>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-gray-600">Quoted Price / Unit</span>
+                          <span className="font-medium text-gray-900">₹{ad.quotedPrice.toLocaleString('en-IN')}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-gray-600">Quantity</span>
+                          <span className="font-medium text-gray-900">{ad.quantity} {ad.unit}</span>
+                        </div>
+                        <div className="flex justify-between text-xl font-bold border-t border-gray-200 pt-3">
+                          <span>Total</span>
+                          <span className="text-emerald-600">₹{(ad.quotedPrice * ad.quantity).toLocaleString('en-IN')}</span>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="text-center py-4">
+                        <Clock className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                        <p className="text-sm font-semibold text-slate-500">Price Pending</p>
+                        <p className="text-xs text-slate-400 mt-1">Awaiting TradeNXT quote</p>
+                      </div>
+                    )}
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-600">Tax (GST)</span>
-                    <span className="font-medium text-gray-900">₹{order.totals.gstTotal.toFixed(2)}</span>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">Subtotal</span>
+                      <span className="font-medium text-gray-900">₹{order.totals.subtotal.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">Tax (GST)</span>
+                      <span className="font-medium text-gray-900">₹{order.totals.gstTotal.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between text-xl font-bold border-t border-gray-200 pt-3">
+                      <span>Total</span>
+                      <span>₹{order.totals.grandTotal.toFixed(2)}</span>
+                    </div>
                   </div>
-                  <div className="flex justify-between text-xl font-bold border-t border-gray-200 pt-3">
-                    <span>Total</span>
-                    <span>₹{order.totals.grandTotal.toFixed(2)}</span>
-                  </div>
-                </div>
+                )}
               </div>
             </div>
           )}

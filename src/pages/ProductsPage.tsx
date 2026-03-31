@@ -4,11 +4,12 @@ import { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '@/services/api';
 import {
-  ChevronDown, ChevronRight, Upload, Search, ShoppingCart,
+  ChevronDown, ChevronRight, Search, ShoppingCart,
   Package, SlidersHorizontal, Grid3X3, List, X, CheckCircle2,
-  Tag, ArrowRight, Filter
+  Tag, ArrowRight, Filter, ClipboardList
 } from 'lucide-react';
 import Header from '@/components/Header';
+import AdHocRequestModal from '@/components/AdHocRequestModal';
 
 export default function ProductsPage() {
   const navigate = useNavigate();
@@ -27,6 +28,11 @@ export default function ProductsPage() {
   const [showOptionsDialog, setShowOptionsDialog] = useState(false);
   const [addedProduct, setAddedProduct] = useState<any>(null);
   const [showMobileSidebar, setShowMobileSidebar] = useState(false);
+  const [showAdHocModal, setShowAdHocModal] = useState(false);
+  const [adHocSuccess, setAdHocSuccess] = useState(false);
+
+  const canRaiseAdHoc = user?.role === 'branch_admin' || user?.userType === 'branch_admin'
+    || user?.role === 'central_admin' || user?.userType === 'central_admin';
 
   const canSeePrices = user?.userType === 'central_admin' ||
     user?.role === 'super_admin' || user?.role === 'central_admin';
@@ -229,14 +235,16 @@ export default function ProductsPage() {
                   Requisition ({getTotalItems()})
                 </button>
               )}
-              {canSeePrices && (
+              {canRaiseAdHoc && (
                 <button
-                  onClick={() => navigate('/bulk-upload')}
-                  className="flex items-center gap-2 bg-white/10 border border-white/20 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-white/15 transition-all"
+                  onClick={() => setShowAdHocModal(true)}
+                  className="flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-all shadow-lg"
                 >
-                  <Upload className="w-4 h-4" /> Bulk Upload
+                  <ClipboardList className="w-4 h-4" />
+                  Request Unlisted Item
                 </button>
               )}
+              {/* Bulk Upload removed — dashboard only */}
             </div>
           </div>
         </div>
@@ -440,6 +448,26 @@ export default function ProductsPage() {
           </div>
         </div>
       </div>
+
+      {/* ── AD-HOC SUCCESS TOAST ── */}
+      {adHocSuccess && (
+        <div className="fixed top-4 right-4 z-[100] flex items-center gap-3 px-4 py-3 rounded-xl shadow-xl text-sm font-semibold bg-emerald-600 text-white">
+          <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+          Ad-hoc request submitted successfully!
+        </div>
+      )}
+
+      {/* ── AD-HOC REQUEST MODAL ── */}
+      {showAdHocModal && (
+        <AdHocRequestModal
+          onClose={() => setShowAdHocModal(false)}
+          onSuccess={() => {
+            setShowAdHocModal(false);
+            setAdHocSuccess(true);
+            setTimeout(() => setAdHocSuccess(false), 3500);
+          }}
+        />
+      )}
 
       {/* ── MOBILE SIDEBAR DRAWER ── */}
       {showMobileSidebar && (

@@ -80,4 +80,29 @@ export const orderService = {
     const response = await api.get(`/orders/${orderId}/delivery-proof`);
     return response.data;
   },
+
+  createAdHocOrder: async (adhocDetails: {
+    itemName: string;
+    itemDescription: string;
+    quantity: number;
+    unit: string;
+    estimatedPrice: number;
+    justification: string;
+    urgency: 'normal' | 'urgent';
+  }) => {
+    const response = await api.post('/orders', {
+      orderType: 'adhoc',
+      adhocDetails,
+    });
+    return response.data;
+  },
+
+  uploadAdhocImage: async (orderId: string, imageFile: File) => {
+    const formData = new FormData();
+    formData.append('referenceImage', imageFile);
+    const response = await api.post(`/orders/${orderId}/adhoc-image`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+    return response.data;
+  },
 };
