@@ -1,11 +1,14 @@
 import { useCartStore } from '@/stores/cartStore';
+import { useAuthStore } from '@/stores/authStore';
 import { Link, useNavigate } from 'react-router-dom';
 import { Trash2, Plus, Minus, ShoppingCart } from 'lucide-react';
 import Header from '@/components/Header';
 
 export default function CartPage() {
   const { items, removeItem, updateQuantity, getSubtotal, getTax, getGrandTotal } = useCartStore();
+  const { isBranchUser } = useAuthStore();
   const navigate = useNavigate();
+  const isBranch = isBranchUser();
 
   if (items.length === 0) {
     return (
@@ -48,7 +51,7 @@ export default function CartPage() {
                   <h3 className="font-semibold text-gray-900 mb-1">{item.name}</h3>
                   <p className="text-sm text-gray-500">SKU: {item.sku}</p>
                   <div className="flex items-center gap-2 mt-2">
-                    <span className="text-lg font-bold text-gray-900">₹{(item.customPrice || 0).toLocaleString()}</span>
+                    <span className="text-lg font-bold text-gray-900">{isBranch ? '***' : `₹${(item.customPrice || 0).toLocaleString()}`}</span>
                     <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded font-medium">GST: {item.gstRate || 18}%</span>
                   </div>
                 </div>
@@ -74,7 +77,7 @@ export default function CartPage() {
                     </button>
                   </div>
                   
-                  <p className="font-bold text-lg text-gray-900">₹{((item.customPrice || 0) * item.quantity).toLocaleString()}</p>
+                  <p className="font-bold text-lg text-gray-900">{isBranch ? '***' : `₹${((item.customPrice || 0) * item.quantity).toLocaleString()}`}</p>
                 </div>
               </div>
             ))}
@@ -88,15 +91,15 @@ export default function CartPage() {
               <div className="space-y-3 mb-6">
                 <div className="flex justify-between text-gray-700">
                   <span>Subtotal</span>
-                  <span className="font-semibold">₹{getSubtotal().toLocaleString()}</span>
+                  <span className="font-semibold">{isBranch ? '***' : `₹${getSubtotal().toLocaleString()}`}</span>
                 </div>
                 <div className="flex justify-between text-gray-700">
                   <span>Tax (GST)</span>
-                  <span className="font-semibold">₹{getTax().toLocaleString()}</span>
+                  <span className="font-semibold">{isBranch ? '***' : `₹${getTax().toLocaleString()}`}</span>
                 </div>
                 <div className="border-t border-gray-200 pt-3 flex justify-between font-bold text-xl text-gray-900">
                   <span>Total</span>
-                  <span>₹{getGrandTotal().toLocaleString()}</span>
+                  <span>{isBranch ? '***' : `₹${getGrandTotal().toLocaleString()}`}</span>
                 </div>
               </div>
               

@@ -19,6 +19,7 @@ export default function CheckoutPage() {
   const { isBranchUser } = useAuthStore();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const isBranch = isBranchUser();
   const [showAddressForm, setShowAddressForm] = useState(false);
   const [deliveryAddress, setDeliveryAddress] = useState<DeliveryAddress>({
     street: '',
@@ -161,7 +162,7 @@ export default function CheckoutPage() {
                     <div className="flex-1">
                       <h3 className="font-semibold text-gray-900">{item.name}</h3>
                       <p className="text-sm text-gray-600">SKU: {item.sku}</p>
-                      <p className="text-sm font-medium text-gray-900">₹{(item.customPrice || 0).toLocaleString()} × {item.quantity}</p>
+                      <p className="text-sm font-medium text-gray-900">{isBranch ? '***' : `₹${(item.customPrice || 0).toLocaleString()}`} × {item.quantity}</p>
                     </div>
                     <div className="flex flex-col items-end justify-between">
                       <button onClick={() => removeItem(item._id)} className="text-gray-400 hover:text-red-600">
@@ -182,7 +183,7 @@ export default function CheckoutPage() {
                           <Plus className="w-3 h-3" />
                         </button>
                       </div>
-                      <p className="font-bold text-gray-900">₹{((item.customPrice || 0) * item.quantity).toLocaleString()}</p>
+                      <p className="font-bold text-gray-900">{isBranch ? '***' : `₹${((item.customPrice || 0) * item.quantity).toLocaleString()}`}</p>
                     </div>
                   </div>
                 ))}
@@ -278,15 +279,15 @@ export default function CheckoutPage() {
               <div className="space-y-3 mb-6">
                 <div className="flex justify-between text-gray-700">
                   <span>Subtotal</span>
-                  <span className="font-semibold">₹{getSubtotal().toLocaleString()}</span>
+                  <span className="font-semibold">{isBranch ? '***' : `₹${getSubtotal().toLocaleString()}`}</span>
                 </div>
                 <div className="flex justify-between text-gray-700">
                   <span>Tax (GST)</span>
-                  <span className="font-semibold">₹{getTax().toLocaleString()}</span>
+                  <span className="font-semibold">{isBranch ? '***' : `₹${getTax().toLocaleString()}`}</span>
                 </div>
                 <div className="border-t border-gray-200 pt-3 flex justify-between font-bold text-xl text-gray-900">
                   <span>Total</span>
-                  <span>₹{getGrandTotal().toLocaleString()}</span>
+                  <span>{isBranch ? '***' : `₹${getGrandTotal().toLocaleString()}`}</span>
                 </div>
               </div>
 

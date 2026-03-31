@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { CheckCircle, XCircle, Clock, Package, MapPin, Truck, ShoppingCart } from 'lucide-react';
+import { CheckCircle, XCircle, Clock, Package, MapPin, Truck, ShoppingCart, MessageSquare, X } from 'lucide-react';
 import Header from '@/components/Header';
 import StatusBadge from '@/components/ui/StatusBadge';
-import DeliveryProofUpload from '@/components/DeliveryProofUpload';
+
 import { orderService } from '../services/orderService';
+import { orderApprovalService } from '@/services/orderApprovalService';
 import { useAuthStore } from '@/stores/authStore';
 
 interface OrderItem {
@@ -34,6 +35,10 @@ interface Order {
   };
   approvedAt?: string;
   rejectionReason?: string;
+  approvals?: {
+    approverRole: string;
+    status: string;
+  }[];
   items: OrderItem[];
   deliveryDetails?: {
     address?: {
@@ -65,15 +70,19 @@ export default function OrderDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { isBranchUser, user } = useAuthStore();
+  const { isBranchUser, isMainAdmin, user } = useAuthStore();
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
-  const [markingDelivered, setMarkingDelivered] = useState(false);
+
   const [savedAddress, setSavedAddress] = useState<any>(null);
+  const [modal, setModal] = useState<'approve' | 'reject' | null>(null);
+  const [rejectionReason, setRejectionReason] = useState('');
+  const [processing, setProcessing] = useState(false);
 
   const orderCreated = location.state?.orderCreated;
 
   const isCustomerAdmin = user?.role === 'customer_admin';
+  const isBranch = isBranchUser();
 
   useEffect(() => {
     if (id) {
@@ -122,30 +131,36 @@ export default function OrderDetailPage() {
     }));
   };
 
-  const handleMarkAsDelivered = async () => {
-    if (!order?.deliveryProof?.imageUrl) {
-      alert('Please upload delivery proof before marking as delivered');
-      return;
-    }
 
-    setMarkingDelivered(true);
+
+  const canApproveOrder = () =>
+    isMainAdmin() && order?.approvalStatus === 'pending' &&
+    order?.approvals?.some(a => a.approverRole === 'central_admin' && a.status === 'pending');
+
+  const closeModal = () => { setModal(null); setRejectionReason(''); };
+
+  const handleApproveOrder = async () => {
+    if (!order) return;
+    setProcessing(true);
     try {
-      await orderService.updateOrderStatus(order._id, 'delivered', 'Order marked as delivered');
+      await orderApprovalService.approveOrder(order._id);
+      closeModal();
       await fetchOrder();
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Failed to update order status');
-    } finally {
-      setMarkingDelivered(false);
-    }
+      alert(err.response?.data?.error || 'Failed to approve order');
+    } finally { setProcessing(false); }
   };
 
-  const handleStatusChange = async (newStatus: string) => {
+  const handleRejectOrder = async () => {
+    if (!order || !rejectionReason.trim()) return;
+    setProcessing(true);
     try {
-      await orderService.updateOrderStatus(order!._id, newStatus, `Status changed to ${newStatus}`);
+      await orderApprovalService.rejectOrder(order._id, rejectionReason);
+      closeModal();
       await fetchOrder();
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Failed to update order status');
-    }
+      alert(err.response?.data?.error || 'Failed to reject order');
+    } finally { setProcessing(false); }
   };
 
   if (loading) {
@@ -218,32 +233,44 @@ export default function OrderDetailPage() {
           
           {/* Status Change Buttons for Testing */}
           <div className="mt-4 flex gap-2 flex-wrap">
-            <button
-              onClick={() => handleStatusChange('processing')}
-              className="px-3 py-1 bg-blue-100 text-blue-700 rounded text-sm hover:bg-blue-200"
-            >
-              Mark Processing
-            </button>
-            <button
-              onClick={() => handleStatusChange('shipped')}
-              className="px-3 py-1 bg-indigo-100 text-indigo-700 rounded text-sm hover:bg-indigo-200"
-            >
-              Mark Shipped
-            </button>
+            {canApproveOrder() && (
+              <>
+                <button
+                  onClick={() => setModal('approve')}
+                  className="px-3 py-1 bg-emerald-100 text-emerald-700 rounded text-sm hover:bg-emerald-200 font-medium flex items-center gap-1"
+                >
+                  <CheckCircle className="w-3.5 h-3.5" /> Approve
+                </button>
+                <button
+                  onClick={() => setModal('reject')}
+                  className="px-3 py-1 bg-red-100 text-red-700 rounded text-sm hover:bg-red-200 font-medium flex items-center gap-1"
+                >
+                  <XCircle className="w-3.5 h-3.5" /> Reject
+                </button>
+              </>
+            )}
+
           </div>
 
           {/* Approval Status */}
           {isBranchUser() && order.approvalStatus && order.approvalStatus !== 'not_required' && (
             <div className="mt-4 pt-4 border-t border-gray-200">
-              {order.approvalStatus === 'pending' && (
-                <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 flex items-start gap-3">
-                  <Clock className="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-semibold text-orange-700">Pending Approval</p>
-                    <p className="text-sm text-orange-600 mt-1">Your order is awaiting approval from the main admin.</p>
+              {order.approvalStatus === 'pending' && (() => {
+                const centralPending = order.approvals?.some(a => a.approverRole === 'central_admin' && a.status === 'pending');
+                return (
+                  <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 flex items-start gap-3">
+                    <Clock className="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-semibold text-orange-700">Pending Approval</p>
+                      <p className="text-sm text-orange-600 mt-1">
+                        {centralPending
+                          ? 'Your order is awaiting approval of Central admin.'
+                          : 'Your order is approved by Central admin but awaiting approval of Main admin.'}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
               {order.approvalStatus === 'approved' && (
                 <div className="bg-green-50 border border-green-200 rounded-lg p-4 flex items-start gap-3">
                   <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
@@ -276,8 +303,8 @@ export default function OrderDetailPage() {
           )}
         </div>
 
-        <div className={`grid grid-cols-1 ${order.totals ? 'lg:grid-cols-3' : ''} gap-6`}>
-          <div className={`${order.totals ? 'lg:col-span-2' : ''} space-y-6`}>
+        <div className={`grid grid-cols-1 ${order.totals && !isBranch ? 'lg:grid-cols-3' : ''} gap-6`}>
+          <div className={`${order.totals && !isBranch ? 'lg:col-span-2' : ''} space-y-6`}>
             {/* Order Tracking */}
             <div className="bg-white rounded-lg border border-gray-200 p-6">
               <h2 className="text-xl font-bold text-gray-900 mb-6">Order Tracking</h2>
@@ -330,7 +357,9 @@ export default function OrderDetailPage() {
                       <p className="text-sm text-gray-600">Quantity: {item.quantity}</p>
                     </div>
                     <div className="text-right">
-                      {item.totalAmount != null ? (
+                      {isBranch ? (
+                        <p className="font-semibold text-gray-400">***</p>
+                      ) : item.totalAmount != null ? (
                         <>
                           <p className="font-semibold text-gray-900">₹{item.totalAmount.toFixed(2)}</p>
                           <p className="text-sm text-gray-600">₹{item.unitPrice?.toFixed(2)} / unit</p>
@@ -364,60 +393,33 @@ export default function OrderDetailPage() {
               )}
             </div>
 
-            {/* Delivery Proof Section - Always show for testing */}
-            <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-6">
-              <h3 className="text-lg font-semibold text-blue-900 mb-4 flex items-center gap-2">
-                <Package className="w-5 h-5" />
-                📸 Delivery Proof Upload (Testing)
-              </h3>
-              
-              {!order.deliveryProof?.imageUrl ? (
-                <div>
-                  <p className="text-blue-800 mb-4 font-medium">⬇️ Upload proof of delivery below:</p>
-                  <DeliveryProofUpload orderId={order._id} onSuccess={fetchOrder} />
-                </div>
-              ) : (
-                <div>
-                  <p className="text-green-700 font-medium mb-3">✅ Delivery proof uploaded successfully!</p>
-                  <img
-                    src={order.deliveryProof.imageUrl}
-                    alt="Delivery proof"
-                    className="w-full rounded-lg mb-3"
-                  />
-                  <p className="text-sm text-gray-600 mb-4">
-                    Uploaded on {new Date(order.deliveryProof.uploadedAt).toLocaleDateString('en-IN', {
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </p>
-                  {order.status === 'shipped' && (
-                    <button
-                      onClick={handleMarkAsDelivered}
-                      disabled={markingDelivered}
-                      className="w-full bg-green-600 text-white py-3 rounded-lg font-medium hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                    >
-                      {markingDelivered ? (
-                        <>
-                          <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                          Updating...
-                        </>
-                      ) : (
-                        <>
-                          <CheckCircle className="w-5 h-5" />
-                          Mark as Delivered
-                        </>
-                      )}
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
+            {/* Delivery Proof - View only (no upload/mark actions for web users) */}
+            {order.deliveryProof?.imageUrl && (
+              <div className="bg-white rounded-lg border border-gray-200 p-6">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                  <Package className="w-5 h-5" />
+                  Delivery Proof
+                </h3>
+                <p className="text-green-700 font-medium mb-3">✅ Delivery proof uploaded</p>
+                <img
+                  src={order.deliveryProof.imageUrl}
+                  alt="Delivery proof"
+                  className="w-full rounded-lg mb-3"
+                />
+                <p className="text-sm text-gray-600">
+                  Uploaded on {new Date(order.deliveryProof.uploadedAt).toLocaleDateString('en-IN', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </p>
+              </div>
+            )}
           </div>
 
-          {order.totals && (
+          {order.totals && !isBranch && (
             <div className="lg:col-span-1">
               <div className="bg-white rounded-lg border border-gray-200 p-6 sticky top-20">
                 <h2 className="text-xl font-bold text-gray-900 mb-4">Order Summary</h2>
@@ -440,6 +442,83 @@ export default function OrderDetailPage() {
           )}
         </div>
       </div>
+
+      {/* Approve Modal */}
+      {modal === 'approve' && order && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)' }}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-gray-200">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center">
+                  <CheckCircle className="w-5 h-5 text-emerald-500" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-gray-900">Approve Order</p>
+                  <p className="text-xs text-gray-400">#{order.orderNumber}</p>
+                </div>
+              </div>
+              <button onClick={closeModal} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600"><X className="w-4 h-4" /></button>
+            </div>
+            <div className="px-6 py-5">
+              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 mb-5">
+                <p className="text-xs text-emerald-600 font-medium">Order Amount</p>
+                <p className="text-2xl font-extrabold text-emerald-700">{isBranch ? '***' : `₹${order.totals?.grandTotal?.toLocaleString()}`}</p>
+              </div>
+              <p className="text-sm text-gray-600">This will approve the order and move it forward for Main admin review.</p>
+            </div>
+            <div className="flex gap-3 px-6 pb-6">
+              <button onClick={closeModal} disabled={processing} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 disabled:opacity-50">Cancel</button>
+              <button onClick={handleApproveOrder} disabled={processing} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50 shadow-sm" style={{ background: 'linear-gradient(135deg,#10b981,#059669)' }}>
+                {processing ? 'Approving…' : 'Confirm Approve'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Reject Modal */}
+      {modal === 'reject' && order && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)' }}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-gray-200">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-red-50 flex items-center justify-center">
+                  <XCircle className="w-5 h-5 text-red-500" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-gray-900">Reject Order</p>
+                  <p className="text-xs text-gray-400">#{order.orderNumber}</p>
+                </div>
+              </div>
+              <button onClick={closeModal} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600"><X className="w-4 h-4" /></button>
+            </div>
+            <div className="px-6 py-5 space-y-4">
+              <div className="bg-red-50 border border-red-200 rounded-xl p-4">
+                <p className="text-xs text-red-500 font-medium">Order Amount</p>
+                <p className="text-2xl font-extrabold text-red-600">{isBranch ? '***' : `₹${order.totals?.grandTotal?.toLocaleString()}`}</p>
+              </div>
+              <div>
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2">
+                  <MessageSquare className="w-3.5 h-3.5" /> Rejection Reason <span className="text-red-400">*</span>
+                </label>
+                <textarea
+                  value={rejectionReason}
+                  onChange={e => setRejectionReason(e.target.value)}
+                  placeholder="Explain why this order is being rejected…"
+                  rows={3}
+                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700 placeholder-gray-400 outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400 resize-none"
+                />
+              </div>
+            </div>
+            <div className="flex gap-3 px-6 pb-6">
+              <button onClick={closeModal} disabled={processing} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 disabled:opacity-50">Cancel</button>
+              <button onClick={handleRejectOrder} disabled={processing || !rejectionReason.trim()} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50 shadow-sm" style={{ background: 'linear-gradient(135deg,#ef4444,#dc2626)' }}>
+                {processing ? 'Rejecting…' : 'Confirm Reject'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

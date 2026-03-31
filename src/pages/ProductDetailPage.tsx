@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useCartStore } from '@/stores/cartStore';
+import { useAuthStore } from '@/stores/authStore';
 import Header from '@/components/Header';
 import axios from 'axios';
 import { Plus, Minus, ShoppingCart, ChevronRight } from 'lucide-react';
@@ -35,9 +36,13 @@ export default function ProductDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { addItem } = useCartStore();
+  const { user } = useAuthStore();
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
+
+  const canSeePrices = user?.userType === 'central_admin' ||
+    user?.role === 'super_admin' || user?.role === 'central_admin';
 
   useEffect(() => {
     fetchProduct();
@@ -175,7 +180,7 @@ export default function ProductDetailPage() {
             </div>
 
             <div className="mb-6 pb-6 border-b border-gray-200">
-              <span className="text-4xl font-bold text-gray-900">₹{product.customPrice.toLocaleString()}</span>
+              <span className="text-4xl font-bold text-gray-900">{canSeePrices ? `₹${product.customPrice.toLocaleString()}` : '***'}</span>
               <div className="text-sm text-gray-500 mt-2">
                 <span>Per {product.unit}</span>
                 <span className="mx-2">•</span>
@@ -210,7 +215,7 @@ export default function ProductDetailPage() {
                   </button>
                 </div>
                 <span className="text-sm text-gray-500">
-                  Total: <span className="font-semibold text-gray-900">₹{(product.customPrice * quantity).toLocaleString()}</span>
+                  Total: <span className="font-semibold text-gray-900">{canSeePrices ? `₹${(product.customPrice * quantity).toLocaleString()}` : '***'}</span>
                 </span>
               </div>
             </div>
