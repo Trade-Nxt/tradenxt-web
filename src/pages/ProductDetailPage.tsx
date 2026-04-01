@@ -4,7 +4,7 @@ import { useCartStore } from '@/stores/cartStore';
 import { useAuthStore } from '@/stores/authStore';
 import Header from '@/components/Header';
 import axios from 'axios';
-import { Plus, Minus, ShoppingCart, ChevronRight } from 'lucide-react';
+import { Plus, Minus, ShoppingCart, ChevronRight, ChevronLeft } from 'lucide-react';
 
 interface Product {
   _id: string;
@@ -40,6 +40,7 @@ export default function ProductDetailPage() {
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 
   const canSeePrices = user?.userType === 'central_admin' ||
     user?.role === 'super_admin' || user?.role === 'central_admin';
@@ -142,15 +143,34 @@ export default function ProductDetailPage() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Image */}
+          {/* Image Gallery */}
           <div className="bg-white border border-gray-200 rounded-lg p-6">
-            <div className="aspect-square bg-gray-50 rounded-lg flex items-center justify-center">
-              {product.images?.[0]?.url ? (
-                <img
-                  src={product.images[0].url}
-                  alt={product.images[0].alt || product.name}
-                  className="w-full h-full object-contain p-4"
-                />
+            {/* Main Image */}
+            <div className="relative aspect-square bg-gray-50 rounded-lg flex items-center justify-center mb-4">
+              {product.images && product.images.length > 0 ? (
+                <>
+                  <img
+                    src={product.images[selectedImageIndex]?.url}
+                    alt={product.images[selectedImageIndex]?.alt || product.name}
+                    className="w-full h-full object-contain p-4"
+                  />
+                  {product.images.length > 1 && (
+                    <>
+                      <button
+                        onClick={() => setSelectedImageIndex((prev) => (prev - 1 + product.images.length) % product.images.length)}
+                        className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white border border-gray-200 rounded-full p-1.5 shadow-sm"
+                      >
+                        <ChevronLeft className="w-5 h-5 text-gray-700" />
+                      </button>
+                      <button
+                        onClick={() => setSelectedImageIndex((prev) => (prev + 1) % product.images.length)}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white border border-gray-200 rounded-full p-1.5 shadow-sm"
+                      >
+                        <ChevronRight className="w-5 h-5 text-gray-700" />
+                      </button>
+                    </>
+                  )}
+                </>
               ) : (
                 <div className="flex flex-col items-center justify-center text-gray-400">
                   <svg className="w-20 h-20 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -160,6 +180,29 @@ export default function ProductDetailPage() {
                 </div>
               )}
             </div>
+
+            {/* Thumbnail Strip */}
+            {product.images && product.images.length > 1 && (
+              <div className="flex gap-2 justify-center">
+                {product.images.map((img, index) => (
+                  <button
+                    key={index}
+                    onClick={() => setSelectedImageIndex(index)}
+                    className={`w-16 h-16 rounded-lg border-2 overflow-hidden flex-shrink-0 transition-all ${
+                      index === selectedImageIndex
+                        ? 'border-blue-600 ring-1 ring-blue-600'
+                        : 'border-gray-200 hover:border-gray-400'
+                    }`}
+                  >
+                    <img
+                      src={img.url}
+                      alt={img.alt || `${product.name} ${index + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Info */}
