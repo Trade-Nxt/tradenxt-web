@@ -45,9 +45,26 @@ export interface DeliveryAddress {
   pincode: string;
 }
 
+export interface ShippingAddressOverride {
+  addressLine1: string;
+  addressLine2?: string;
+  city: string;
+  state: string;
+  pincode: string;
+  country?: string;
+  label?: string;
+}
+
 export const orderService = {
-  createOrder: async (items: OrderItem[], deliveryAddress?: DeliveryAddress) => {
-    const response = await api.post('/orders', { items, deliveryAddress });
+  createOrder: async (
+    items: OrderItem[],
+    deliveryAddress?: DeliveryAddress,
+    shippingAddressOverride?: ShippingAddressOverride
+  ) => {
+    const payload: Record<string, any> = { items };
+    if (deliveryAddress) payload.deliveryAddress = deliveryAddress;
+    if (shippingAddressOverride) payload.shippingAddressOverride = shippingAddressOverride;
+    const response = await api.post('/orders', payload);
     return response.data;
   },
 
@@ -103,6 +120,16 @@ export const orderService = {
     const response = await api.post(`/orders/${orderId}/adhoc-image`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
     });
+    return response.data;
+  },
+
+  submitQuotePrice: async (orderId: string, data: { quotedPrice: number; hsnCode: string }) => {
+    const response = await api.patch(`/orders/${orderId}/quote-price`, data);
+    return response.data;
+  },
+
+  approveQuote: async (orderId: string, data: { approved: boolean; rejectionReason?: string }) => {
+    const response = await api.post(`/orders/${orderId}/approve-quote`, data);
     return response.data;
   },
 };

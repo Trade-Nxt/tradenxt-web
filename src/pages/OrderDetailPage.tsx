@@ -1,11 +1,11 @@
 import { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import {  CheckCircle, XCircle, Clock, Package, MapPin, Truck, ShoppingCart, ClipboardList, AlertCircle, DollarSign, ImagePlus, MessageSquare, X} from 'lucide-react';
+import {  CheckCircle, XCircle, Clock, Package, Truck, ShoppingCart, ClipboardList, AlertCircle, DollarSign, ImagePlus, MessageSquare, X, FileText} from 'lucide-react';
 import Header from '@/components/Header';
 import StatusBadge from '@/components/ui/StatusBadge';
-import DeliveryProofUpload from '@/components/DeliveryProofUpload';
 
 import { orderService } from '../services/orderService';
+import { hsnService } from '@/services/hsnService';
 import { orderApprovalService } from '@/services/orderApprovalService';
 import { useAuthStore } from '@/stores/authStore';
 
@@ -28,7 +28,24 @@ interface Order {
     referenceImageUrl?: string | null;
     justification: string;
     urgency: 'normal' | 'urgent';
+    hsnCode?: string | null;
+    hsnDescription?: string | null;
+    gstPercentage?: number | null;
+    gstAmount?: number | null;
+    grandTotalWithGst?: number | null;
+    quoteApprovalStatus?: 'pending' | 'approved' | 'rejected' | null;
+    quoteRejectionReason?: string | null;
   };
+  confirmedPriceSummary?: {
+    itemName: string;
+    hsnCode: string;
+    hsnDescription: string;
+    quotedPricePerUnit: number;
+    gstPercentage: number;
+    gstAmount: number;
+    grandTotalWithGst: number;
+    quantity: number;
+  } | null;
   createdAt: string; status: string; approvalStatus?: string;
   approvals?: Array<{
     level: number; approverRole: string; status: string;
@@ -42,28 +59,44 @@ interface Order {
   deliveryDetails?: { address?: { street: string; city: string; state: string; pincode: string } };
   deliveryAddress?: { street: string; city: string; state: string; pincode: string };
   totals: { subtotal: number; gstTotal: number; grandTotal: number };
+  billingAddress?: { addressLine1: string; addressLine2?: string; city: string; state: string; pincode: string; country: string };
+  shippingAddress?: { addressLine1: string; addressLine2?: string; city: string; state: string; pincode: string; country: string };
+  branchGstin?: string;
+  gstTradeName?: string;
   deliveryProof?: { imageUrl: string; uploadedBy: string; uploadedAt: string };
+  deliveryChallanId?: string;
+  deliveryChallanNumber?: string;
 }
 
 export default function OrderDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { isBranchUser, isMainAdmin } = useAuthStore();
+  const { isBranchUser, isMainAdmin, user } = useAuthStore();
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
-
-  const [savedAddress, setSavedAddress] = useState<any>(null);
   const [modal, setModal] = useState<'approve' | 'reject' | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
   const [processing, setProcessing] = useState(false);
+  const [showQuoteModal, setShowQuoteModal] = useState(false);
+  const [quoteRejectMode, setQuoteRejectMode] = useState(false);
+  const [quoteRejectReason, setQuoteRejectReason] = useState('');
+  const [quoteProcessing, setQuoteProcessing] = useState(false);
+
+  // HSN quote modal state
+  const [qPrice, setQPrice] = useState('');
+  const [hsnInput, setHsnInput] = useState('');
+  const [hsnResults, setHsnResults] = useState<any[]>([]);
+  const [hsnResolved, setHsnResolved] = useState<any>(null);
+  const [hsnLoading, setHsnLoading] = useState(false);
+  const [quoteError, setQuoteError] = useState('');
+  const [quoteSubmitting, setQuoteSubmitting] = useState(false);
 
   const orderCreated = location.state?.orderCreated;
 
   const isBranchAdmin = isBranchUser();
   const isCentralAdmin = isMainAdmin();
-  const user = useAuthStore((s) => s.user);
-  const isAnyAdmin = isCentralAdmin || isBranchAdmin || ['admin', 'central_admin', 'branch_admin', 'super_admin'].includes(user?.role || '');
+  const isSuperAdmin = user?.role === 'super_admin';
 
   const refImageInputRef = useRef<HTMLInputElement>(null);
   const [uploadingRefImage, setUploadingRefImage] = useState(false);
@@ -72,8 +105,6 @@ export default function OrderDetailPage() {
   useEffect(() => {
     if (id) {
       fetchOrder();
-      const savedAddr = localStorage.getItem(`deliveryAddress_${id}`);
-      if (savedAddr) setSavedAddress(JSON.parse(savedAddr));
     }
   }, [id]);
 
@@ -89,16 +120,28 @@ export default function OrderDetailPage() {
   };
 
   const getOrderStatusSteps = () => {
-    const steps = [
-      { key: 'pending_approval', label: 'Pending',    icon: ShoppingCart },
-      { key: 'approved',         label: 'Approved',   icon: CheckCircle  },
-      { key: 'processing',       label: 'Processing', icon: Clock        },
-      { key: 'shipped',          label: 'Shipped',    icon: Truck        },
-      { key: 'delivered',        label: 'Delivered',  icon: Package      },
-    ];
-    const statusOrder  = ['pending_approval', 'approved', 'processing', 'shipped', 'delivered'];
-    const currentStatus = order?.status || 'pending_approval';
-    const currentIndex  = statusOrder.indexOf(currentStatus === 'draft' ? 'pending_approval' : currentStatus);
+    const isAdhocOrder = order?.orderType === 'adhoc';
+    const steps = isAdhocOrder
+      ? [
+          { key: 'pending_approval',       label: 'Pending',      icon: ShoppingCart },
+          { key: 'approved',               label: 'Approved',     icon: CheckCircle  },
+          { key: 'pending_quote_approval', label: 'Quote Review', icon: DollarSign   },
+          { key: 'processing',             label: 'Processing',   icon: Clock        },
+          { key: 'shipped',                label: 'Shipped',      icon: Truck        },
+          { key: 'delivered',              label: 'Delivered',    icon: Package      },
+        ]
+      : [
+          { key: 'pending_approval', label: 'Pending',    icon: ShoppingCart },
+          { key: 'approved',         label: 'Approved',   icon: CheckCircle  },
+          { key: 'processing',       label: 'Processing', icon: Clock        },
+          { key: 'shipped',          label: 'Shipped',    icon: Truck        },
+          { key: 'delivered',        label: 'Delivered',  icon: Package      },
+        ];
+    const statusOrder = steps.map(s => s.key);
+    let currentStatus = order?.status || 'pending_approval';
+    if (currentStatus === 'draft') currentStatus = 'pending_approval';
+    if (currentStatus === 'quote_rejected') currentStatus = 'pending_quote_approval';
+    const currentIndex = statusOrder.indexOf(currentStatus);
     return steps.map((step, index) => ({
       ...step,
       completed: index <= currentIndex,
@@ -113,6 +156,56 @@ export default function OrderDetailPage() {
     order?.approvals?.some(a => a.approverRole === 'central_admin' && a.status === 'pending');
 
   const closeModal = () => { setModal(null); setRejectionReason(''); };
+
+  const handleApproveQuote = async () => {
+    if (!order) return;
+    setQuoteProcessing(true);
+    try {
+      await orderService.approveQuote(order._id, { approved: true });
+      await fetchOrder();
+    } catch (err: any) { alert(err.response?.data?.error || 'Failed to approve quote'); }
+    finally { setQuoteProcessing(false); }
+  };
+
+  const handleRejectQuote = async () => {
+    if (!order || quoteRejectReason.trim().length < 10) return;
+    setQuoteProcessing(true);
+    try {
+      await orderService.approveQuote(order._id, { approved: false, rejectionReason: quoteRejectReason.trim() });
+      setQuoteRejectMode(false); setQuoteRejectReason('');
+      await fetchOrder();
+    } catch (err: any) { alert(err.response?.data?.error || 'Failed to reject quote'); }
+    finally { setQuoteProcessing(false); }
+  };
+
+  const handleHsnSearch = async (val: string) => {
+    setHsnInput(val); setHsnResolved(null); setHsnResults([]);
+    if (val.length < 2) return;
+    setHsnLoading(true);
+    try {
+      if (/^\d{8}$/.test(val)) {
+        const res = await hsnService.lookupHSN(val);
+        if (res.success && res.data) { setHsnResolved(res.data); setHsnResults([]); }
+      } else {
+        const res = await hsnService.searchHSN(val);
+        if (res.success) setHsnResults(res.data || []);
+      }
+    } catch {}
+    finally { setHsnLoading(false); }
+  };
+
+  const handleSubmitQuote = async () => {
+    const price = parseFloat(qPrice);
+    if (isNaN(price) || price <= 0) { setQuoteError('Enter a valid price'); return; }
+    if (!hsnResolved) { setQuoteError('Select a valid HSN code'); return; }
+    setQuoteError(''); setQuoteSubmitting(true);
+    try {
+      await orderService.submitQuotePrice(order!._id, { quotedPrice: price, hsnCode: hsnResolved.hsnCode });
+      setShowQuoteModal(false); setQPrice(''); setHsnInput(''); setHsnResolved(null);
+      await fetchOrder();
+    } catch (err: any) { setQuoteError(err.response?.data?.error || err.response?.data?.message || 'Failed to submit quote'); }
+    finally { setQuoteSubmitting(false); }
+  };
 
   const handleApproveOrder = async () => {
     if (!order) return;
@@ -204,6 +297,42 @@ export default function OrderDetailPage() {
           ← Back to Orders
         </button>
 
+        {/* ── BILL TO / SHIP TO ── */}
+        {order.billingAddress?.addressLine1 && (
+          <div className="bg-white rounded-lg border border-gray-200 p-5 mb-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              {/* Bill To */}
+              <div>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Bill To</p>
+                {order.gstTradeName && <p className="text-sm font-semibold text-slate-900">{order.gstTradeName}</p>}
+                {order.branchGstin && <p className="text-xs text-slate-500 mb-1">GSTIN: {order.branchGstin}</p>}
+                <p className="text-sm text-slate-700">{order.billingAddress.addressLine1}</p>
+                {order.billingAddress.addressLine2 && <p className="text-sm text-slate-700">{order.billingAddress.addressLine2}</p>}
+                <p className="text-sm text-slate-700">
+                  {order.billingAddress.city}, {order.billingAddress.state} – {order.billingAddress.pincode}
+                </p>
+                <p className="text-sm text-slate-500">{order.billingAddress.country}</p>
+              </div>
+              {/* Ship To */}
+              <div className="sm:border-l sm:border-slate-100 sm:pl-6">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Ship To</p>
+                {order.shippingAddress?.addressLine1 ? (
+                  <>
+                    <p className="text-sm text-slate-700">{order.shippingAddress.addressLine1}</p>
+                    {order.shippingAddress.addressLine2 && <p className="text-sm text-slate-700">{order.shippingAddress.addressLine2}</p>}
+                    <p className="text-sm text-slate-700">
+                      {order.shippingAddress.city}, {order.shippingAddress.state} – {order.shippingAddress.pincode}
+                    </p>
+                    <p className="text-sm text-slate-500">{order.shippingAddress.country}</p>
+                  </>
+                ) : (
+                  <p className="text-sm text-slate-400 italic">Same as billing address</p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* ── header card ── */}
         <div className="bg-white rounded-lg border border-gray-200 p-6 mb-6">
           <div className="flex justify-between items-start mb-4">
@@ -224,7 +353,96 @@ export default function OrderDetailPage() {
             </div>
             <StatusBadge status={order.status as any} size="md" />
           </div>
-          
+
+          {/* Super admin: Submit Quote button */}
+          {isSuperAdmin && isAdhoc && (order.status === 'approved' || order.status === 'quote_rejected') && ad?.quoteApprovalStatus !== 'approved' && (
+            <div className="mt-4">
+              <button onClick={() => setShowQuoteModal(true)}
+                className="px-4 py-2 rounded-xl text-sm font-semibold text-white shadow-sm flex items-center gap-2 hover:opacity-90"
+                style={{ background: 'linear-gradient(135deg,#10b981,#059669)' }}>
+                <DollarSign className="w-4 h-4" />
+                {order.status === 'quote_rejected' ? 'Revise & Resubmit Quote' : 'Submit Price Quote'}
+              </button>
+              {order.status === 'quote_rejected' && ad?.quoteRejectionReason && (
+                <div className="mt-3 bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-3">
+                  <XCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-semibold text-red-700 text-sm">Quote Rejected by Central Admin</p>
+                    <p className="text-sm text-red-600 mt-1">Reason: {ad.quoteRejectionReason}</p>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Central admin: Quote Review Panel */}
+          {isCentralAdmin && isAdhoc && order.status === 'pending_quote_approval' && ad && (
+            <div className="mt-4 pt-4 border-t border-gray-200">
+              <div className="bg-purple-50 border border-purple-200 rounded-xl p-5">
+                <p className="text-sm font-bold text-purple-800 mb-3 flex items-center gap-2">
+                  <DollarSign className="w-4 h-4" /> Quote Review Required
+                </p>
+                <div className="grid grid-cols-2 gap-3 mb-4">
+                  {[
+                    { label: 'HSN Code', value: `${ad.hsnCode}` },
+                    { label: 'HSN Item', value: ad.hsnDescription || '—' },
+                    { label: 'Quoted Price', value: `₹${ad.quotedPrice?.toLocaleString('en-IN')} / ${ad.unit}` },
+                    { label: `GST (${ad.gstPercentage}%)`, value: `₹${ad.gstAmount?.toLocaleString('en-IN')}` },
+                    { label: 'Grand Total', value: `₹${ad.grandTotalWithGst?.toLocaleString('en-IN')}` },
+                    { label: 'Quantity', value: `${ad.quantity} ${ad.unit}` },
+                  ].map(f => (
+                    <div key={f.label} className="bg-white rounded-lg p-3 border border-purple-100">
+                      <p className="text-xs text-gray-500 uppercase tracking-wide">{f.label}</p>
+                      <p className="text-sm font-bold text-gray-900">{f.value}</p>
+                    </div>
+                  ))}
+                </div>
+                {!quoteRejectMode ? (
+                  <div className="flex gap-3">
+                    <button onClick={handleApproveQuote} disabled={quoteProcessing}
+                      className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50 shadow-sm flex items-center justify-center gap-2"
+                      style={{ background: 'linear-gradient(135deg,#10b981,#059669)' }}>
+                      {quoteProcessing ? 'Processing…' : <><CheckCircle className="w-4 h-4" /> Approve Quote</>}
+                    </button>
+                    <button onClick={() => setQuoteRejectMode(true)} disabled={quoteProcessing}
+                      className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50 shadow-sm flex items-center justify-center gap-2"
+                      style={{ background: 'linear-gradient(135deg,#ef4444,#dc2626)' }}>
+                      <XCircle className="w-4 h-4" /> Reject Quote
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <textarea value={quoteRejectReason} onChange={e => setQuoteRejectReason(e.target.value)}
+                      placeholder="Reason for rejecting this quote (min 10 characters)…" rows={3}
+                      className="w-full rounded-xl border border-red-200 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-red-300 resize-none" />
+                    <div className="flex gap-3">
+                      <button onClick={() => { setQuoteRejectMode(false); setQuoteRejectReason(''); }} disabled={quoteProcessing}
+                        className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 disabled:opacity-50">Cancel</button>
+                      <button onClick={handleRejectQuote} disabled={quoteProcessing || quoteRejectReason.trim().length < 10}
+                        className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50 shadow-sm"
+                        style={{ background: 'linear-gradient(135deg,#ef4444,#dc2626)' }}>
+                        {quoteProcessing ? 'Rejecting…' : 'Confirm Reject'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Central admin: quote_rejected banner */}
+          {isCentralAdmin && isAdhoc && order.status === 'quote_rejected' && (
+            <div className="mt-4 pt-4 border-t border-gray-200">
+              <div className="bg-orange-50 border border-orange-200 rounded-xl p-4 flex items-start gap-3">
+                <Clock className="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold text-orange-700">You rejected this quote</p>
+                  <p className="text-sm text-orange-600 mt-1">Waiting for super admin to revise and resubmit.</p>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Approval/Reject buttons for central admin */}
           {canApproveOrder() && (
             <div className="mt-4 flex gap-2 flex-wrap">
@@ -289,16 +507,6 @@ export default function OrderDetailPage() {
             <div className="mt-4 pt-4 border-t border-gray-200">
               <p className="text-sm font-semibold text-gray-700 mb-3">Approval Chain</p>
               <div className="space-y-2">
-                {order.deliveryProof?.imageUrl && order.status !== 'delivered' && (
-                  <div className="flex items-start gap-3 px-4 py-3 rounded-xl border text-sm bg-amber-50 border-amber-200">
-                    <Clock className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
-                    <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-amber-700">Delivery Confirmation</p>
-                      <p className="text-xs text-amber-600 mt-0.5">Waiting for admin to mark as delivered</p>
-                    </div>
-                    <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">pending</span>
-                  </div>
-                )}
                 {order.approvals.map((a, i) => {
                   const isAutoApproved = a.status === 'approved' && !a.approverId && isAdhoc;
                   return (
@@ -367,6 +575,36 @@ export default function OrderDetailPage() {
                 </div>
               </div>
             </div>
+
+            {/* Branch admin: Confirmed Price Summary */}
+            {isBranchAdmin && isAdhoc && order.confirmedPriceSummary && (
+              <div className="bg-white rounded-lg border border-emerald-200 p-6">
+                <div className="flex items-center gap-2 mb-4">
+                  <CheckCircle className="w-5 h-5 text-emerald-600" />
+                  <h2 className="text-xl font-bold text-gray-900">Confirmed Order Summary</h2>
+                  <span className="ml-auto text-xs font-bold bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full">Confirmed ✅</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {[
+                    { label: 'Item', value: order.confirmedPriceSummary.itemName },
+                    { label: 'HSN Code', value: order.confirmedPriceSummary.hsnCode },
+                    { label: 'HSN Item', value: order.confirmedPriceSummary.hsnDescription },
+                    { label: 'Quoted Price', value: `₹${order.confirmedPriceSummary.quotedPricePerUnit.toLocaleString('en-IN')} / unit` },
+                    { label: `GST (${order.confirmedPriceSummary.gstPercentage}%)`, value: `₹${order.confirmedPriceSummary.gstAmount.toLocaleString('en-IN')}` },
+                    { label: 'Quantity', value: `${order.confirmedPriceSummary.quantity}` },
+                  ].map(f => (
+                    <div key={f.label} className="bg-slate-50 rounded-xl p-3.5">
+                      <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">{f.label}</p>
+                      <p className="text-sm font-semibold text-slate-900">{f.value}</p>
+                    </div>
+                  ))}
+                  <div className="bg-emerald-50 rounded-xl p-3.5 border border-emerald-200 sm:col-span-2">
+                    <p className="text-xs font-semibold text-emerald-600 uppercase tracking-wide mb-1">Grand Total</p>
+                    <p className="text-lg font-extrabold text-emerald-700">₹{order.confirmedPriceSummary.grandTotalWithGst.toLocaleString('en-IN')}</p>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Catalogue order items */}
             {!isAdhoc && (
@@ -531,24 +769,8 @@ export default function OrderDetailPage() {
               </div>
             )}
 
-            {/* Delivery Address */}
-            <div className="bg-white rounded-lg border border-gray-200 p-6">
-              <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
-                <MapPin className="w-5 h-5" /> Delivery Address
-              </h2>
-              {(order.deliveryDetails?.address || order.deliveryAddress || savedAddress) ? (
-                <div className="text-gray-700">
-                  <p>{order.deliveryDetails?.address?.street || order.deliveryAddress?.street || savedAddress?.street}</p>
-                  <p>{order.deliveryDetails?.address?.city || order.deliveryAddress?.city || savedAddress?.city}, {order.deliveryDetails?.address?.state || order.deliveryAddress?.state || savedAddress?.state}</p>
-                  <p>{order.deliveryDetails?.address?.pincode || order.deliveryAddress?.pincode || savedAddress?.pincode}</p>
-                </div>
-              ) : (
-                <p className="text-gray-500 italic">No delivery address provided</p>
-              )}
-            </div>
-
-            {/* Delivery Proof Section */}
-            {order.deliveryProof?.imageUrl ? (
+            {/* Delivery Proof - View only */}
+            {order.deliveryProof?.imageUrl && (
               <div className="bg-white rounded-lg border border-gray-200 p-6">
                 <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
                   <Package className="w-5 h-5" /> Delivery Proof
@@ -560,19 +782,41 @@ export default function OrderDetailPage() {
                     year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit',
                   })}
                 </p>
-                {order.status !== 'delivered' && (
-                  <div className="mt-4 bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-start gap-3">
-                    <Clock className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
-                    <div>
-                      <p className="font-semibold text-amber-700">Waiting for admin to mark as delivered</p>
-                      <p className="text-sm text-amber-600 mt-1">The delivery proof has been uploaded. An admin will review and mark this order as delivered.</p>
-                    </div>
-                  </div>
-                )}
               </div>
-            ) : isAnyAdmin && order.status === 'shipped' ? (
-              <DeliveryProofUpload orderId={order._id} onSuccess={fetchOrder} />
-            ) : null}
+            )}
+
+            {/* Delivery Challan card — shown when shipped or delivered */}
+            {order.deliveryChallanNumber && ['shipped', 'delivered'].includes(order.status) && (
+              <div className="bg-white rounded-lg border border-indigo-200 p-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-9 h-9 bg-indigo-50 rounded-xl flex items-center justify-center">
+                    <FileText className="w-5 h-5 text-indigo-600" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-gray-900">Delivery Challan</h3>
+                    <p className="text-xs text-gray-500">Generated on {new Date(order.createdAt).toLocaleDateString('en-IN')}</p>
+                  </div>
+                  <span className="ml-auto text-sm font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-full">
+                    {order.deliveryChallanNumber}
+                  </span>
+                </div>
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => navigate(`/challans/${order.deliveryChallanId}`)}
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white hover:opacity-90 transition-all"
+                    style={{ background: 'linear-gradient(135deg,hsl(220,45%,10%),hsl(267,55%,22%))' }}
+                  >
+                    <FileText className="w-4 h-4" /> View Challan
+                  </button>
+                  <button
+                    onClick={() => { navigate(`/challans/${order.deliveryChallanId}`); setTimeout(() => window.print(), 800); }}
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-all"
+                  >
+                    🖨 Print Challan
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {order.totals && (
@@ -697,6 +941,79 @@ export default function OrderDetailPage() {
               <button onClick={closeModal} disabled={processing} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 disabled:opacity-50">Cancel</button>
               <button onClick={handleRejectOrder} disabled={processing || !rejectionReason.trim()} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50 shadow-sm" style={{ background: 'linear-gradient(135deg,#ef4444,#dc2626)' }}>
                 {processing ? 'Rejecting…' : 'Confirm Reject'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Quote Price Modal (super_admin) */}
+      {showQuoteModal && order && isAdhoc && ad && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)' }}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-gray-200">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center">
+                  <DollarSign className="w-5 h-5 text-emerald-500" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-gray-900">Submit Price Quote</p>
+                  <p className="text-xs text-gray-400">#{order.orderNumber}</p>
+                </div>
+              </div>
+              <button onClick={() => setShowQuoteModal(false)} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600"><X className="w-4 h-4" /></button>
+            </div>
+            <div className="px-6 py-5 space-y-4">
+              {quoteError && <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-600">{quoteError}</div>}
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1.5">Quoted Price / Unit (₹) <span className="text-red-400">*</span></label>
+                <input type="number" min="0.01" step="0.01" value={qPrice} onChange={e => { setQPrice(e.target.value); setQuoteError(''); }}
+                  placeholder="0.00" className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-200" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1.5">HSN Code <span className="text-red-400">*</span></label>
+                <div className="relative">
+                  <input value={hsnInput} onChange={e => handleHsnSearch(e.target.value)}
+                    placeholder="Type HSN code or item keyword…"
+                    className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-200" />
+                  {hsnLoading && <div className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />}
+                  {hsnResults.length > 0 && (
+                    <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-48 overflow-y-auto">
+                      {hsnResults.map((h: any) => (
+                        <button key={h.hsnCode} onClick={() => { setHsnResolved(h); setHsnInput(h.hsnCode); setHsnResults([]); }}
+                          className="w-full text-left px-4 py-2.5 hover:bg-emerald-50 text-sm border-b border-gray-50 last:border-0">
+                          <span className="font-mono font-semibold">{h.hsnCode}</span> — {h.description} <span className="text-emerald-600">({h.gstRate}%)</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                {hsnResolved && (
+                  <div className="mt-2 bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-sm">
+                    <p className="text-emerald-700 font-semibold">✅ HSN {hsnResolved.hsnCode} — {hsnResolved.description}</p>
+                    <p className="text-emerald-600 text-xs">GST Rate: {hsnResolved.gstRate}%</p>
+                  </div>
+                )}
+                {hsnInput.length >= 2 && !hsnResolved && !hsnLoading && hsnResults.length === 0 && (
+                  <p className="text-xs text-red-500 mt-1">❌ HSN code not recognized. Try searching by item name.</p>
+                )}
+              </div>
+              <div className="text-xs text-gray-500">Quantity: {ad.quantity} {ad.unit}</div>
+              {hsnResolved && qPrice && parseFloat(qPrice) > 0 && (
+                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 space-y-2">
+                  <div className="flex justify-between text-sm"><span className="text-gray-600">Subtotal ({ad.quantity} × ₹{parseFloat(qPrice).toLocaleString('en-IN')})</span><span className="font-semibold">₹{(parseFloat(qPrice) * ad.quantity).toLocaleString('en-IN')}</span></div>
+                  <div className="flex justify-between text-sm"><span className="text-gray-600">GST ({hsnResolved.gstRate}%)</span><span className="font-semibold">₹{(parseFloat(qPrice) * ad.quantity * hsnResolved.gstRate / 100).toLocaleString('en-IN')}</span></div>
+                  <div className="flex justify-between text-base font-bold border-t border-emerald-200 pt-2"><span>Grand Total</span><span className="text-emerald-700">₹{(parseFloat(qPrice) * ad.quantity * (1 + hsnResolved.gstRate / 100)).toLocaleString('en-IN')}</span></div>
+                </div>
+              )}
+            </div>
+            <div className="flex gap-3 px-6 pb-6">
+              <button onClick={() => setShowQuoteModal(false)} disabled={quoteSubmitting}
+                className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 disabled:opacity-50">Cancel</button>
+              <button onClick={handleSubmitQuote} disabled={quoteSubmitting || !hsnResolved}
+                className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50 shadow-sm flex items-center justify-center gap-2"
+                style={{ background: 'linear-gradient(135deg,#10b981,#059669)' }}>
+                {quoteSubmitting ? 'Submitting…' : <><CheckCircle className="w-4 h-4" /> Submit Quote</>}
               </button>
             </div>
           </div>

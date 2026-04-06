@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Wallet, AlertTriangle, TrendingUp, Calendar, DollarSign, Activity, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { Wallet, AlertTriangle, TrendingUp, Calendar, DollarSign, Activity, ArrowUpRight, ArrowDownRight, Package, FileText } from 'lucide-react';
 import Header from '@/components/Header';
 import KPICard from '@/components/ui/KPICard';
 import { useAuthStore } from '@/stores/authStore';
@@ -22,12 +22,12 @@ interface Budget {
 
 export default function BranchBudgetPage() {
   const navigate = useNavigate();
-  const { user, isBranchUser } = useAuthStore();
+  const { isBranchUser } = useAuthStore();
   const [budget, setBudget] = useState<Budget | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!isBranchUser() || !user?.branchId) {
+    if (!isBranchUser()) {
       navigate('/home');
       return;
     }
@@ -36,7 +36,7 @@ export default function BranchBudgetPage() {
 
   const fetchBudget = async () => {
     try {
-      const data = await budgetService.getBranchBudget(user?.branchId || '');
+      const data = await budgetService.getBranchBudget();
       setBudget(data.budget);
     } catch (err) {
       console.error('Failed to load budget:', err);

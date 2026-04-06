@@ -248,22 +248,6 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* right — compact system status */}
-            <div className="hidden lg:block flex-shrink-0 w-52">
-              <div className="bg-white/6 border border-white/10 rounded-xl p-4">
-                <p className="text-[10px] text-slate-500 uppercase tracking-widest mb-2.5 font-semibold">System Status</p>
-                <div className="space-y-2">
-                  {['Procurement Engine', 'Budget Sync', 'Approval Queue', 'Invoice Generator'].map((label) => (
-                    <div key={label} className="flex items-center justify-between">
-                      <span className="text-xs text-slate-400">{label}</span>
-                      <span className="flex items-center gap-1 text-[10px] text-emerald-400 font-semibold">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> Live
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
           </div>
         </div>
 
@@ -657,7 +641,14 @@ export default function HomePage() {
               {FEATURES.map((f, i) => (
                 <button
                   key={f.title}
-                  onClick={() => navigate(f.path)}
+                  onClick={() => {
+                    let path = f.path;
+                    if (isBranchAdmin()) {
+                      if (path === '/budget-overview') path = '/branch-budget';
+                      else if (path === '/pending-approvals') path = '/orders';
+                    }
+                    navigate(path);
+                  }}
                   className="group text-left relative overflow-hidden rounded-2xl border border-white/10 bg-white/5 hover:bg-white/10 hover:border-white/25 p-6 transition-all duration-300 hover:-translate-y-1 animate-fade-in"
                   style={{ animationDelay: `${i * 80}ms`, animation: `fadeInUp 0.4s ease forwards ${i * 80}ms` }}
                 >

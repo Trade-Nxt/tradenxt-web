@@ -10,16 +10,11 @@ interface Branch {
   _id: string;
   branchName: string;
   branchCode: string;
-  contactDetails: {
-    email: string;
-    phone: string;
-  };
-  addresses: {
-    billing: {
-      city: string;
-      state: string;
-    };
-  };
+  gstin?: string;
+  gstStateCode?: string;
+  contactDetails: { email: string; phone: string };
+  addresses: { billing: { city: string; state: string } };
+  billToAddress?: { city: string; state: string };
   isActive: boolean;
   createdAt: string;
 }
@@ -156,8 +151,18 @@ export default function BranchesPage() {
                     </div>
                     <div className="flex items-center gap-2 text-gray-600">
                       <Building2 className="w-4 h-4" />
-                      <span>{branch.addresses.billing.city}, {branch.addresses.billing.state}</span>
+                      <span>
+                        {branch.billToAddress?.city || branch.addresses?.billing?.city || '—'},
+                        {' '}{branch.billToAddress?.state || branch.addresses?.billing?.state || '—'}
+                      </span>
                     </div>
+                    {branch.gstin && (
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-mono bg-slate-100 text-slate-600 px-2 py-0.5 rounded">
+                          GSTIN: {branch.gstin}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   <div className="mt-4 pt-4 border-t border-gray-200 flex gap-2">

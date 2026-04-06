@@ -19,12 +19,6 @@ const NAV_ITEMS = [
   { label: 'Analytics',  path: '/analytics', icon: TrendingUp },
 ];
 
-const NOTIFICATIONS = [
-  { id: 1, text: 'New order requires approval',      time: '2 min ago',  unread: true  },
-  { id: 2, text: 'Budget threshold reached (85%)',   time: '1 hr ago',   unread: true  },
-  { id: 3, text: 'Order #ORD-0042 delivered',        time: '3 hr ago',   unread: false },
-];
-
 export default function Header() {
   const navigate  = useNavigate();
   const location  = useLocation();
@@ -39,13 +33,70 @@ export default function Header() {
   const [searchResults,     setSearchResults]     = useState<{ products: any[]; orders: any[] }>({ products: [], orders: [] });
   const [searchLoading,     setSearchLoading]     = useState(false);
   const [showSearchResults, setShowSearchResults] = useState(false);
+  const [notifications,     setNotifications]     = useState<any[]>([]);
 
   const dropdownRef      = useRef<HTMLDivElement>(null);
   const notificationRef  = useRef<HTMLDivElement>(null);
   const searchRef        = useRef<HTMLDivElement>(null);
   const searchTimer      = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const unreadCount = NOTIFICATIONS.filter(n => n.unread).length;
+  const unreadCount = notifications.filter(n => !n.isRead).length;
+
+  // Fetch real notifications on mount and every 30s
+  useEffect(() => {
+    const fetchNotifications = async () => {
+      try {
+        const res = await api.get('/notifications');
+        setNotifications(res.data.notifications || []);
+      } catch { /* silent */ }
+    };
+    fetchNotifications();
+    const interval = setInterval(fetchNotifications, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const markAllRead = async () => {
+    try {
+      await api.patch('/notifications/read-all');
+      setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+    } catch { /* silent */ }
+  };
+
+  const markOneRead = async (id: string) => {
+    try {
+      await api.patch(`/notifications/${id}/read`);
+      setNotifications(prev => prev.map(n => n._id === id ? { ...n, isRead: true } : n));
+    } catch { /* silent */ }
+  };
+
+  const getNotifIcon = (type: string) => {
+    if (type === 'challan_generated') return '📄';
+    if (type === 'quote_submitted' || type === 'quote_resubmitted') return '💰';
+    if (type === 'quote_approved') return '✅';
+    if (type === 'quote_rejected') return '❌';
+    return '🔔';
+  };
+
+  const getNotifLink = (notif: any) => {
+    if (notif.itemId) return `/orders/${notif.itemId}`;
+    return null;
+  };
+
+  const handleNotifClick = (notif: any) => {
+    markOneRead(notif._id);
+    const link = getNotifLink(notif);
+    if (link) { navigate(link); setShowNotifications(false); }
+  };
+
+  const timeAgo = (dateStr: string) => {
+    const diff = Date.now() - new Date(dateStr).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return 'just now';
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    return `${Math.floor(hrs / 24)}d ago`;
+  };
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -249,22 +300,38 @@ export default function Header() {
                   <div className="absolute right-0 mt-2 w-80 bg-slate-900 border border-white/10 rounded-xl shadow-2xl overflow-hidden">
                     <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
                       <h3 className="text-sm font-semibold text-white">Notifications</h3>
-                      <span className="text-[10px] font-bold text-rose-400 bg-rose-400/10 px-2 py-0.5 rounded-full">{unreadCount} new</span>
+                      <div className="flex items-center gap-2">
+                        {unreadCount > 0 && (
+                          <span className="text-[10px] font-bold text-rose-400 bg-rose-400/10 px-2 py-0.5 rounded-full">{unreadCount} new</span>
+                        )}
+                        {unreadCount > 0 && (
+                          <button onClick={markAllRead} className="text-[10px] text-white/40 hover:text-white/70 transition-colors">Mark all read</button>
+                        )}
+                      </div>
                     </div>
-                    <div className="divide-y divide-white/5">
-                      {NOTIFICATIONS.map(n => (
-                        <div key={n.id} className={`flex gap-3 px-4 py-3 hover:bg-white/5 cursor-pointer transition-colors ${n.unread ? 'bg-white/3' : ''}`}>
-                          <div className={`w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0 ${n.unread ? 'bg-rose-400' : 'bg-white/20'}`} />
-                          <div>
-                            <p className={`text-sm ${n.unread ? 'text-white' : 'text-white/50'}`}>{n.text}</p>
-                            <p className="text-[11px] text-white/30 mt-0.5">{n.time}</p>
+                    <div className="divide-y divide-white/5 max-h-80 overflow-y-auto">
+                      {notifications.length === 0 ? (
+                        <div className="px-4 py-6 text-center text-xs text-white/30">No notifications</div>
+                      ) : notifications.map(n => (
+                        <div
+                          key={n._id}
+                          onClick={() => handleNotifClick(n)}
+                          className={`flex gap-3 px-4 py-3 hover:bg-white/5 cursor-pointer transition-colors ${!n.isRead ? 'bg-white/3' : ''}`}
+                        >
+                          <div className="flex-shrink-0 mt-0.5">
+                            <span className="text-sm">{getNotifIcon(n.type)}</span>
                           </div>
+                          <div className="flex-1 min-w-0">
+                            <p className={`text-xs leading-relaxed ${!n.isRead ? 'text-white' : 'text-white/50'}`}>{n.message}</p>
+                            <p className="text-[10px] text-white/30 mt-0.5">{timeAgo(n.createdAt)}</p>
+                          </div>
+                          {!n.isRead && <div className="w-1.5 h-1.5 rounded-full bg-rose-400 flex-shrink-0 mt-1.5" />}
                         </div>
                       ))}
                     </div>
                     <div className="px-4 py-2.5 border-t border-white/10">
-                      <button className="text-xs text-sky-400 hover:text-sky-300 font-medium transition-colors">
-                        View all notifications
+                      <button onClick={() => navigate('/orders')} className="text-xs text-sky-400 hover:text-sky-300 font-medium transition-colors">
+                        View all orders →
                       </button>
                     </div>
                   </div>

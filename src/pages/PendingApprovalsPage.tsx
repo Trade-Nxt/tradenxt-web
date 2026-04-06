@@ -77,7 +77,7 @@ export default function PendingApprovalsPage() {
 
     // For adhoc orders, target price is mandatory
     // Check both orderType and adhocDetails presence as signal
-    const isAdhoc = selectedOrder.orderType === 'adhoc' || !!selectedOrder.adhocDetails;
+    const isAdhoc = selectedOrder.orderType === 'adhoc';
     if (isAdhoc) {
       const val = parseFloat(targetPriceInput);
       if (!targetPriceInput || isNaN(val) || val <= 0) {
@@ -328,7 +328,7 @@ export default function PendingApprovalsPage() {
           APPROVE MODAL
       ══════════════════════════════════════ */}
       {modal === 'approve' && selectedOrder && (() => {
-        const isAdhoc = selectedOrder.orderType === 'adhoc' || !!selectedOrder.adhocDetails;
+        const isAdhoc = selectedOrder.orderType === 'adhoc';
         const confirmDisabled = processing || (isAdhoc && (!targetPriceInput || parseFloat(targetPriceInput) <= 0));
         return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)' }}>

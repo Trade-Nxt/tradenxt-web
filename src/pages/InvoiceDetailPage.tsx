@@ -21,10 +21,16 @@ interface Invoice {
     name: string; sku: string; quantity: number;
     unitPrice: number; gstRate: number; gstAmount: number; totalAmount: number;
   }>;
+  totals?: { subtotal: number; totalDiscount: number; taxableAmount: number; gstTotal: number; grandTotal: number };
   orderId?: { _id: string; orderNumber: string };
-  customerId: {
+  customerId?: {
     companyName: string;
-    addresses: { billing: { street: string; city: string; state: string; pincode: string } };
+    billToAddress?: { addressLine1: string; addressLine2?: string; city: string; state: string; pincode: string };
+    addresses?: { billing: { street: string; city: string; state: string; pincode: string } };
+  };
+  branchId?: {
+    companyName?: string; name?: string; gstTradeName?: string;
+    billToAddress?: { addressLine1: string; addressLine2?: string; city: string; state: string; pincode: string };
   };
 }
 
@@ -85,9 +91,36 @@ export default function InvoiceDetailPage() {
 
   const cfg = STATUS_CONFIG[invoice.status] ?? STATUS_CONFIG['pending'];
   const StatusIcon = cfg.icon;
-  const subtotal = invoice.items.reduce((s, i) => s + (i.unitPrice * i.quantity), 0);
-  const totalGst = invoice.items.reduce((s, i) => s + i.gstAmount, 0);
+  const items = invoice.items || [];
+  const isCombined = (invoice as any).invoiceType === 'combined';
+
+  // Group items by challanNumber for combined invoices
+  const groupedItems: Record<string, typeof items> = {};
+  if (isCombined) {
+    for (const item of items) {
+      const key = (item as any).challanNumber || 'Other';
+      if (!groupedItems[key]) groupedItems[key] = [];
+      groupedItems[key].push(item);
+    }
+  }
+
+  const getChallanDate = (challanNumber: string) => {
+    const ref = (invoice as any).challans?.find((c: any) => c.challanNumber === challanNumber);
+    return ref?.challanDate ? new Date(ref.challanDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  };
+
+  const subtotal = (invoice as any).totals?.subtotal ?? items.reduce((s, i) => s + (i.unitPrice * i.quantity), 0);
+  const totalGst = (invoice as any).totals?.gstTotal ?? items.reduce((s, i) => s + (i.gstAmount || 0), 0);
+  const grandTotal = (invoice as any).totals?.grandTotal ?? invoice.amount;
   const isOverdue = invoice.status === 'pending' && new Date(invoice.dueDate) < new Date();
+
+  // Resolve bill-to
+  const billingAddress = (invoice as any).billingAddress;
+  const billTo = billingAddress?.branchName ? null : (invoice.branchId || invoice.customerId);
+  const billToName = billingAddress?.gstTradeName || billingAddress?.branchName
+    || (billTo as any)?.gstTradeName || (billTo as any)?.companyName || (billTo as any)?.name || 'N/A';
+  const billToAddr = billingAddress?.addressLine1 ? billingAddress
+    : (billTo as any)?.billToAddress || (invoice.customerId as any)?.addresses?.billing;
 
   return (
     <div className="min-h-screen" style={{ background: 'linear-gradient(160deg, hsl(220,45%,97%) 0%, hsl(267,30%,96%) 100%)' }}>
@@ -111,6 +144,11 @@ export default function InvoiceDetailPage() {
                 <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border ${cfg.badge}`}>
                   <StatusIcon className="w-3.5 h-3.5" /> {cfg.label}
                 </span>
+                {isCombined && (
+                  <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-purple-400/20 text-purple-200 border border-purple-400/30">
+                    Combined Invoice
+                  </span>
+                )}
                 {isOverdue && (
                   <span className="text-xs font-bold text-red-400 bg-red-400/10 border border-red-400/20 px-2.5 py-1 rounded-full">Overdue</span>
                 )}
@@ -181,12 +219,16 @@ export default function InvoiceDetailPage() {
               <div className="flex items-start gap-2">
                 <Building2 className="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0" />
                 <div>
-                  <p className="font-bold text-slate-900 text-sm">{invoice.customerId.companyName}</p>
-                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                    {invoice.customerId.addresses.billing.street}<br />
-                    {invoice.customerId.addresses.billing.city}, {invoice.customerId.addresses.billing.state}<br />
-                    {invoice.customerId.addresses.billing.pincode}
-                  </p>
+                  <p className="font-bold text-slate-900 text-sm">{billToName}</p>
+                  {billToAddr ? (
+                    <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                      {billToAddr.addressLine1 || (billToAddr as any).street}<br />
+                      {billToAddr.city}, {billToAddr.state}<br />
+                      {billToAddr.pincode}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-slate-400 italic mt-1">Address not available</p>
+                  )}
                 </div>
               </div>
             </div>
@@ -207,6 +249,12 @@ export default function InvoiceDetailPage() {
                   <span className="text-slate-500">Payment Terms</span>
                   <span className="font-medium text-slate-900">{invoice.paymentTerms || 'Net 30'}</span>
                 </div>
+                {(invoice as any).deliveryChallanNumber && (
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Challan No.</span>
+                    <span className="font-medium text-slate-900">{(invoice as any).deliveryChallanNumber}</span>
+                  </div>
+                )}
               </div>
             </div>
             <div className="px-8 py-5 border-t sm:border-t-0">
@@ -224,35 +272,102 @@ export default function InvoiceDetailPage() {
           {/* Items table */}
           <div className="px-8 py-6">
             <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-4">Line Items</p>
-            <div className="rounded-xl border border-slate-200 overflow-hidden">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200">
-                    <th className="text-left px-4 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-widest">Item / SKU</th>
-                    <th className="text-right px-4 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-widest">Qty</th>
-                    <th className="text-right px-4 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-widest">Unit Price</th>
-                    <th className="text-right px-4 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-widest">GST</th>
-                    <th className="text-right px-4 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-widest">Total</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {invoice.items.map((item, i) => (
-                    <tr key={i} className="hover:bg-slate-50/50 transition-colors">
-                      <td className="px-4 py-3.5">
-                        <p className="font-semibold text-slate-900">{item.name}</p>
-                        <p className="text-xs text-slate-400 mt-0.5">SKU: {item.sku}</p>
-                      </td>
-                      <td className="px-4 py-3.5 text-right text-slate-700">{item.quantity}</td>
-                      <td className="px-4 py-3.5 text-right text-slate-700">₹{item.unitPrice.toLocaleString('en-IN')}</td>
-                      <td className="px-4 py-3.5 text-right">
-                        <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium">{item.gstRate}%</span>
-                      </td>
-                      <td className="px-4 py-3.5 text-right font-bold text-slate-900">₹{item.totalAmount.toLocaleString('en-IN')}</td>
-                    </tr>
+
+            {/* Combined invoice — challans covered summary */}
+            {isCombined && (invoice as any).challans?.length > 0 && (
+              <div className="mb-5 bg-purple-50 border border-purple-200 rounded-xl p-4">
+                <p className="text-xs font-semibold text-purple-700 uppercase tracking-wide mb-2">
+                  Delivery Challans Covered ({(invoice as any).challans.length})
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {(invoice as any).challans.map((c: any) => (
+                    <span key={c.challanId} className="inline-flex items-center gap-1.5 text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-white border border-purple-200 text-purple-800">
+                      {c.challanNumber}
+                      {c.challanDate && <span className="font-normal text-purple-500">· {new Date(c.challanDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>}
+                    </span>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                </div>
+              </div>
+            )}
+
+            {isCombined ? (
+              // Grouped by DC
+              <div className="space-y-4">
+                {Object.entries(groupedItems).map(([challanNum, dcItems]) => (
+                  <div key={challanNum} className="rounded-xl border border-slate-200 overflow-hidden">
+                    <div className="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex items-center gap-2">
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">DC:</span>
+                      <span className="font-mono font-bold text-sm text-slate-900">{challanNum}</span>
+                      {getChallanDate(challanNum) && (
+                        <span className="text-xs text-slate-400">({getChallanDate(challanNum)})</span>
+                      )}
+                    </div>
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="bg-slate-50/50 border-b border-slate-100">
+                          <th className="text-left px-4 py-2.5 text-[11px] font-semibold text-slate-500 uppercase tracking-widest">Item / HSN</th>
+                          <th className="text-right px-4 py-2.5 text-[11px] font-semibold text-slate-500 uppercase tracking-widest">Qty</th>
+                          <th className="text-right px-4 py-2.5 text-[11px] font-semibold text-slate-500 uppercase tracking-widest">Unit Price</th>
+                          <th className="text-right px-4 py-2.5 text-[11px] font-semibold text-slate-500 uppercase tracking-widest">GST</th>
+                          <th className="text-right px-4 py-2.5 text-[11px] font-semibold text-slate-500 uppercase tracking-widest">Total</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {dcItems.map((item, i) => (
+                          <tr key={i} className="hover:bg-slate-50/50 transition-colors">
+                            <td className="px-4 py-3">
+                              <p className="font-semibold text-slate-900">{item.name}</p>
+                              {item.sku && <p className="text-xs text-slate-400 mt-0.5">HSN: {item.sku}</p>}
+                            </td>
+                            <td className="px-4 py-3 text-right text-slate-700">{item.quantity}</td>
+                            <td className="px-4 py-3 text-right text-slate-700">₹{(item.unitPrice || 0).toLocaleString('en-IN')}</td>
+                            <td className="px-4 py-3 text-right">
+                              <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium">{item.gstRate || 0}%</span>
+                            </td>
+                            <td className="px-4 py-3 text-right font-bold text-slate-900">₹{(item.totalAmount || 0).toLocaleString('en-IN')}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              // Single invoice — flat table
+              <div className="rounded-xl border border-slate-200 overflow-hidden">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200">
+                      <th className="text-left px-4 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-widest">Item / SKU</th>
+                      <th className="text-right px-4 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-widest">Qty</th>
+                      <th className="text-right px-4 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-widest">Unit Price</th>
+                      <th className="text-right px-4 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-widest">GST</th>
+                      <th className="text-right px-4 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-widest">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {items.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="px-4 py-6 text-center text-sm text-slate-400 italic">No line items recorded</td>
+                      </tr>
+                    ) : items.map((item, i) => (
+                      <tr key={i} className="hover:bg-slate-50/50 transition-colors">
+                        <td className="px-4 py-3.5">
+                          <p className="font-semibold text-slate-900">{item.name}</p>
+                          {item.sku && <p className="text-xs text-slate-400 mt-0.5">SKU: {item.sku}</p>}
+                        </td>
+                        <td className="px-4 py-3.5 text-right text-slate-700">{item.quantity}</td>
+                        <td className="px-4 py-3.5 text-right text-slate-700">₹{(item.unitPrice || 0).toLocaleString('en-IN')}</td>
+                        <td className="px-4 py-3.5 text-right">
+                          <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium">{item.gstRate || 0}%</span>
+                        </td>
+                        <td className="px-4 py-3.5 text-right font-bold text-slate-900">₹{(item.totalAmount || 0).toLocaleString('en-IN')}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
 
             {/* Totals */}
             <div className="flex justify-end mt-5">
@@ -267,7 +382,7 @@ export default function InvoiceDetailPage() {
                 </div>
                 <div className="flex justify-between text-base font-bold text-slate-900 pt-3 border-t-2 border-slate-200">
                   <span>Total Amount</span>
-                  <span className="text-primary text-lg">₹{invoice.amount.toLocaleString('en-IN')}</span>
+                  <span className="text-primary text-lg">₹{grandTotal.toLocaleString('en-IN')}</span>
                 </div>
               </div>
             </div>

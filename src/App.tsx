@@ -20,6 +20,7 @@ import ManageUsersPage from '@/pages/ManageUsersPage'
 import CreateUserPage from '@/pages/CreateUserPage'
 import AnalyticsPage from '@/pages/AnalyticsPage'
 import BulkUploadPage from '@/pages/BulkUploadPage'
+import DeliveryChallanPage from '@/pages/DeliveryChallanPage'
 import { useAuthStore } from '@/stores/authStore'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 
@@ -96,6 +97,12 @@ function App() {
         {/* Branch Admin Only Routes */}
         <Route path="/branch-budget" element={
           <ProtectedRoute branchAdminOnly><BranchBudgetPage /></ProtectedRoute>
+        } />
+        <Route path="/challans/:id" element={
+          <ProtectedRoute><DeliveryChallanPage /></ProtectedRoute>
+        } />
+        <Route path="/orders/:orderId/challan" element={
+          <ProtectedRoute><DeliveryChallanPage /></ProtectedRoute>
         } />
         
         {/* Default Route */}
