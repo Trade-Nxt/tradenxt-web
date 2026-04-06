@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { Camera, Upload, X, Check } from 'lucide-react';
+import { Camera, Upload, X, Check, Clock } from 'lucide-react';
 import { orderService } from '@/services/orderService';
 
 interface DeliveryProofUploadProps {
@@ -11,34 +11,33 @@ export default function DeliveryProofUpload({ orderId, onSuccess }: DeliveryProo
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploaded, setUploaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      if (!file.type.startsWith('image/')) {
-        setError('Please select an image file');
-        return;
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        setError('Image size must be less than 5MB');
-        return;
-      }
-      setSelectedImage(file);
-      setPreview(URL.createObjectURL(file));
-      setError(null);
+    if (!file) return;
+    if (!['image/jpeg', 'image/png'].includes(file.type)) {
+      setError('Only JPG, JPEG, and PNG images are allowed');
+      return;
     }
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Image size must be less than 5MB');
+      return;
+    }
+    setSelectedImage(file);
+    setPreview(URL.createObjectURL(file));
+    setError(null);
   };
 
   const handleUpload = async () => {
     if (!selectedImage) return;
-
     setUploading(true);
     setError(null);
-
     try {
       await orderService.uploadDeliveryProof(orderId, selectedImage);
+      setUploaded(true);
       onSuccess();
     } catch (err: any) {
       setError(err.response?.data?.error || 'Failed to upload delivery proof');
@@ -51,10 +50,20 @@ export default function DeliveryProofUpload({ orderId, onSuccess }: DeliveryProo
     setSelectedImage(null);
     setPreview(null);
     setError(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
+
+  if (uploaded) {
+    return (
+      <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-start gap-3">
+        <Clock className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+        <div>
+          <p className="font-semibold text-amber-700">Delivery proof uploaded successfully</p>
+          <p className="text-sm text-amber-600 mt-1">Waiting for admin to mark as delivered</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white rounded-lg border border-gray-200 p-6">
@@ -74,7 +83,7 @@ export default function DeliveryProofUpload({ orderId, onSuccess }: DeliveryProo
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/jpg,image/png"
             capture="environment"
             onChange={handleImageSelect}
             className="hidden"
@@ -117,7 +126,7 @@ export default function DeliveryProofUpload({ orderId, onSuccess }: DeliveryProo
             ) : (
               <>
                 <Check className="w-5 h-5" />
-                Confirm Upload
+                Upload Delivery Proof
               </>
             )}
           </button>

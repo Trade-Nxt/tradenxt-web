@@ -3,6 +3,7 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import {  CheckCircle, XCircle, Clock, Package, MapPin, Truck, ShoppingCart, ClipboardList, AlertCircle, DollarSign, ImagePlus, MessageSquare, X} from 'lucide-react';
 import Header from '@/components/Header';
 import StatusBadge from '@/components/ui/StatusBadge';
+import DeliveryProofUpload from '@/components/DeliveryProofUpload';
 
 import { orderService } from '../services/orderService';
 import { orderApprovalService } from '@/services/orderApprovalService';
@@ -61,6 +62,8 @@ export default function OrderDetailPage() {
 
   const isBranchAdmin = isBranchUser();
   const isCentralAdmin = isMainAdmin();
+  const user = useAuthStore((s) => s.user);
+  const isAnyAdmin = isCentralAdmin || isBranchAdmin || ['admin', 'central_admin', 'branch_admin', 'super_admin'].includes(user?.role || '');
 
   const refImageInputRef = useRef<HTMLInputElement>(null);
   const [uploadingRefImage, setUploadingRefImage] = useState(false);
@@ -286,6 +289,16 @@ export default function OrderDetailPage() {
             <div className="mt-4 pt-4 border-t border-gray-200">
               <p className="text-sm font-semibold text-gray-700 mb-3">Approval Chain</p>
               <div className="space-y-2">
+                {order.deliveryProof?.imageUrl && order.status !== 'delivered' && (
+                  <div className="flex items-start gap-3 px-4 py-3 rounded-xl border text-sm bg-amber-50 border-amber-200">
+                    <Clock className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-amber-700">Delivery Confirmation</p>
+                      <p className="text-xs text-amber-600 mt-0.5">Waiting for admin to mark as delivered</p>
+                    </div>
+                    <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">pending</span>
+                  </div>
+                )}
                 {order.approvals.map((a, i) => {
                   const isAutoApproved = a.status === 'approved' && !a.approverId && isAdhoc;
                   return (
@@ -534,8 +547,8 @@ export default function OrderDetailPage() {
               )}
             </div>
 
-            {/* Delivery Proof - View only */}
-            {order.deliveryProof?.imageUrl && (
+            {/* Delivery Proof Section */}
+            {order.deliveryProof?.imageUrl ? (
               <div className="bg-white rounded-lg border border-gray-200 p-6">
                 <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
                   <Package className="w-5 h-5" /> Delivery Proof
@@ -547,8 +560,19 @@ export default function OrderDetailPage() {
                     year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit',
                   })}
                 </p>
+                {order.status !== 'delivered' && (
+                  <div className="mt-4 bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-start gap-3">
+                    <Clock className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-semibold text-amber-700">Waiting for admin to mark as delivered</p>
+                      <p className="text-sm text-amber-600 mt-1">The delivery proof has been uploaded. An admin will review and mark this order as delivered.</p>
+                    </div>
+                  </div>
+                )}
               </div>
-            )}
+            ) : isAnyAdmin && order.status === 'shipped' ? (
+              <DeliveryProofUpload orderId={order._id} onSuccess={fetchOrder} />
+            ) : null}
           </div>
 
           {order.totals && (
