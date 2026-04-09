@@ -128,10 +128,16 @@ export default function DeliveryChallanPage() {
             {d.gstTradeName && d.gstTradeName !== d.branchName && (
               <p className="text-xs text-slate-500">{d.branchName}</p>
             )}
-            <p className="text-xs text-slate-700 mt-1">{d.addressLine1}</p>
-            {d.addressLine2 && <p className="text-xs text-slate-700">{d.addressLine2}</p>}
-            <p className="text-xs text-slate-700">{d.city} - {d.pincode},</p>
-            <p className="text-xs text-slate-700">{d.state}, {d.country}</p>
+            {d.addressLine1 ? (
+              <>
+                <p className="text-xs text-slate-700 mt-1">{d.addressLine1}</p>
+                {d.addressLine2 && <p className="text-xs text-slate-700">{d.addressLine2}</p>}
+                <p className="text-xs text-slate-700">{[d.city, d.pincode].filter(Boolean).join(' - ')}{d.state ? `, ${d.state}` : ''}</p>
+                {d.country && <p className="text-xs text-slate-700">{d.country}</p>}
+              </>
+            ) : (
+              <p className="text-xs text-slate-400 italic mt-1">Address not available</p>
+            )}
             {d.gstin && (
               <p className="text-xs text-slate-600 mt-1">GSTIN: <span className="font-semibold">{d.gstin}</span></p>
             )}

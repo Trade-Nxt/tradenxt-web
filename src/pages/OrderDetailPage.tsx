@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import {  CheckCircle, XCircle, Clock, Package, Truck, ShoppingCart, ClipboardList, AlertCircle, DollarSign, ImagePlus, MessageSquare, X, FileText} from 'lucide-react';
+import {  CheckCircle, XCircle, Clock, Package, Truck, ShoppingCart, ClipboardList, AlertCircle, DollarSign, ImagePlus, MessageSquare, X, FileText, Upload, Camera} from 'lucide-react';
 import Header from '@/components/Header';
 import StatusBadge from '@/components/ui/StatusBadge';
 
@@ -101,6 +101,12 @@ export default function OrderDetailPage() {
   const refImageInputRef = useRef<HTMLInputElement>(null);
   const [uploadingRefImage, setUploadingRefImage] = useState(false);
   const [refImageError, setRefImageError] = useState('');
+
+  // Delivery proof upload state
+  const deliveryProofInputRef = useRef<HTMLInputElement>(null);
+  const [selectedProofImage, setSelectedProofImage] = useState<File | null>(null);
+  const [proofImagePreview, setProofImagePreview] = useState<string | null>(null);
+  const [uploadingProof, setUploadingProof] = useState(false);
 
   useEffect(() => {
     if (id) {
@@ -769,19 +775,83 @@ export default function OrderDetailPage() {
               </div>
             )}
 
-            {/* Delivery Proof - View only */}
-            {order.deliveryProof?.imageUrl && (
+            {/* Delivery Proof */}
+            {order.deliveryProof?.imageUrl ? (
               <div className="bg-white rounded-lg border border-gray-200 p-6">
                 <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                  <Package className="w-5 h-5" /> Delivery Proof
+                  <Camera className="w-5 h-5" /> Delivery Proof
+                  <span className="text-xs text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full ml-1 font-semibold">Uploaded</span>
                 </h3>
-                <p className="text-green-700 font-medium mb-3">✅ Delivery proof uploaded</p>
-                <img src={order.deliveryProof.imageUrl} alt="Delivery proof" className="w-full rounded-lg mb-3" />
-                <p className="text-sm text-gray-600">
+                <img src={order.deliveryProof.imageUrl} alt="Delivery proof" className="w-full max-w-lg rounded-xl border border-gray-200 shadow-sm mb-3" />
+                <p className="text-sm text-gray-500">
                   Uploaded on {new Date(order.deliveryProof.uploadedAt).toLocaleDateString('en-IN', {
                     year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit',
                   })}
                 </p>
+              </div>
+            ) : order.status === 'shipped' && (
+              <div className="bg-white rounded-lg border border-gray-200 p-6">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                  <Camera className="w-5 h-5" /> Upload Delivery Proof
+                </h3>
+                <input
+                  ref={deliveryProofInputRef}
+                  type="file"
+                  accept="image/jpeg,image/jpg,image/png"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    if (!['image/jpeg', 'image/png'].includes(file.type)) { alert('Only JPG and PNG images are allowed'); return; }
+                    if (file.size > 5 * 1024 * 1024) { alert('Image must be under 5MB'); return; }
+                    setSelectedProofImage(file);
+                    setProofImagePreview(URL.createObjectURL(file));
+                  }}
+                  className="hidden"
+                  id="delivery-proof-input"
+                />
+                {!proofImagePreview ? (
+                  <label htmlFor="delivery-proof-input" className="flex flex-col items-center justify-center border-2 border-dashed border-gray-200 rounded-xl p-10 cursor-pointer hover:border-blue-400 hover:bg-blue-50/30 transition-all">
+                    <div className="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center mb-3">
+                      <Upload className="w-6 h-6 text-gray-400" />
+                    </div>
+                    <p className="text-sm font-medium text-gray-700">Click to upload delivery photo</p>
+                    <p className="text-xs text-gray-400 mt-1">PNG, JPG up to 5MB</p>
+                  </label>
+                ) : (
+                  <div>
+                    <div className="relative inline-block mb-4">
+                      <img src={proofImagePreview} alt="Preview" className="max-w-md w-full rounded-xl border border-gray-200 shadow-sm" />
+                      <button
+                        onClick={() => { setSelectedProofImage(null); setProofImagePreview(null); if (deliveryProofInputRef.current) deliveryProofInputRef.current.value = ''; }}
+                        className="absolute top-2 right-2 w-7 h-7 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center transition-colors"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    <button
+                      onClick={async () => {
+                        if (!selectedProofImage) return;
+                        setUploadingProof(true);
+                        try {
+                          await orderService.uploadDeliveryProof(order._id, selectedProofImage);
+                          setSelectedProofImage(null);
+                          setProofImagePreview(null);
+                          await fetchOrder();
+                        } catch (err: any) {
+                          alert(err.response?.data?.error || 'Failed to upload proof');
+                        } finally {
+                          setUploadingProof(false);
+                        }
+                      }}
+                      disabled={uploadingProof}
+                      className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white shadow-md hover:opacity-90 transition-all disabled:opacity-50"
+                      style={{ background: 'linear-gradient(135deg,hsl(220,45%,10%),hsl(267,55%,22%))' }}
+                    >
+                      <Upload className="w-4 h-4" />
+                      {uploadingProof ? 'Uploading…' : 'Upload Proof'}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
