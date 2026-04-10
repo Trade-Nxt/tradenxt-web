@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import {
   BarChart3, TrendingUp, Package, DollarSign, ArrowUpRight, ArrowDownRight,
   Activity, Target, Clock, Download, ChevronRight, Layers,
-  ShoppingCart, CheckCircle2, XCircle, Truck, FileText
+  ShoppingCart, CheckCircle2, XCircle, Truck, FileText,
+  IndianRupee
 } from 'lucide-react';
 import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
@@ -161,7 +162,7 @@ export default function AnalyticsPage() {
 
   const kpis = [
     { label: 'Total Orders',     value: stats.total,                              fmt: (v: any) => v,                                    icon: ShoppingCart, change: stats.orderGrowth, from: '#0ea5e9', to: '#0284c7' },
-    { label: 'Total Spent',      value: stats.spent,                              fmt: (v: any) => `₹${Number(v).toLocaleString()}`,      icon: DollarSign,   change: stats.spentGrowth, from: '#10b981', to: '#059669' },
+    { label: 'Total Spent',      value: stats.spent,                              fmt: (v: any) => `₹${Number(v).toLocaleString()}`,      icon: IndianRupee,   change: stats.spentGrowth, from: '#10b981', to: '#059669' },
     { label: 'Avg Order Value',  value: Math.round(stats.avg),                    fmt: (v: any) => `₹${Number(v).toLocaleString()}`,      icon: TrendingUp,   change: null,              from: '#f59e0b', to: '#d97706' },
     { label: 'Completion Rate',  value: stats.rate,                               fmt: (v: any) => `${Number(v).toFixed(1)}%`,            icon: Target,       change: null,              from: '#8b5cf6', to: '#7c3aed' },
   ];

@@ -131,7 +131,7 @@ export default function OrderDetailPage() {
       ? [
           { key: 'pending_approval',       label: 'Pending',      icon: ShoppingCart },
           { key: 'approved',               label: 'Approved',     icon: CheckCircle  },
-          { key: 'pending_quote_approval', label: 'Quote Review', icon: DollarSign   },
+          { key: 'pending_quote_approval', label: 'Quote Review', icon: IndianRupee   },
           { key: 'processing',             label: 'Processing',   icon: Clock        },
           { key: 'shipped',                label: 'Shipped',      icon: Truck        },
           { key: 'delivered',              label: 'Delivered',    icon: Package      },
