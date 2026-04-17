@@ -51,25 +51,28 @@ export default function CheckoutPage() {
 
   const orderInitiated = useRef(false);
 
-  const branchId = (user?.branchId as any)?._id || user?.branchId || '';
+  const branchId  = (user?.branchId as any)?._id || user?.branchId || '';
+  const customerId = (user?.customerId as any)?._id || user?.customerId || '';
+  // central_admin has no branchId — use customerId as the scope key for saved addresses
+  const scopeId    = branchId || customerId;
 
   useEffect(() => {
     if (items.length === 0) { navigate('/home'); return; }
-    if (!branchId) { setAddrLoading(false); return; }
+    if (!scopeId) { setAddrLoading(false); return; }
+
+    const addrEndpoint = branchId
+      ? savedAddressService.getSavedAddresses(branchId)
+      : savedAddressService.getSavedAddresses(customerId, true); // true = use /customers/ route
 
     Promise.all([
-      branchService.getBranchById(branchId),
-      savedAddressService.getSavedAddresses(branchId)
+      branchId ? branchService.getBranchById(branchId) : Promise.resolve(null),
+      addrEndpoint
     ]).then(([branchRes, saved]) => {
-      const branch = branchRes.branch || branchRes;
-      const shipTo = branch.shipToAddress || null;
+      const branch = branchRes ? (branchRes.branch || branchRes) : null;
+      const shipTo = branch?.shipToAddress || null;
       setBranchShipTo(shipTo);
       setSavedAddresses(saved);
 
-      // Auto-select logic after data loads:
-      // If branch has a shipToAddress → keep 'default' selected (already the initial state)
-      // If no shipToAddress but saved addresses exist → auto-select the first (most used)
-      // If neither → open the new address form
       if (!shipTo?.addressLine1) {
         if (saved.length > 0) {
           setSelection(saved[0]._id);
@@ -81,7 +84,7 @@ export default function CheckoutPage() {
     }).catch(err => {
       console.error('Failed to load address data:', err);
     }).finally(() => setAddrLoading(false));
-  }, [branchId, items.length]);
+  }, [scopeId, items.length]);
 
   // Derive the shippingAddressOverride to send
   const getShippingOverride = (): ShippingAddressOverride | undefined => {

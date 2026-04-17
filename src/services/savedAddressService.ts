@@ -26,18 +26,21 @@ export interface AddressFormData {
 }
 
 export const savedAddressService = {
-  getSavedAddresses: async (branchId: string): Promise<SavedAddress[]> => {
-    const response = await api.get(`/branches/${branchId}/saved-addresses`);
+  getSavedAddresses: async (id: string, useCustomerRoute = false): Promise<SavedAddress[]> => {
+    const base = useCustomerRoute ? `/customers/${id}/saved-addresses` : `/branches/${id}/saved-addresses`;
+    const response = await api.get(base);
     return response.data.data || [];
   },
 
-  createSavedAddress: async (branchId: string, data: AddressFormData) => {
-    const response = await api.post(`/branches/${branchId}/saved-addresses`, data);
+  createSavedAddress: async (id: string, data: AddressFormData, useCustomerRoute = false) => {
+    const base = useCustomerRoute ? `/customers/${id}/saved-addresses` : `/branches/${id}/saved-addresses`;
+    const response = await api.post(base, data);
     return response.data;
   },
 
-  deleteSavedAddress: async (branchId: string, addressId: string) => {
-    const response = await api.delete(`/branches/${branchId}/saved-addresses/${addressId}`);
+  deleteSavedAddress: async (id: string, addressId: string, useCustomerRoute = false) => {
+    const base = useCustomerRoute ? `/customers/${id}/saved-addresses` : `/branches/${id}/saved-addresses`;
+    const response = await api.delete(`${base}/${addressId}`);
     return response.data;
   },
 };
