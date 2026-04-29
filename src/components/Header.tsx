@@ -1,7 +1,7 @@
 import {
   ShoppingCart, LogOut, Package, Building2, CheckCircle, Wallet,
   FileText, Bell, Search, Menu, ChevronDown, BarChart3, Users, X,
-  Home, ShoppingBag, ClipboardList, TrendingUp
+  Home, ShoppingBag, ClipboardList, TrendingUp, IndianRupee
 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useCartStore } from '@/stores/cartStore';
@@ -16,6 +16,7 @@ const NAV_ITEMS = [
   { label: 'Products',   path: '/products',  icon: ShoppingBag },
   { label: 'Orders',     path: '/orders',    icon: ClipboardList },
   { label: 'Invoices',   path: '/invoices',  icon: FileText },
+  { label: 'Rate Cards', path: '/my-rate-cards', icon: IndianRupee },
   { label: 'Analytics',  path: '/analytics', icon: TrendingUp },
 ];
 

@@ -21,6 +21,7 @@ import CreateUserPage from '@/pages/CreateUserPage'
 import AnalyticsPage from '@/pages/AnalyticsPage'
 import BulkUploadPage from '@/pages/BulkUploadPage'
 import DeliveryChallanPage from '@/pages/DeliveryChallanPage'
+import MyRateCardsPage from '@/pages/MyRateCardsPage'
 import { useAuthStore } from '@/stores/authStore'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 
@@ -63,6 +64,9 @@ function App() {
         } />
         <Route path="/analytics" element={
           <ProtectedRoute><AnalyticsPage /></ProtectedRoute>
+        } />
+        <Route path="/my-rate-cards" element={
+          <ProtectedRoute><MyRateCardsPage /></ProtectedRoute>
         } />
         
         {/* Central Admin Only Routes */}
