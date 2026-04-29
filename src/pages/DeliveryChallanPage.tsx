@@ -5,6 +5,7 @@ import Header from '@/components/Header';
 import { deliveryChallanService } from '@/services/deliveryChallanService';
 import { DeliveryChallan } from '@/types/deliveryChallan';
 import tradenxtLogo from '@/assets/tradenxt-logo.svg';
+import procuraiLogo from '@/assets/procurai-logo.png';
 
 export default function DeliveryChallanPage() {
   const { id, orderId } = useParams<{ id?: string; orderId?: string }>();
@@ -98,7 +99,7 @@ export default function DeliveryChallanPage() {
         {/* ── HEADER ROW ── */}
         <div className="flex items-start justify-between px-8 pt-8 pb-5 border-b-2 border-slate-800">
           <div className="flex items-center gap-3">
-            <img src={tradenxtLogo} alt="ProcurAI" className="h-10 w-auto object-contain print:h-8" />
+            <img src={procuraiLogo} alt="ProcurAI" className="h-10 w-auto object-contain print:h-8" />
           </div>
           <div className="text-right">
             <p className="text-2xl font-bold text-slate-800 tracking-wide">Delivery Challan</p>

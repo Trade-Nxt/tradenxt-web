@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ShoppingCart, Package, Wallet, BarChart3, ChevronRight, TrendingUp,
-  Users, ArrowUpRight, Zap, Target, Award, MapPin, Mail, Phone,
-  Globe, Building2, CheckCircle2, Shield, Layers, Bell, FileText,
+  Users, ArrowUpRight, Zap, Target, Award,
+  Building2, CheckCircle2, Shield, Layers, Bell, FileText,
   Activity, ArrowRight, Sparkles, Clock
 } from 'lucide-react';
 import tradenxtLogo from '@/assets/tradenxt-logo.svg';
@@ -681,87 +681,36 @@ export default function HomePage() {
       </main>
 
       {/* ── FOOTER ────────────────────────────────────────────────────── */}
-      <footer className="bg-slate-900 text-white mt-12">
-        {/* main footer grid */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-6">
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-            {/* brand col */}
-            <div className="lg:col-span-2">
-              <img src={tradenxtLogo} alt="TradeNXT" className="h-8 w-auto object-contain mb-3" />
-              <p className="text-slate-400 text-sm leading-relaxed max-w-sm">
-                Multi-Tenant B2B SaaS Platform streamlining centralized procurement for Indian enterprises — delivering up to ₹25L in annual savings.
-              </p>
-              <p className="text-primary-400 text-xs font-semibold mt-3 uppercase tracking-widest">A ProcurAI Technologies Initiative</p>
-              {/* nav links */}
-              <div className="flex flex-wrap gap-x-5 gap-y-1.5 mt-5">
-                {[
-                  { label: 'Dashboard', path: '/home' },
-                  { label: 'Products', path: '/products' },
-                  { label: 'Orders', path: '/orders' },
-                  { label: 'Invoices', path: '/invoices' },
-                  { label: 'Analytics', path: '/analytics' },
-                ].map((l) => (
-                  <button
-                    key={l.path}
-                    onClick={() => navigate(l.path)}
-                    className="text-xs text-slate-500 hover:text-white transition-colors"
-                  >
-                    {l.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* contact col */}
-            <div>
-              <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-4">Contact</h3>
-              <div className="space-y-2.5 text-sm text-slate-400">
-                <p className="text-white font-medium text-sm">ProcurAI Technologies Pvt. Ltd.</p>
-                <div className="flex items-start gap-2">
-                  <MapPin className="w-3.5 h-3.5 text-primary-400 mt-0.5 flex-shrink-0" />
-                  <span className="text-xs leading-relaxed">Easy Works Space, #349-354, JMD Megapolis, Sohna Road, Sector 48, Gurgaon 122018</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Phone className="w-3.5 h-3.5 text-primary-400 flex-shrink-0" />
-                  <span className="text-xs">+91-8884020208</span>
-                </div>
-              </div>
-            </div>
-
-            {/* email col */}
-            <div>
-              <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-4">Get in Touch</h3>
-              <div className="space-y-2.5">
-                <div className="flex items-center gap-2">
-                  <Globe className="w-3.5 h-3.5 text-primary-400 flex-shrink-0" />
-                  <a href="mailto:hello@procurai.tech" className="text-xs text-slate-400 hover:text-white transition-colors">hello@procurai.tech</a>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Mail className="w-3.5 h-3.5 text-primary-400 flex-shrink-0" />
-                  <a href="mailto:tradenxt@procur.tech" className="text-xs text-slate-400 hover:text-white transition-colors">tradenxt@procur.tech</a>
-                </div>
-                <div className="mt-4 p-3 bg-white/5 border border-white/10 rounded-xl">
-                  <p className="text-[10px] text-slate-500 uppercase tracking-widest mb-1 font-semibold">Platform</p>
-                  <p className="text-xs text-emerald-400 font-semibold flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    All systems operational
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* copyright bar */}
-        <div className="border-t border-slate-800">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <span className="text-xs text-slate-600">© 2025 ProcurAI Technologies Pvt. Ltd. All rights reserved.</span>
-            <div className="flex items-center gap-4">
-              <button className="text-xs text-slate-600 hover:text-slate-300 transition-colors">Terms & Conditions</button>
-              <span className="text-slate-700">·</span>
-              <button className="text-xs text-slate-600 hover:text-slate-300 transition-colors">Privacy Policy</button>
-              <span className="text-slate-700">·</span>
-              <button className="text-xs text-slate-600 hover:text-slate-300 transition-colors">Disclaimer</button>
+      <footer style={{ background: 'linear-gradient(135deg,hsl(220,45%,10%) 0%,hsl(230,50%,8%) 60%,hsl(267,55%,16%) 100%)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 24px', flexWrap: 'wrap', gap: '8px' }}>
+          <span style={{ fontSize: '11px', color: 'rgba(255,255,255,0.35)' }}>
+            Copyright 2025 © ProcurAI Technologies Pvt. Ltd.
+          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <a href="/help-support" style={{ fontSize: '11px', color: 'rgba(255,255,255,0.35)', textDecoration: 'none' }}
+              onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.7)')}
+              onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.35)')}
+            >Help &amp; Support</a>
+            <a href="/privacy-policy.pdf" target="_blank" rel="noopener noreferrer" style={{ fontSize: '11px', color: 'rgba(255,255,255,0.35)', textDecoration: 'none' }}
+              onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.7)')}
+              onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.35)')}
+            >Privacy Policy</a>
+            {/* LinkedIn icon */}
+            <a href="https://www.linkedin.com/company/procur-ai-poweredbyaws/posts/?feedView=all" target="_blank" rel="noopener noreferrer"
+              style={{ color: 'rgba(255,255,255,0.35)', display: 'flex', alignItems: 'center' }}
+              onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.7)')}
+              onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.35)')}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+              </svg>
+            </a>
+            {/* Powered by AWS */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+              <span style={{ fontSize: '11px', color: 'rgba(255,255,255,0.25)' }}>Powered by</span>
+              <svg width="28" height="17" viewBox="0 0 60 36" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ opacity: 0.45 }}>
+                <path d="M16.89 13.6c0 .64.07 1.16.2 1.54.14.38.32.8.57 1.24.09.14.13.29.13.43 0 .19-.12.38-.36.57l-1.2.8c-.17.11-.34.17-.5.17-.19 0-.38-.1-.57-.29a5.9 5.9 0 0 1-.68-1.01 16.3 16.3 0 0 1-.59-1.27c-1.48 1.75-3.34 2.62-5.58 2.62-1.6 0-2.87-.46-3.8-1.37-.93-.91-1.4-2.13-1.4-3.64 0-1.61.57-2.92 1.72-3.9 1.15-.99 2.68-1.48 4.62-1.48.64 0 1.3.05 2 .15.7.1 1.41.25 2.16.43V7.6c0-1.47-.31-2.5-.92-3.08-.62-.58-1.67-.87-3.16-.87-.68 0-1.38.08-2.1.25-.72.17-1.42.38-2.1.64-.31.14-.54.22-.68.25a1.2 1.2 0 0 1-.3.04c-.26 0-.39-.19-.39-.57V3.1c0-.3.04-.52.13-.65.09-.13.26-.26.51-.38A12.8 12.8 0 0 1 7.6.9 14.5 14.5 0 0 1 10.5.5c2.3 0 3.98.52 5.06 1.57 1.07 1.05 1.61 2.64 1.61 4.78v6.75h-.28zm-7.7 2.88c.62 0 1.26-.11 1.93-.34.67-.23 1.27-.65 1.77-1.23.3-.35.52-.74.64-1.18.12-.44.2-.97.2-1.6v-.77a15.8 15.8 0 0 0-1.73-.32 14.1 14.1 0 0 0-1.77-.11c-1.26 0-2.18.25-2.8.76-.62.5-.92 1.22-.92 2.16 0 .88.22 1.54.68 1.98.45.44 1.09.65 1.99.65zm15.1 2.04c-.34 0-.57-.06-.72-.19-.15-.12-.28-.38-.4-.74L19.6 5.5c-.12-.37-.18-.62-.18-.75 0-.3.15-.46.45-.46h1.84c.35 0 .59.06.73.19.15.12.27.38.38.74l3.1 12.23 2.88-12.23c.1-.37.22-.62.37-.74.15-.13.4-.19.74-.19h1.5c.35 0 .59.06.74.19.15.12.28.38.37.74l2.91 12.38 3.2-12.38c.11-.37.24-.62.38-.74.15-.13.38-.19.73-.19h1.74c.3 0 .46.15.46.46 0 .09-.01.18-.04.28-.03.1-.07.24-.14.43l-4.5 12.1c-.12.37-.25.62-.4.74-.15.12-.38.19-.71.19h-1.62c-.35 0-.59-.06-.74-.19-.15-.13-.28-.38-.37-.75L30.5 6.6l-2.86 11.57c-.1.37-.22.62-.37.75-.15.13-.4.19-.74.19h-1.62zm24.02.5c-.98 0-1.96-.11-2.91-.34-.95-.23-1.69-.48-2.2-.76-.3-.17-.51-.36-.58-.53a1.34 1.34 0 0 1-.11-.52v-1.2c0-.38.14-.57.42-.57.11 0 .22.02.33.06.11.04.27.11.44.19.6.27 1.25.48 1.94.62.7.14 1.38.21 2.08.21 1.1 0 1.96-.19 2.56-.58.6-.38.91-.93.91-1.63 0-.48-.15-.88-.46-1.2-.3-.33-.88-.62-1.72-.9l-2.47-.77c-1.25-.39-2.17-.97-2.74-1.73a4.1 4.1 0 0 1-.86-2.52c0-.73.16-1.37.47-1.93.31-.56.73-1.05 1.26-1.44.53-.4 1.13-.7 1.83-.9.7-.21 1.44-.31 2.22-.31.39 0 .79.02 1.18.07.4.05.76.12 1.12.2.34.09.66.19.96.3.3.11.54.22.71.33.24.14.41.28.51.43.1.15.15.34.15.57v1.11c0 .38-.14.58-.41.58-.15 0-.38-.07-.69-.22a8.3 8.3 0 0 0-3.47-.72c-1 0-1.79.16-2.35.49-.56.33-.85.83-.85 1.53 0 .48.17.89.5 1.22.34.33.96.65 1.86.94l2.42.77c1.23.39 2.12.94 2.66 1.65.54.71.8 1.52.8 2.42 0 .75-.15 1.42-.45 2.01-.3.59-.72 1.11-1.26 1.53-.54.43-1.18.75-1.93.97-.78.23-1.6.34-2.48.34z" fill="rgba(255,255,255,0.6)"/>
+              </svg>
             </div>
           </div>
         </div>

@@ -21,6 +21,7 @@ import CreateUserPage from '@/pages/CreateUserPage'
 import AnalyticsPage from '@/pages/AnalyticsPage'
 import BulkUploadPage from '@/pages/BulkUploadPage'
 import DeliveryChallanPage from '@/pages/DeliveryChallanPage'
+import HelpSupportPage from '@/pages/HelpSupportPage'
 import MyRateCardsPage from '@/pages/MyRateCardsPage'
 import { useAuthStore } from '@/stores/authStore'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
@@ -110,6 +111,7 @@ function App() {
         } />
         
         {/* Default Route */}
+        <Route path="/help-support" element={<HelpSupportPage />} />
         <Route path="/" element={<Navigate to={isAuthenticated ? "/home" : "/login"} replace />} />
       </Routes>
     </div>
