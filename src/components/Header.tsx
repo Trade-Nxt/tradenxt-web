@@ -1,7 +1,7 @@
 import {
   ShoppingCart, LogOut, Package, Building2, CheckCircle, Wallet,
   FileText, Bell, Search, Menu, ChevronDown, BarChart3, Users, X,
-  Home, ShoppingBag, ClipboardList, TrendingUp, IndianRupee
+  Home, ShoppingBag, ClipboardList, TrendingUp, IndianRupee, Store
 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useCartStore } from '@/stores/cartStore';
@@ -24,7 +24,10 @@ export default function Header() {
   const navigate  = useNavigate();
   const location  = useLocation();
   const { getTotalItems }                          = useCartStore();
-  const { user, logout, isCentralAdmin, isBranchAdmin } = useAuthStore();
+  const { user, logout, isCentralAdmin, isBranchAdmin, isBYVEnabled, refreshBYVStatus } = useAuthStore();
+  // Stable ref so the route-change effect doesn't re-fire on every render
+  const refreshBYVStatusRef = useRef(refreshBYVStatus);
+  refreshBYVStatusRef.current = refreshBYVStatus;
 
   const [showDropdown,      setShowDropdown]      = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -40,6 +43,9 @@ export default function Header() {
   const notificationRef  = useRef<HTMLDivElement>(null);
   const searchRef        = useRef<HTMLDivElement>(null);
   const searchTimer      = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Refresh BYV status on every location change so nav items stay in sync with DB
+  useEffect(() => { refreshBYVStatusRef.current() }, [location.pathname]);
 
   const unreadCount = notifications.filter(n => !n.isRead).length;
 
@@ -161,6 +167,10 @@ export default function Header() {
     { label: 'Users',     path: '/manage-users',       icon: Users      },
     { label: 'Approvals', path: '/pending-approvals',  icon: CheckCircle },
     { label: 'Budget',    path: '/budget-overview',    icon: Wallet     },
+    ...(isBYVEnabled() ? [
+      { label: 'My Vendors',       path: '/my-vendors',             icon: Store       },
+      { label: 'Vendor Approvals', path: '/vendor-approval-queue',  icon: ClipboardList },
+    ] : []),
   ] : isBranchAdmin() ? [
     { label: 'My Budget', path: '/branch-budget', icon: Wallet },
   ] : [];
@@ -395,6 +405,10 @@ export default function Header() {
                             { label: 'Pending Approvals', path: '/pending-approvals', icon: CheckCircle },
                             { label: 'Budget Overview',   path: '/budget-overview',   icon: Wallet      },
                             { label: 'Analytics',         path: '/analytics',         icon: BarChart3   },
+                            ...(isBYVEnabled() ? [
+                              { label: 'My Vendors',       path: '/my-vendors',            icon: Store        },
+                              { label: 'Vendor Approvals', path: '/vendor-approval-queue', icon: ClipboardList },
+                            ] : []),
                           ].map(item => (
                             <button key={item.path} onClick={() => { navigate(item.path); setShowDropdown(false); }}
                               className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-white/65 hover:text-white hover:bg-white/8 rounded-lg transition-colors">

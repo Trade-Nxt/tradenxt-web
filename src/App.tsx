@@ -23,6 +23,8 @@ import BulkUploadPage from '@/pages/BulkUploadPage'
 import DeliveryChallanPage from '@/pages/DeliveryChallanPage'
 import HelpSupportPage from '@/pages/HelpSupportPage'
 import MyRateCardsPage from '@/pages/MyRateCardsPage'
+import MyVendorsPage from '@/pages/MyVendorsPage'
+import VendorApprovalQueuePage from '@/pages/VendorApprovalQueuePage'
 import { useAuthStore } from '@/stores/authStore'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 
@@ -110,6 +112,14 @@ function App() {
           <ProtectedRoute><DeliveryChallanPage /></ProtectedRoute>
         } />
         
+        {/* BYV Routes — Central Admin only, only when byvEnabled */}
+        <Route path="/my-vendors" element={
+          <ProtectedRoute centralAdminOnly><MyVendorsPage /></ProtectedRoute>
+        } />
+        <Route path="/vendor-approval-queue" element={
+          <ProtectedRoute centralAdminOnly><VendorApprovalQueuePage /></ProtectedRoute>
+        } />
+
         {/* Default Route */}
         <Route path="/help-support" element={<HelpSupportPage />} />
         <Route path="/" element={<Navigate to={isAuthenticated ? "/home" : "/login"} replace />} />

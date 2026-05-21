@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { authService } from '@/services/auth.service'
+import api from '@/services/api'
 
 interface User {
   id: string
@@ -14,6 +15,7 @@ interface User {
   branchId?: string
   canApproveOrders?: boolean
   canCreateBranches?: boolean
+  byvEnabled?: boolean
 }
 
 interface AuthState {
@@ -22,10 +24,12 @@ interface AuthState {
   isAuthenticated: boolean
   login: (email: string, password: string) => Promise<void>
   logout: () => void
+  refreshBYVStatus: () => Promise<void>
   isCentralAdmin: () => boolean
   isBranchAdmin: () => boolean
   canManageBranches: () => boolean
   canApprove: () => boolean
+  isBYVEnabled: () => boolean
   // Legacy aliases for backward compatibility
   isMainAdmin: () => boolean
   isBranchUser: () => boolean
@@ -48,7 +52,8 @@ export const useAuthStore = create<AuthState>()(
               userType: user.userType || 'central_admin',
               branchId: user.branchId || null,
               canApproveOrders: user.canApproveOrders || false,
-              canCreateBranches: user.canCreateBranches || false
+              canCreateBranches: user.canCreateBranches || false,
+              byvEnabled: user.byvEnabled || false
             },
             token: response.data.accessToken,
             isAuthenticated: true
@@ -60,6 +65,19 @@ export const useAuthStore = create<AuthState>()(
       
       logout: () => {
         set({ user: null, token: null, isAuthenticated: false })
+      },
+
+      // Calls /auth/me to get the live byvEnabled value from DB — used on page load and route changes
+      refreshBYVStatus: async () => {
+        try {
+          const res = await api.get('/auth/me')
+          const freshUser = res.data.user
+          if (freshUser) {
+            set(state => ({
+              user: state.user ? { ...state.user, byvEnabled: freshUser.byvEnabled || false } : null
+            }))
+          }
+        } catch { /* silent — don't log out on failure */ }
       },
       
       isCentralAdmin: () => {
@@ -95,6 +113,11 @@ export const useAuthStore = create<AuthState>()(
       isBranchUser: () => {
         const state = useAuthStore.getState()
         return state.user?.role === 'branch_admin' || state.user?.userType === 'branch_admin'
+      },
+
+      isBYVEnabled: () => {
+        const state = useAuthStore.getState()
+        return state.user?.byvEnabled === true
       }
     }),
     { name: 'auth-storage' }
