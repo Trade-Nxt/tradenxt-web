@@ -25,6 +25,7 @@ import HelpSupportPage from '@/pages/HelpSupportPage'
 import MyRateCardsPage from '@/pages/MyRateCardsPage'
 import MyVendorsPage from '@/pages/MyVendorsPage'
 import VendorApprovalQueuePage from '@/pages/VendorApprovalQueuePage'
+import RateCardApprovalsPage from '@/pages/RateCardApprovalsPage'
 import { useAuthStore } from '@/stores/authStore'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 
@@ -68,9 +69,9 @@ function App() {
         <Route path="/analytics" element={
           <ProtectedRoute><AnalyticsPage /></ProtectedRoute>
         } />
-        <Route path="/my-rate-cards" element={
+        {/* <Route path="/my-rate-cards" element={
           <ProtectedRoute><MyRateCardsPage /></ProtectedRoute>
-        } />
+        } /> */} {/* temporarily disabled */}
         
         {/* Central Admin Only Routes */}
         <Route path="/branches" element={
@@ -118,6 +119,9 @@ function App() {
         } />
         <Route path="/vendor-approval-queue" element={
           <ProtectedRoute centralAdminOnly><VendorApprovalQueuePage /></ProtectedRoute>
+        } />
+        <Route path="/rate-card-approvals" element={
+          <ProtectedRoute centralAdminOnly><RateCardApprovalsPage /></ProtectedRoute>
         } />
 
         {/* Default Route */}

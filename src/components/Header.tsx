@@ -16,7 +16,7 @@ const NAV_ITEMS = [
   { label: 'Products',   path: '/products',  icon: ShoppingBag },
   { label: 'Orders',     path: '/orders',    icon: ClipboardList },
   { label: 'Invoices',   path: '/invoices',  icon: FileText },
-  { label: 'Rate Cards', path: '/my-rate-cards', icon: IndianRupee },
+  // { label: 'Rate Cards', path: '/my-rate-cards', icon: IndianRupee }, // temporarily disabled
   { label: 'Analytics',  path: '/analytics', icon: TrendingUp },
 ];
 
@@ -170,6 +170,7 @@ export default function Header() {
     ...(isBYVEnabled() ? [
       { label: 'My Vendors',       path: '/my-vendors',             icon: Store       },
       { label: 'Vendor Approvals', path: '/vendor-approval-queue',  icon: ClipboardList },
+      { label: 'Rate Card Approvals', path: '/rate-card-approvals', icon: IndianRupee },
     ] : []),
   ] : isBranchAdmin() ? [
     { label: 'My Budget', path: '/branch-budget', icon: Wallet },
@@ -408,6 +409,7 @@ export default function Header() {
                             ...(isBYVEnabled() ? [
                               { label: 'My Vendors',       path: '/my-vendors',            icon: Store        },
                               { label: 'Vendor Approvals', path: '/vendor-approval-queue', icon: ClipboardList },
+                              { label: 'Rate Card Approvals', path: '/rate-card-approvals', icon: IndianRupee },
                             ] : []),
                           ].map(item => (
                             <button key={item.path} onClick={() => { navigate(item.path); setShowDropdown(false); }}
