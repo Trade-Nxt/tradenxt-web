@@ -24,8 +24,12 @@ const api = axios.create({
 })
 
 api.interceptors.request.use((config) => {
-  const token = useAuthStore.getState().token
-  console.log('API Request:', config.method?.toUpperCase(), config.url, 'Token:', token ? 'Present' : 'Missing')
+  // Try Zustand store first, fall back to localStorage
+  let token = useAuthStore.getState().token
+  if (!token) {
+    token = localStorage.getItem('authToken')
+  }
+  console.log('API Request:', config.method?.toUpperCase(), config.url, 'Token:', token ? `Present (${token.substring(0, 15)}...)` : 'MISSING')
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
@@ -40,8 +44,10 @@ api.interceptors.response.use(
   async (error) => {
     console.error('API Error:', error.config?.url, 'Status:', error.response?.status, 'Message:', error.message)
     if (error.response?.status === 401) {
-      // Don't auto-logout if the 401 came from the login endpoint itself
-      if (!error.config?.url?.includes('/auth/login')) {
+      const url = error.config?.url || ''
+      // Don't auto-logout for login or /auth/me calls — /auth/me can fail
+      // if the token was just set and hasn't propagated yet
+      if (!url.includes('/auth/login') && !url.includes('/auth/me')) {
         useAuthStore.getState().logout()
         window.location.href = '/login'
       }

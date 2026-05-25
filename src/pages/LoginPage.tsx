@@ -22,7 +22,7 @@ export default function LoginPage() {
     setError('')
 
     try {
-      await login(formData.email, formData.password)
+      await login(formData.email, formData.password, loginType)
       navigate('/home')
     } catch (error: any) {
       console.error('Login error:', error)

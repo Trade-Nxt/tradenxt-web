@@ -22,7 +22,7 @@ interface AuthState {
   user: User | null
   token: string | null
   isAuthenticated: boolean
-  login: (email: string, password: string) => Promise<void>
+  login: (email: string, password: string, loginType?: string) => Promise<void>
   logout: () => void
   refreshBYVStatus: () => Promise<void>
   isCentralAdmin: () => boolean
@@ -42,20 +42,22 @@ export const useAuthStore = create<AuthState>()(
       token: null,
       isAuthenticated: false,
       
-      login: async (email: string, password: string) => {
+      login: async (email: string, password: string, loginType?: string) => {
         try {
-          const response = await authService.login({ email, password })
+          const response = await authService.login({ email, password, loginType })
           const user = response.data.user
+          const token = response.data.accessToken || response.data.token
+          localStorage.setItem('authToken', token)
           set({
             user: {
               ...user,
-              userType: user.userType || 'central_admin',
+              userType: user.userType || user.role,
               branchId: user.branchId || null,
               canApproveOrders: user.canApproveOrders || false,
               canCreateBranches: user.canCreateBranches || false,
               byvEnabled: user.byvEnabled || false
             },
-            token: response.data.accessToken,
+            token,
             isAuthenticated: true
           })
         } catch (error) {
@@ -64,6 +66,9 @@ export const useAuthStore = create<AuthState>()(
       },
       
       logout: () => {
+        localStorage.removeItem('auth-storage')
+        localStorage.removeItem('authToken')
+        localStorage.removeItem('user')
         set({ user: null, token: null, isAuthenticated: false })
       },
 
@@ -82,37 +87,35 @@ export const useAuthStore = create<AuthState>()(
       
       isCentralAdmin: () => {
         const state = useAuthStore.getState()
-        return state.user?.role === 'central_admin' || state.user?.userType === 'central_admin'
+        return state.user?.role === 'central_admin'
       },
       
       isBranchAdmin: () => {
         const state = useAuthStore.getState()
-        return state.user?.role === 'branch_admin' || state.user?.userType === 'branch_admin'
+        return state.user?.role === 'branch_admin'
       },
       
       canManageBranches: () => {
         const state = useAuthStore.getState()
         return state.user?.canCreateBranches === true || 
-               state.user?.role === 'central_admin' || 
-               state.user?.userType === 'central_admin'
+               state.user?.role === 'central_admin'
       },
       
       canApprove: () => {
         const state = useAuthStore.getState()
         return state.user?.canApproveOrders === true || 
-               state.user?.role === 'central_admin' || 
-               state.user?.userType === 'central_admin'
+               state.user?.role === 'central_admin'
       },
       
       // Legacy aliases for backward compatibility
       isMainAdmin: () => {
         const state = useAuthStore.getState()
-        return state.user?.role === 'central_admin' || state.user?.userType === 'central_admin'
+        return state.user?.role === 'central_admin'
       },
       
       isBranchUser: () => {
         const state = useAuthStore.getState()
-        return state.user?.role === 'branch_admin' || state.user?.userType === 'branch_admin'
+        return state.user?.role === 'branch_admin'
       },
 
       isBYVEnabled: () => {
