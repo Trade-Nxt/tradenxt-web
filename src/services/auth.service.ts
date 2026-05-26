@@ -1,7 +1,7 @@
 import api from './api'
 
 export const authService = {
-  login: (credentials: { email: string; password: string }) =>
+  login: (credentials: { email: string; password: string; loginType?: string }) =>
     api.post('/auth/login', credentials),
   
   logout: () => api.post('/auth/logout'),

@@ -1,4 +1,5 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
 import LoginPage from '@/pages/LoginPage'
 import HomePage from '@/pages/HomePage'
 import ProductsPage from '@/pages/ProductsPage'
@@ -29,9 +30,58 @@ import VendorApprovalQueuePage from '@/pages/VendorApprovalQueuePage'
 import RateCardApprovalsPage from '@/pages/RateCardApprovalsPage'
 import { useAuthStore } from '@/stores/authStore'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
+import api from '@/services/api'
 
 function App() {
-  const { isAuthenticated } = useAuthStore()
+  const { isAuthenticated, user } = useAuthStore()
+  const [hydrated, setHydrated] = useState(false)
+
+  // Wait for zustand to hydrate from localStorage
+  useEffect(() => {
+    const unsub = useAuthStore.persist.onFinishHydration(() => {
+      const state = useAuthStore.getState()
+      console.log('[App] Zustand hydration complete:', {
+        isAuthenticated: state.isAuthenticated,
+        hasUser: !!state.user,
+        userRole: state.user?.role,
+        userEmail: state.user?.email,
+        hasToken: !!state.token
+      })
+      setHydrated(true)
+    })
+    // If already hydrated
+    if (useAuthStore.persist.hasHydrated()) {
+      const state = useAuthStore.getState()
+      console.log('[App] Zustand already hydrated:', {
+        isAuthenticated: state.isAuthenticated,
+        hasUser: !!state.user,
+        userRole: state.user?.role,
+        userEmail: state.user?.email,
+        hasToken: !!state.token
+      })
+      setHydrated(true)
+    }
+    return unsub
+  }, [])
+
+  // Fetch full user profile if authenticated but user data is incomplete
+  useEffect(() => {
+    if (!hydrated) return
+    const state = useAuthStore.getState()
+    if (state.isAuthenticated && state.token && (!state.user?.email)) {
+      api.get('/auth/me').then(res => {
+        const user = res.data.user
+        if (user) {
+          useAuthStore.setState({ user })
+        }
+      }).catch(() => {})
+    }
+  }, [hydrated])
+
+  // Don't render routes until hydration is complete
+  if (!hydrated) {
+    return null
+  }
 
   return (
     <div className="min-h-screen bg-slate-50">

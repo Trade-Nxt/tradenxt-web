@@ -16,7 +16,21 @@ export function ProtectedRoute({
 }: ProtectedRouteProps) {
   const { isAuthenticated, user, isCentralAdmin, isBranchAdmin } = useAuthStore()
 
-  if (!isAuthenticated) {
+  // Also check localStorage directly as fallback during hydration
+  const hasToken = isAuthenticated || !!localStorage.getItem('authToken')
+
+  console.log('[ProtectedRoute] Check:', {
+    isAuthenticated,
+    hasToken,
+    userRole: user?.role,
+    userEmail: user?.email,
+    localStorageAuthToken: !!localStorage.getItem('authToken'),
+    localStorageAuthStorage: !!localStorage.getItem('auth-storage'),
+    path: window.location.pathname
+  })
+
+  if (!hasToken) {
+    console.log('[ProtectedRoute] ❌ REDIRECTING TO /login — no token found')
     return <Navigate to="/login" replace />
   }
 

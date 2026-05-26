@@ -1,8 +1,20 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
+import { processIncomingToken } from './utils/processToken'
 import App from './App.tsx'
 import './index.css'
+
+console.log('[main.tsx] Script executing. URL:', window.location.href)
+
+// Process token from URL BEFORE React renders so zustand persist hydrates correctly
+const tokenProcessed = processIncomingToken()
+console.log('[main.tsx] processIncomingToken result:', tokenProcessed)
+console.log('[main.tsx] localStorage state after processToken:', {
+  authToken: !!localStorage.getItem('authToken'),
+  authStorage: !!localStorage.getItem('auth-storage'),
+  user: !!localStorage.getItem('user')
+})
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
