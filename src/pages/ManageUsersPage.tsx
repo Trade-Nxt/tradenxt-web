@@ -5,6 +5,7 @@ import Header from '@/components/Header';
 import { useAuthStore } from '@/stores/authStore';
 import { useUserStore } from '@/stores/userStore';
 import { userService } from '@/services/userService';
+import { useNotification } from '@/hooks/useNotification';
 
 interface EditUserForm {
   firstName: string;
@@ -20,6 +21,7 @@ interface EditUserForm {
 }
 
 export default function ManageUsersPage() {
+  const { notify, NotificationBanner } = useNotification();
   const navigate = useNavigate();
   const { isMainAdmin } = useAuthStore();
   const { users, initializeUsers, updateUser, deleteUser } = useUserStore();
@@ -133,7 +135,7 @@ export default function ManageUsersPage() {
           await fetchUsers();
         } else {
           console.error('API delete failed:', response.message);
-          alert('Failed to delete user: ' + (response.message || 'Unknown error'));
+          notify.error('Failed to delete user: ' + (response.message || 'Unknown error'));
         }
       } catch (error) {
         console.error('Delete API call failed:', error);
@@ -141,7 +143,7 @@ export default function ManageUsersPage() {
         if (error.response?.status === 404) {
           await fetchUsers();
         } else {
-          alert('Failed to delete user. Please try again.');
+          notify.error('Failed to delete user. Please try again.');
         }
       } finally {
         setShowDeleteDialog(false);
@@ -185,11 +187,11 @@ export default function ManageUsersPage() {
         setEditMode(false);
       } else {
         console.error('API update failed:', response.message);
-        alert('Failed to update user: ' + (response.message || 'Unknown error'));
+        notify.error('Failed to update user: ' + (response.message || 'Unknown error'));
       }
     } catch (error) {
       console.error('Update API call failed:', error);
-      alert('Failed to update user. Please try again.');
+      notify.error('Failed to update user. Please try again.');
     }
   };
 
@@ -209,6 +211,7 @@ export default function ManageUsersPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
+      {NotificationBanner}
       <Header />
       
       {/* Delete Confirmation Dialog */}

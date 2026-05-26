@@ -4,8 +4,10 @@ import { ArrowLeft, Save } from 'lucide-react';
 import Header from '@/components/Header';
 import { useAuthStore } from '@/stores/authStore';
 import { budgetService } from '@/services/budgetService';
+import { useNotification } from '@/hooks/useNotification';
 
 export default function ManageBranchBudgetPage() {
+  const { notify, NotificationBanner } = useNotification();
   const { id } = useParams();
   const navigate = useNavigate();
   const { isMainAdmin } = useAuthStore();
@@ -59,7 +61,7 @@ export default function ManageBranchBudgetPage() {
           startDate: formData.startDate,
           endDate: formData.endDate
         });
-        alert('Budget updated successfully!');
+        notify.success('Budget updated successfully!');
       } else {
         await budgetService.createBudget({
           branchId: id!,
@@ -68,11 +70,11 @@ export default function ManageBranchBudgetPage() {
           startDate: formData.startDate,
           endDate: formData.endDate
         });
-        alert('Budget created successfully!');
+        notify.success('Budget created successfully!');
       }
       navigate('/branches');
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Failed to save budget');
+      notify.error(err.response?.data?.error || 'Failed to save budget');
     } finally {
       setSaving(false);
     }
@@ -94,6 +96,7 @@ export default function ManageBranchBudgetPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {NotificationBanner}
       <Header />
       <div className="max-w-3xl mx-auto px-4 py-6">
         <button

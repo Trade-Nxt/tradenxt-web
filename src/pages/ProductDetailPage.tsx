@@ -5,6 +5,7 @@ import { useAuthStore } from '@/stores/authStore';
 import Header from '@/components/Header';
 import axios from 'axios';
 import { Plus, Minus, ShoppingCart, ChevronRight, ChevronLeft } from 'lucide-react';
+import { useNotification } from '@/hooks/useNotification';
 
 interface Product {
   _id: string;
@@ -33,6 +34,7 @@ interface Product {
 }
 
 export default function ProductDetailPage() {
+  const { notify, NotificationBanner } = useNotification();
   const { id } = useParams();
   const navigate = useNavigate();
   const { addItem } = useCartStore();
@@ -84,7 +86,7 @@ export default function ProductDetailPage() {
   const handleAddToCart = () => {
     if (product) {
       addItem(product, quantity);
-      alert(`${product.name} added to requisition!`);
+      notify.success(`${product.name} added to requisition!`);
     }
   };
 
@@ -123,6 +125,7 @@ export default function ProductDetailPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {NotificationBanner}
       <Header />
       <div className="max-w-7xl mx-auto px-4 py-6">
         {/* Breadcrumb */}

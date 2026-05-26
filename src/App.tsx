@@ -24,6 +24,7 @@ import DeliveryChallanPage from '@/pages/DeliveryChallanPage'
 import HelpSupportPage from '@/pages/HelpSupportPage'
 import MyRateCardsPage from '@/pages/MyRateCardsPage'
 import MyVendorsPage from '@/pages/MyVendorsPage'
+import VendorConfigurationsPage from '@/pages/VendorConfigurationsPage'
 import VendorApprovalQueuePage from '@/pages/VendorApprovalQueuePage'
 import RateCardApprovalsPage from '@/pages/RateCardApprovalsPage'
 import { useAuthStore } from '@/stores/authStore'
@@ -116,6 +117,9 @@ function App() {
         {/* BYV Routes — Central Admin only, only when byvEnabled */}
         <Route path="/my-vendors" element={
           <ProtectedRoute centralAdminOnly><MyVendorsPage /></ProtectedRoute>
+        } />
+        <Route path="/my-vendors/:id/configurations" element={
+          <ProtectedRoute centralAdminOnly><VendorConfigurationsPage /></ProtectedRoute>
         } />
         <Route path="/vendor-approval-queue" element={
           <ProtectedRoute centralAdminOnly><VendorApprovalQueuePage /></ProtectedRoute>

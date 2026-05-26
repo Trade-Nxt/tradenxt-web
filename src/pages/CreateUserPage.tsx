@@ -5,6 +5,7 @@ import Header from '@/components/Header';
 import { useAuthStore } from '@/stores/authStore';
 import { useUserStore } from '@/stores/userStore';
 import { userService } from '@/services/userService';
+import { useNotification } from '@/hooks/useNotification';
 
 interface CreateUserForm {
   firstName: string;
@@ -18,6 +19,7 @@ interface CreateUserForm {
 }
 
 export default function CreateUserPage() {
+  const { notify, NotificationBanner } = useNotification();
   const navigate = useNavigate();
   const { isMainAdmin } = useAuthStore();
   const { addUser } = useUserStore();
@@ -108,7 +110,7 @@ export default function CreateUserPage() {
       setShowSuccess(true);
     } catch (error) {
       console.error('Error:', error);
-      alert('Failed to create user');
+      notify.error('Failed to create user');
     } finally {
       setLoading(false);
     }
@@ -123,6 +125,7 @@ export default function CreateUserPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
+      {NotificationBanner}
       <Header />
       
       {/* Success Modal */}

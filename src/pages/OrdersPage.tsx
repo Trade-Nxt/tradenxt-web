@@ -10,6 +10,7 @@ import Header from '@/components/Header';
 import { orderService } from '../services/orderService';
 import { orderApprovalService } from '@/services/orderApprovalService';
 import { useAuthStore } from '@/stores/authStore';
+import { useNotification } from '@/hooks/useNotification';
 
 interface Order {
   _id: string;
@@ -55,6 +56,7 @@ const FILTER_TABS = [
 ];
 
 export default function OrdersPage() {
+  const { notify, NotificationBanner } = useNotification();
   const navigate = useNavigate();
   const { isBranchUser, isMainAdmin } = useAuthStore();
   const user = useAuthStore(s => s.user);

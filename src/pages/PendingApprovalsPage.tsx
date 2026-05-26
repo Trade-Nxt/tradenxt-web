@@ -8,6 +8,7 @@ import {
 import Header from '@/components/Header';
 import { useAuthStore } from '@/stores/authStore';
 import { orderApprovalService } from '@/services/orderApprovalService';
+import { useNotification } from '@/hooks/useNotification';
 
 interface Order {
   _id: string;
@@ -36,6 +37,7 @@ const CARD_BORDER = 'hsl(220,20%,88%)';
 export default function PendingApprovalsPage() {
   const navigate = useNavigate();
   const { isMainAdmin } = useAuthStore();
+  const { notify, NotificationBanner } = useNotification();
   const [orders, setOrders]               = useState<Order[]>([]);
   const [loading, setLoading]             = useState(true);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
@@ -44,7 +46,6 @@ export default function PendingApprovalsPage() {
   const [targetPriceInput, setTargetPriceInput] = useState('');
   const [targetPriceError, setTargetPriceError] = useState('');
   const [processing, setProcessing]       = useState(false);
-  const [toast, setToast]                 = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
 
   useEffect(() => {
     if (!isMainAdmin()) { navigate('/home'); return; }
@@ -60,8 +61,7 @@ export default function PendingApprovalsPage() {
   };
 
   const showToast = (msg: string, type: 'success' | 'error') => {
-    setToast({ msg, type });
-    setTimeout(() => setToast(null), 3500);
+    if (type === 'success') notify.success(msg); else notify.error(msg);
   };
 
   const closeModal = () => {
@@ -133,19 +133,7 @@ export default function PendingApprovalsPage() {
     <div className="min-h-screen" style={{ background: PAGE_BG }}>
       <Header />
 
-      {/* ── toast ── */}
-      {toast && (
-        <div className={`fixed top-4 right-4 z-[100] flex items-center gap-3 px-4 py-3 rounded-xl shadow-xl text-sm font-semibold transition-all ${
-          toast.type === 'success'
-            ? 'bg-emerald-600 text-white'
-            : 'bg-red-500 text-white'
-        }`}>
-          {toast.type === 'success'
-            ? <CheckCircle className="w-4 h-4 flex-shrink-0" />
-            : <AlertTriangle className="w-4 h-4 flex-shrink-0" />}
-          {toast.msg}
-        </div>
-      )}
+      {NotificationBanner}
 
       {/* ── page header ── */}
       <div className="border-b" style={{ background: 'linear-gradient(135deg,hsl(220,30%,93%) 0%,hsl(250,24%,94%) 50%,hsl(260,22%,94%) 100%)', borderColor: CARD_BORDER }}>

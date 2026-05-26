@@ -61,7 +61,9 @@ export default function ProfilePage() {
               <Input
                 label="Phone"
                 value={formData.phone}
-                onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
+                onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value.slice(0, 10) }))}
+                inputMode="numeric"
+                maxLength={10}
                 disabled={!isEditing}
               />
               <div className="flex gap-2">
