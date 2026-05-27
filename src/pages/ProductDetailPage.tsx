@@ -226,11 +226,17 @@ export default function ProductDetailPage() {
             </div>
 
             <div className="mb-6 pb-6 border-b border-gray-200">
+              {canSeePrices && product.mrp && product.mrp > product.customPrice && (
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="text-sm text-gray-400 line-through">MRP ₹{product.mrp.toLocaleString()}</span>
+                  <span className="text-xs font-semibold text-green-600 bg-green-50 px-2 py-0.5 rounded-full">
+                    {Math.round(((product.mrp - product.customPrice) / product.mrp) * 100)}% off
+                  </span>
+                </div>
+              )}
               <span className="text-4xl font-bold text-gray-900">{canSeePrices ? `₹${product.customPrice.toLocaleString()}` : '***'}</span>
               <div className="text-sm text-gray-500 mt-2">
-                <span>Per {product.unit}</span>
-                <span className="mx-2">•</span>
-                <span>GST: {product.gstRate}%</span>
+                <span>{product.unit}</span>
               </div>
             </div>
 

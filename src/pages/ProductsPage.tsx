@@ -389,7 +389,12 @@ export default function ProductsPage() {
                       )}
                       <h3 className="text-sm font-semibold text-slate-900 line-clamp-2 flex-1 mb-2">{p.name}</h3>
                       {canSeePrices && p.customPrice ? (
-                        <p className="text-base font-bold text-slate-900">₹{p.customPrice.toLocaleString('en-IN')}</p>
+                        <div>
+                          {p.mrp && p.mrp > p.customPrice && (
+                            <p className="text-xs text-slate-400 line-through">MRP ₹{p.mrp.toLocaleString('en-IN')}</p>
+                          )}
+                          <p className="text-base font-bold text-slate-900">₹{p.customPrice.toLocaleString('en-IN')}</p>
+                        </div>
                       ) : (
                         <p className="text-xs text-slate-400 italic">Price on request</p>
                       )}
@@ -425,7 +430,12 @@ export default function ProductsPage() {
                       {/* Price */}
                       <div className="text-right flex-shrink-0 w-28">
                         {canSeePrices && p.customPrice
-                          ? <p className="text-sm font-bold text-slate-900">₹{p.customPrice.toLocaleString('en-IN')}</p>
+                          ? <div>
+                              {p.mrp && p.mrp > p.customPrice && (
+                                <p className="text-[10px] text-slate-400 line-through">MRP ₹{p.mrp.toLocaleString('en-IN')}</p>
+                              )}
+                              <p className="text-sm font-bold text-slate-900">₹{p.customPrice.toLocaleString('en-IN')}</p>
+                            </div>
                           : <p className="text-xs text-slate-400 italic">On request</p>}
                         {p.inStock
                           ? <span className="text-[10px] text-emerald-600 font-semibold">● In Stock</span>
