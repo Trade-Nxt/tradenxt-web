@@ -21,7 +21,7 @@ interface Product {
     level3ProductType: string;
     hsnCode: string;
   };
-  images: string[];
+  images: { url: string; alt?: string }[];
   customPrice: number;
   basePrice: number;
   gstRate: number;
@@ -160,13 +160,13 @@ export default function ProductDetailPage() {
                   {product.images.length > 1 && (
                     <>
                       <button
-                        onClick={() => setSelectedImageIndex((prev) => (prev - 1 + product.images.length) % product.images.length)}
+                        onClick={() => setSelectedImageIndex((prev) => (prev - 1 + product!.images.length) % product!.images.length)}
                         className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white border border-gray-200 rounded-full p-1.5 shadow-sm"
                       >
                         <ChevronLeft className="w-5 h-5 text-gray-700" />
                       </button>
                       <button
-                        onClick={() => setSelectedImageIndex((prev) => (prev + 1) % product.images.length)}
+                        onClick={() => setSelectedImageIndex((prev) => (prev + 1) % product!.images.length)}
                         className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white border border-gray-200 rounded-full p-1.5 shadow-sm"
                       >
                         <ChevronRight className="w-5 h-5 text-gray-700" />
