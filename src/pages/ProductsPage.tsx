@@ -1,18 +1,94 @@
 import { useCartStore } from '@/stores/cartStore';
 import { useAuthStore } from '@/stores/authStore';
-import { useEffect, useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import api from '@/services/api';
 import {
   ChevronDown, ChevronRight, Search, ShoppingCart,
   Package, SlidersHorizontal, Grid3X3, List, X, CheckCircle2,
-  Tag, ArrowRight, Filter, ClipboardList
+  ArrowRight, Filter, ClipboardList
 } from 'lucide-react';
 import Header from '@/components/Header';
 import AdHocRequestModal from '@/components/AdHocRequestModal';
 
+function PriceSlider({ min, max, lo, hi, onChange }: {
+  min: number; max: number; lo: number; hi: number;
+  onChange: (lo: number, hi: number) => void;
+}) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const stateRef = useRef({ lo, hi, min, max, onChange });
+  stateRef.current = { lo, hi, min, max, onChange };
+  const span = max - min || 1;
+  const pct = (v: number) => ((v - min) / span) * 100;
+
+  const onDown = useCallback((thumb: 'lo' | 'hi') => (e: React.MouseEvent | React.TouchEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!trackRef.current) return;
+
+    // Capture fixed references at drag start — never read from stateRef during drag
+    const rect = trackRef.current.getBoundingClientRect();
+    const { min: fixedMin, max: fixedMax, lo: fixedLo, hi: fixedHi } = stateRef.current;
+    const fixedSpan = fixedMax - fixedMin || 1;
+    const startClientX = 'touches' in e ? e.touches[0].clientX : (e as React.MouseEvent).clientX;
+    const startVal = thumb === 'lo' ? fixedLo : fixedHi;
+    // Snapshot the OTHER thumb's value — it never changes during this drag
+    const otherVal = thumb === 'lo' ? fixedHi : fixedLo;
+
+    const onMove = (ev: MouseEvent | TouchEvent) => {
+      ev.preventDefault();
+      const clientX = 'touches' in ev ? ev.touches[0].clientX : (ev as MouseEvent).clientX;
+      const dx = clientX - startClientX;
+      const dVal = (dx / rect.width) * fixedSpan;
+      const raw = startVal + dVal;
+      const next = Math.round(raw);
+      const { onChange: curOnChange } = stateRef.current;
+      if (thumb === 'lo') {
+        curOnChange(Math.max(fixedMin, Math.min(next, otherVal - 1)), otherVal);
+      } else {
+        curOnChange(otherVal, Math.min(fixedMax, Math.max(next, otherVal + 1)));
+      }
+    };
+
+    const onUp = () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+      window.removeEventListener('touchmove', onMove);
+      window.removeEventListener('touchend', onUp);
+    };
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    window.addEventListener('touchmove', onMove, { passive: false });
+    window.addEventListener('touchend', onUp);
+  }, []);
+
+  return (
+    <div ref={trackRef} className="relative h-5 flex items-center mx-1 mt-1 select-none">
+      <div className="absolute w-full h-1.5 bg-slate-200 rounded-full" />
+      <div
+        className="absolute h-1.5 bg-primary rounded-full pointer-events-none"
+        style={{ left: `${pct(lo)}%`, right: `${100 - pct(hi)}%` }}
+      />
+      <div
+        className="absolute w-4 h-4 bg-white border-2 border-primary rounded-full shadow-md cursor-grab active:cursor-grabbing z-10"
+        style={{ left: `${pct(lo)}%`, transform: 'translateX(-50%)' }}
+        onMouseDown={onDown('lo')}
+        onTouchStart={onDown('lo')}
+      />
+      <div
+        className="absolute w-4 h-4 bg-white border-2 border-primary rounded-full shadow-md cursor-grab active:cursor-grabbing z-10"
+        style={{ left: `${pct(hi)}%`, transform: 'translateX(-50%)' }}
+        onMouseDown={onDown('hi')}
+        onTouchStart={onDown('hi')}
+      />
+    </div>
+  );
+}
+
 export default function ProductsPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { addItem, getTotalItems } = useCartStore();
   const { user } = useAuthStore();
   const [products, setProducts] = useState<any[]>([]);
@@ -30,6 +106,14 @@ export default function ProductsPage() {
   const [showMobileSidebar, setShowMobileSidebar] = useState(false);
   const [showAdHocModal, setShowAdHocModal] = useState(false);
   const [adHocSuccess, setAdHocSuccess] = useState(false);
+
+  // ── Filter state ──
+  const [selectedBrands, setSelectedBrands] = useState<Set<string>>(new Set());
+  const [priceRange, setPriceRange] = useState<[number, number] | null>(null);
+  const [minDiscount, setMinDiscount] = useState(0);
+  const [inStockOnly, setInStockOnly] = useState(false);
+  const [showMoreBrands, setShowMoreBrands] = useState(false);
+  const [showMoreCats, setShowMoreCats] = useState(false);
 
   const canRaiseAdHoc = user?.role === 'branch_admin' || user?.userType === 'branch_admin'
     || user?.role === 'central_admin' || user?.userType === 'central_admin';
@@ -58,6 +142,18 @@ export default function ProductsPage() {
     return tree;
   }, [products, allCategories]);
 
+  const allBrands = useMemo(() => {
+    const s = new Set<string>();
+    products.forEach(p => { if (p.brand) s.add(p.brand); });
+    return Array.from(s).sort();
+  }, [products]);
+
+  const priceExtents = useMemo(() => {
+    const prices = products.map(p => p.customPrice).filter(Boolean);
+    if (!prices.length) return [0, 0] as [number, number];
+    return [Math.min(...prices), Math.max(...prices)] as [number, number];
+  }, [products]);
+
   const filteredProducts = useMemo(() => {
     let list = products;
     if (selectedLevel1) {
@@ -71,17 +167,37 @@ export default function ProductsPage() {
       const q = searchQuery.toLowerCase();
       list = list.filter(p => p.name?.toLowerCase().includes(q) || p.description?.toLowerCase().includes(q));
     }
+    if (selectedBrands.size > 0) list = list.filter(p => p.brand && selectedBrands.has(p.brand));
+    if (priceRange) list = list.filter(p => p.customPrice >= priceRange[0] && p.customPrice <= priceRange[1]);
+    if (minDiscount > 0) list = list.filter(p => p.mrp && p.customPrice && Math.round((1 - p.customPrice / p.mrp) * 100) >= minDiscount);
+    if (inStockOnly) list = list.filter(p => p.inStock);
     if (sortBy === 'name') list = [...list].sort((a, b) => a.name?.localeCompare(b.name));
     if (sortBy === 'price_asc') list = [...list].sort((a, b) => (a.customPrice || 0) - (b.customPrice || 0));
     if (sortBy === 'price_desc') list = [...list].sort((a, b) => (b.customPrice || 0) - (a.customPrice || 0));
     return list;
-  }, [products, selectedLevel1, selectedLevel2, searchQuery, sortBy]);
+  }, [products, selectedLevel1, selectedLevel2, searchQuery, sortBy, selectedBrands, priceRange, minDiscount, inStockOnly]);
 
   const handleCategorySelect = (level1?: string, level2?: string) => {
     setSelectedLevel1(level1);
     setSelectedLevel2(level2);
     setShowMobileSidebar(false);
   };
+
+  const toggleBrand = (brand: string) => {
+    const s = new Set(selectedBrands);
+    s.has(brand) ? s.delete(brand) : s.add(brand);
+    setSelectedBrands(s);
+  };
+
+  const clearAllFilters = () => {
+    setSelectedBrands(new Set());
+    setPriceRange(null);
+    setMinDiscount(0);
+    setInStockOnly(false);
+    handleCategorySelect();
+  };
+
+  const hasActiveFilters = selectedBrands.size > 0 || priceRange !== null || minDiscount > 0 || inStockOnly || !!selectedLevel1;
 
   const toggleCategory = (category: string) => {
     const s = new Set(expandedCategories);
@@ -101,6 +217,16 @@ export default function ProductsPage() {
     setShowDialog(false);
     setShowOptionsDialog(true);
   };
+
+  useEffect(() => {
+    const state = location.state as { level1?: string; level2?: string; brand?: string } | null;
+    if (state?.level1) {
+      setSelectedLevel1(state.level1);
+      setExpandedCategories(new Set([state.level1]));
+    }
+    if (state?.level2) setSelectedLevel2(state.level2);
+    if (state?.brand) setSelectedBrands(new Set([state.brand]));
+  }, [location.state]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -138,70 +264,170 @@ export default function ProductsPage() {
     : !selectedLevel2 ? selectedLevel1
     : `${selectedLevel1} › ${selectedLevel2}`;
 
+  const DISCOUNT_OPTIONS = [10, 25, 50, 75];
+  const visibleCats = showMoreCats ? Object.keys(categoryTree) : Object.keys(categoryTree).slice(0, 5);
+  const visibleBrands = showMoreBrands ? allBrands : allBrands.slice(0, 5);
+
   // ── SIDEBAR ──────────────────────────────────────────────────────────
   const Sidebar = () => (
-    <div className="w-full">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-[10px] font-semibold text-white/40 uppercase tracking-widest">Categories</h2>
-        {(selectedLevel1 || selectedLevel2) && (
-          <button onClick={() => handleCategorySelect()} className="text-[11px] text-primary-300 font-semibold hover:text-white transition-colors">
-            Clear
-          </button>
+    <div className="w-full text-slate-800">
+
+      {/* Header */}
+      <div className="flex items-center justify-between mb-3">
+        <span className="text-sm font-bold text-slate-900">Filters</span>
+        {hasActiveFilters && (
+          <button onClick={clearAllFilters} className="text-xs text-primary font-semibold hover:underline">Clear all</button>
         )}
       </div>
 
-      <button
-        onClick={() => handleCategorySelect()}
-        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium mb-1 transition-all ${
-          !selectedLevel1 ? 'gradient-brand text-white shadow-brand' : 'text-white/60 hover:bg-white/8 hover:text-white'
-        }`}
-      >
-        <span>All Products</span>
-        <span className={`text-xs px-2 py-0.5 rounded-full ${
-          !selectedLevel1 ? 'bg-white/20 text-white' : 'bg-white/10 text-white/50'
-        }`}>{products.length}</span>
-      </button>
-
-      <div className="space-y-0.5 mt-2">
-        {Object.keys(categoryTree).map(level1 => (
+      {/* ── Department ── */}
+      <div className="border-t border-slate-200 py-3">
+        <p className="text-xs font-bold text-slate-900 mb-2">Category</p>
+        <button
+          onClick={() => handleCategorySelect()}
+          className={`block w-full text-left text-xs py-0.5 ${
+            !selectedLevel1 ? 'font-bold text-slate-900' : 'text-primary hover:underline'
+          }`}
+        >
+          All
+        </button>
+        {visibleCats.map(level1 => (
           <div key={level1}>
             <button
               onClick={() => { toggleCategory(level1); handleCategorySelect(level1); }}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm transition-all ${
-                selectedLevel1 === level1 && !selectedLevel2
-                  ? 'bg-white/15 text-white font-semibold'
-                  : 'text-white/55 hover:bg-white/8 hover:text-white'
+              className={`block w-full text-left text-xs py-0.5 ${
+                selectedLevel1 === level1 ? 'font-bold text-slate-900' : 'text-primary hover:underline'
               }`}
             >
-              <span className="flex-1 text-left truncate">{level1}</span>
-              <div className="flex items-center gap-1.5 flex-shrink-0">
-                <span className="text-xs text-white/30">{categoryTree[level1].count}</span>
-                {expandedCategories.has(level1)
-                  ? <ChevronDown className="w-3.5 h-3.5 text-white/30" />
-                  : <ChevronRight className="w-3.5 h-3.5 text-white/30" />}
-              </div>
+              {level1} <span className="text-slate-400">({categoryTree[level1].count})</span>
             </button>
-
             {expandedCategories.has(level1) && (
-              <div className="ml-3 mt-0.5 space-y-0.5 border-l-2 border-white/10 pl-3">
+              <div className="ml-3 border-l border-slate-200 pl-2 mt-0.5 space-y-0.5">
                 {Object.keys(categoryTree[level1].subcategories).map(level2 => (
                   <button
                     key={level2}
                     onClick={() => handleCategorySelect(level1, level2)}
-                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-all ${
+                    className={`block w-full text-left text-xs py-0.5 ${
                       selectedLevel1 === level1 && selectedLevel2 === level2
-                        ? 'bg-white/15 text-white font-semibold'
-                        : 'text-white/45 hover:bg-white/8 hover:text-white'
+                        ? 'font-bold text-slate-900'
+                        : 'text-primary hover:underline'
                     }`}
                   >
-                    <span className="flex-1 text-left truncate">{level2}</span>
-                    <span className="text-white/25 text-[11px]">{categoryTree[level1].subcategories[level2]}</span>
+                    {level2} <span className="text-slate-400">({categoryTree[level1].subcategories[level2]})</span>
                   </button>
                 ))}
               </div>
             )}
           </div>
         ))}
+        {Object.keys(categoryTree).length > 5 && (
+          <button onClick={() => setShowMoreCats(v => !v)} className="text-xs text-primary hover:underline mt-1">
+            {showMoreCats ? 'See less' : 'See more'}
+          </button>
+        )}
+      </div>
+
+      {/* ── Brands ── */}
+      {allBrands.length > 0 && (
+        <div className="border-t border-slate-200 py-3">
+          <p className="text-xs font-bold text-slate-900 mb-2">Brand</p>
+          {visibleBrands.map(brand => (
+            <label key={brand} className="flex items-center gap-2 py-0.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={selectedBrands.has(brand)}
+                onChange={() => toggleBrand(brand)}
+                className="w-3.5 h-3.5 rounded accent-primary cursor-pointer"
+              />
+              <span className="text-xs text-slate-700">{brand}</span>
+            </label>
+          ))}
+          {allBrands.length > 5 && (
+            <button onClick={() => setShowMoreBrands(v => !v)} className="text-xs text-primary hover:underline mt-1">
+              {showMoreBrands ? 'See less' : `See ${allBrands.length - 5} more`}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* ── Price ── */}
+      {canSeePrices && priceExtents[1] > 0 && (
+        <div className="border-t border-slate-200 py-3">
+          <p className="text-xs font-bold text-slate-900 mb-3">Price</p>
+          {/* Number inputs */}
+          <div className="flex items-center gap-1.5 mb-3">
+            <input
+              type="number"
+              step={100}
+              placeholder={String(priceExtents[0])}
+              value={priceRange?.[0] ?? ''}
+              onChange={e => {
+                const v = Math.round(Number(e.target.value) / 100) * 100;
+                setPriceRange([v || priceExtents[0], priceRange?.[1] ?? priceExtents[1]]);
+              }}
+              className="w-full border border-slate-300 rounded px-2 py-1 text-xs text-slate-700 focus:outline-none focus:border-primary"
+            />
+            <span className="text-xs text-slate-400">–</span>
+            <input
+              type="number"
+              step={100}
+              placeholder={String(priceExtents[1])}
+              value={priceRange?.[1] ?? ''}
+              onChange={e => {
+                const v = Math.round(Number(e.target.value) / 100) * 100;
+                setPriceRange([priceRange?.[0] ?? priceExtents[0], v || priceExtents[1]]);
+              }}
+              className="w-full border border-slate-300 rounded px-2 py-1 text-xs text-slate-700 focus:outline-none focus:border-primary"
+            />
+          </div>
+          {/* Dual-handle range slider */}
+          <PriceSlider
+            min={priceExtents[0]}
+            max={priceExtents[1]}
+            lo={priceRange?.[0] ?? priceExtents[0]}
+            hi={priceRange?.[1] ?? priceExtents[1]}
+            onChange={(lo, hi) => setPriceRange([lo, hi])}
+          />
+          <div className="flex justify-between text-[10px] text-slate-400 mt-2">
+            <span>₹{(priceRange?.[0] ?? priceExtents[0]).toLocaleString('en-IN')}</span>
+            <span>₹{(priceRange?.[1] ?? priceExtents[1]).toLocaleString('en-IN')}</span>
+          </div>
+          {priceRange && (
+            <button onClick={() => setPriceRange(null)} className="text-xs text-primary hover:underline mt-1">Clear</button>
+          )}
+        </div>
+      )}
+
+      {/* ── Discount ── */}
+      <div className="border-t border-slate-200 py-3">
+        <p className="text-xs font-bold text-slate-900 mb-2">Discount</p>
+        {DISCOUNT_OPTIONS.map(d => (
+          <label key={d} className="flex items-center gap-2 py-0.5 cursor-pointer">
+            <input
+              type="radio"
+              name="discount"
+              checked={minDiscount === d}
+              onClick={() => setMinDiscount(minDiscount === d ? 0 : d)}
+              onChange={() => {}}
+              className="w-3.5 h-3.5 accent-primary cursor-pointer"
+            />
+            <span className="text-xs text-slate-700">{d}% or more</span>
+          </label>
+        ))}
+      </div>
+
+      {/* ── Availability ── */}
+      <div className="border-t border-slate-200 py-3">
+        <p className="text-xs font-bold text-slate-900 mb-2">Availability</p>
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={inStockOnly}
+            onChange={() => setInStockOnly(v => !v)}
+            className="w-3.5 h-3.5 rounded accent-primary cursor-pointer"
+          />
+          <span className="text-xs text-slate-700">In Stock only</span>
+        </label>
       </div>
     </div>
   );
@@ -216,9 +442,9 @@ export default function ProductsPage() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <div className="flex items-center gap-2 text-xs text-white/40 mb-1">
-                <span className="hover:text-white/70 cursor-pointer transition-colors" onClick={() => handleCategorySelect()}>Catalog</span>
-                {selectedLevel1 && <><ChevronRight className="w-3 h-3" /><span className="text-white/60">{selectedLevel1}</span></>}
-                {selectedLevel2 && <><ChevronRight className="w-3 h-3" /><span className="text-white/60">{selectedLevel2}</span></>}
+                <button onClick={() => handleCategorySelect()} className="hover:text-white/70 cursor-pointer transition-colors">Catalog</button>
+                {selectedLevel1 && <><ChevronRight className="w-3 h-3" /><button onClick={() => handleCategorySelect(selectedLevel1)} className="text-white/60 hover:text-white/90 transition-colors">{selectedLevel1}</button></>}
+                {selectedLevel2 && <><ChevronRight className="w-3 h-3" /><button onClick={() => handleCategorySelect(selectedLevel1, selectedLevel2)} className="text-white/60 hover:text-white/90 transition-colors">{selectedLevel2}</button></>}
               </div>
               <h1 className="text-xl font-bold text-white">
                 {breadcrumb}
@@ -254,8 +480,8 @@ export default function ProductsPage() {
         <div className="flex gap-6">
 
           {/* ── DESKTOP SIDEBAR ── */}
-          <aside className="hidden lg:block w-56 flex-shrink-0">
-            <div className="rounded-2xl border border-white/10 p-4 sticky top-20" style={{ background: 'linear-gradient(160deg, hsl(220,45%,12%) 0%, hsl(267,40%,14%) 100%)' }}>
+          <aside className="hidden lg:block w-52 flex-shrink-0">
+            <div className="bg-white rounded-2xl border border-slate-200 px-4 py-3 sticky top-24 shadow-sm overflow-y-auto max-h-[calc(100vh-6rem)]">
               <Sidebar />
             </div>
           </aside>
@@ -329,7 +555,7 @@ export default function ProductsPage() {
                 </div>
                 <h3 className="font-bold text-slate-900 mb-1">No products found</h3>
                 <p className="text-slate-500 text-sm mb-4">Try adjusting your search or category filter.</p>
-                <button onClick={() => { setSearchQuery(''); handleCategorySelect(); }} className="text-sm text-primary font-semibold hover:underline">
+                <button onClick={() => { setSearchQuery(''); clearAllFilters(); }} className="text-sm text-primary font-semibold hover:underline">
                   Clear filters
                 </button>
               </div>
@@ -364,40 +590,60 @@ export default function ProductsPage() {
                       <div className="absolute top-2 left-2">
                         {p.inStock
                           ? <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">In Stock</span>
-                          : <span className="text-[10px] font-bold text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-full">Out of Stock</span>
+                          : null
                         }
                       </div>
-                      {/* Hover overlay CTA */}
-                      <div className="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center">
-                        <button
-                          onClick={e => handleAddToCart(e, p)}
-                          disabled={!p.inStock}
-                          className="flex items-center gap-2 gradient-brand text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-brand hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                          <ShoppingCart className="w-4 h-4" /> Add to Requisition
-                        </button>
-                      </div>
+                      {/* Out of stock overlay */}
+                      {!p.inStock && (
+                        <div className="absolute inset-0 bg-slate-400/60 flex items-center justify-center">
+                          <span className="text-red-600 font-bold text-sm bg-white/90 px-3 py-1 rounded-lg">Out of Stock</span>
+                        </div>
+                      )}
                     </div>
 
                     {/* Info */}
                     <div className="p-3 flex flex-col flex-1">
-                      {p.category?.level2SubCategory && (
-                        <div className="flex items-center gap-1 mb-1.5">
-                          <Tag className="w-3 h-3 text-slate-400" />
-                          <span className="text-[10px] text-slate-400 truncate">{p.category.level2SubCategory}</span>
-                        </div>
-                      )}
-                      <h3 className="text-sm font-semibold text-slate-900 line-clamp-2 flex-1 mb-2">{p.name}</h3>
                       {canSeePrices && p.customPrice ? (
-                        <div>
+                        <div className="mb-2">
                           {p.mrp && p.mrp > p.customPrice && (
-                            <p className="text-xs text-slate-400 line-through">MRP ₹{p.mrp.toLocaleString('en-IN')}</p>
+                            <div className="flex items-center gap-1.5 mb-0.5">
+                              <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${!p.inStock ? 'text-slate-400 bg-slate-100' : 'text-red-600 bg-red-50'}`}>
+                                {Math.round((1 - p.customPrice / p.mrp) * 100)}% off
+                              </span>
+                              {p.inStock && <span className="text-[10px] text-amber-600 font-medium">Limited time deal</span>}
+                            </div>
                           )}
-                          <p className="text-base font-bold text-slate-900">₹{p.customPrice.toLocaleString('en-IN')}</p>
+                          <p className={`text-base font-bold ${!p.inStock ? 'text-slate-400' : 'text-slate-900'}`}>₹{p.customPrice.toLocaleString('en-IN')}</p>
+                          {p.mrp && p.mrp > p.customPrice && (
+                            <p className="text-[11px] text-slate-400">M.R.P: <span className="line-through">₹{p.mrp.toLocaleString('en-IN')}</span></p>
+                          )}
                         </div>
                       ) : (
-                        <p className="text-xs text-slate-400 italic">Price on request</p>
+                        <p className="text-xs text-slate-400 italic mb-2">Price on request</p>
                       )}
+                      <div className="mb-2">
+                        {p.brand && <p className={`text-[11px] font-bold ${!p.inStock ? 'text-slate-400' : 'text-slate-500'}`}>{p.brand}</p>}
+                        <p className={`text-xs font-bold ${!p.inStock ? 'text-slate-400' : 'text-slate-900'}`}>{p.name}{p.unit && p.minOrderQty ? <span className="font-normal text-slate-400"> · {p.minOrderQty} {p.unit}</span> : null}</p>
+                        {p.description && <p className="text-[11px] text-slate-400 mt-0.5">{p.description}</p>}
+                        {p.category?.level2SubCategory && (
+                          <span className={`inline-block mt-1.5 text-[10px] px-1.5 py-0.5 rounded-full ${!p.inStock ? 'text-slate-400 bg-slate-100 border border-slate-200' : 'text-primary bg-primary/8 border border-primary/20'}`}>
+                            {p.category.level2SubCategory}
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        onClick={e => { e.stopPropagation(); navigate(`/product/${p._id}`); }}
+                        className={`text-[11px] font-medium hover:underline text-left w-fit ${!p.inStock ? 'text-slate-400' : 'text-primary'}`}
+                      >
+                        See details →
+                      </button>
+                      <button
+                        onClick={e => handleAddToCart(e, p)}
+                        disabled={!p.inStock}
+                        className="mt-2 w-full flex items-center justify-center gap-1.5 gradient-brand text-white py-2 rounded-lg text-xs font-semibold shadow-brand hover:opacity-90 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        <ShoppingCart className="w-3.5 h-3.5" /> Add to Requisition
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -483,9 +729,9 @@ export default function ProductsPage() {
       {showMobileSidebar && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-black/50" onClick={() => setShowMobileSidebar(false)} />
-          <div className="absolute left-0 top-0 bottom-0 w-72 bg-white shadow-2xl p-5 overflow-y-auto">
+          <div className="absolute left-0 top-0 bottom-0 w-72 bg-white shadow-2xl px-5 pt-5 pb-10 overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-bold text-slate-900">Filter by Category</h2>
+              <h2 className="font-bold text-slate-900">Filters</h2>
               <button onClick={() => setShowMobileSidebar(false)}>
                 <X className="w-5 h-5 text-slate-500" />
               </button>

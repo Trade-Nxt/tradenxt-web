@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
+import NavigationProgress from '@/components/NavigationProgress'
 import LoginPage from '@/pages/LoginPage'
 import HomePage from '@/pages/HomePage'
 import ProductsPage from '@/pages/ProductsPage'
@@ -85,6 +86,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-slate-50">
+      <NavigationProgress />
       <Routes>
         {/* Public Routes */}
         <Route path="/login" element={isAuthenticated ? <Navigate to="/home" replace /> : <LoginPage />} />

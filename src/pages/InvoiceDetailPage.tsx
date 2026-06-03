@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import Header from '@/components/Header';
 import { invoiceService } from '@/services/invoiceService';
-import tradenxtLogo from '@/assets/tradenxt-logo.svg';
+import procuraiLogo from '@/assets/procurai-logo.png';
 
 interface Invoice {
   _id: string;
@@ -174,7 +174,7 @@ export default function InvoiceDetailPage() {
             <div className="flex items-start justify-between">
               {/* Brand */}
               <div>
-                <img src={tradenxtLogo} alt="TradeNXT" className="h-8 w-auto object-contain mb-3" />
+                <img src={procuraiLogo} alt="ProcurAI" className="h-8 w-auto object-contain mb-3" />
                 <p className="text-xs text-slate-500 leading-relaxed max-w-xs">
                   ProcurAI Technologies Pvt. Ltd.<br />
                   Easy Works Space, JMD Megapolis,<br />
