@@ -9,7 +9,7 @@ on:
 env:
   REGISTRY: tradenxtregistry.azurecr.io
   IMAGE_NAME: tradenxt-web
-  AZURE_WEBAPP_NAME: tradenxt-web
+  AZURE_WEBAPP_NAME: tradenxt-server-tradenxt-web
 
 jobs:
   build-and-deploy:
@@ -28,7 +28,11 @@ jobs:
 
     - name: Build and push Docker image (no cache)
       run: |
-        docker build --no-cache -t ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }} .
+        docker build --no-cache \
+          --build-arg VITE_API_BASE_URL=https://tradenxt-server.azurewebsites.net/api/v1 \
+          --build-arg VITE_APP_VERSION=1.0.0 \
+          --build-arg VITE_ENABLE_ANALYTICS=false \
+          -t ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }} .
         docker tag ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }} ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
         docker push ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
         docker push ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
