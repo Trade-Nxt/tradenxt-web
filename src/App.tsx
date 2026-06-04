@@ -26,6 +26,8 @@ import DeliveryChallanPage from '@/pages/DeliveryChallanPage'
 import HelpSupportPage from '@/pages/HelpSupportPage'
 import MyRateCardsPage from '@/pages/MyRateCardsPage'
 import MyVendorsPage from '@/pages/MyVendorsPage'
+import MyVendorMappingPage from '@/pages/MyVendorMappingPage'
+import MyVendorEditPage from '@/pages/MyVendorEditPage'
 import VendorConfigurationsPage from '@/pages/VendorConfigurationsPage'
 import VendorApprovalQueuePage from '@/pages/VendorApprovalQueuePage'
 import RateCardApprovalsPage from '@/pages/RateCardApprovalsPage'
@@ -169,6 +171,12 @@ function App() {
         {/* BYV Routes — Central Admin only, only when byvEnabled */}
         <Route path="/my-vendors" element={
           <ProtectedRoute centralAdminOnly><MyVendorsPage /></ProtectedRoute>
+        } />
+        <Route path="/my-vendors/:id/mapping" element={
+          <ProtectedRoute centralAdminOnly><MyVendorMappingPage /></ProtectedRoute>
+        } />
+        <Route path="/my-vendors/:id/edit" element={
+          <ProtectedRoute centralAdminOnly><MyVendorEditPage /></ProtectedRoute>
         } />
         <Route path="/my-vendors/:id/configurations" element={
           <ProtectedRoute centralAdminOnly><VendorConfigurationsPage /></ProtectedRoute>

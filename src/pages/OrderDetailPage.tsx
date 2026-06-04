@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import {  CheckCircle, XCircle, Clock, Package, Truck, ShoppingCart, ClipboardList, AlertCircle, DollarSign, ImagePlus, MessageSquare, X, FileText, Upload, Camera} from 'lucide-react';
+import {  CheckCircle, XCircle, Clock, Package, Truck, ShoppingCart, ClipboardList, AlertCircle, DollarSign, ImagePlus, MessageSquare, X, FileText, Upload, Camera, Zap, User, ChevronDown} from 'lucide-react';
 import Header from '@/components/Header';
 import StatusBadge from '@/components/ui/StatusBadge';
 
@@ -102,6 +102,14 @@ export default function OrderDetailPage() {
   const [uploadingRefImage, setUploadingRefImage] = useState(false);
   const [refImageError, setRefImageError] = useState('');
 
+  // Vendor assignment state (super_admin only)
+  const [eligibleVendors, setEligibleVendors] = useState<any[]>([]);
+  const [vendorLoading, setVendorLoading] = useState(false);
+  const [vendorAssignments, setVendorAssignments] = useState<Record<string, string>>({});
+  const [assigning, setAssigning] = useState(false);
+  const [assignSuccess, setAssignSuccess] = useState('');
+  const [assignError, setAssignError] = useState('');
+
   // Delivery proof upload state
   const deliveryProofInputRef = useRef<HTMLInputElement>(null);
   const [selectedProofImage, setSelectedProofImage] = useState<File | null>(null);
@@ -113,6 +121,55 @@ export default function OrderDetailPage() {
       fetchOrder();
     }
   }, [id]);
+
+  useEffect(() => {
+    if (order && isSuperAdmin && order.approvalStatus === 'pending' && order.orderType !== 'adhoc' && order.items?.length > 0) {
+      setVendorLoading(true);
+      orderService.getEligibleVendors(id!)
+        .then(res => setEligibleVendors(res.data || []))
+        .catch(() => {})
+        .finally(() => setVendorLoading(false));
+    }
+  }, [order?._id, order?.approvalStatus, isSuperAdmin]);
+
+  const handleAutoAssign = async () => {
+    setAssigning(true); setAssignError(''); setAssignSuccess('');
+    try {
+      const res = await orderService.autoAssignVendor(id!);
+      if (res.success) {
+        setAssignSuccess(`Auto-assigned to ${res.data?.[0]?.vendorName || 'vendor'} successfully`);
+        fetchOrder();
+      } else {
+        setAssignError(res.error || 'Auto-assignment failed');
+      }
+    } catch (e: any) {
+      setAssignError(e.response?.data?.error || 'Auto-assignment failed');
+    } finally { setAssigning(false); }
+  };
+
+  const handleConfirmAssignment = async () => {
+    if (!order) return;
+    const entries = Object.entries(vendorAssignments).filter(([, v]) => v);
+    if (entries.length === 0) { setAssignError('Please select at least one vendor'); return; }
+    setAssigning(true); setAssignError(''); setAssignSuccess('');
+    try {
+      const grouped: Record<string, string[]> = {};
+      for (const [itemId, vendorId] of entries) {
+        if (!grouped[vendorId]) grouped[vendorId] = [];
+        grouped[vendorId].push(itemId);
+      }
+      const assignments = Object.entries(grouped).map(([vendorId, itemIds]) => ({ vendorId, itemIds }));
+      if (assignments.length === 1) {
+        await orderService.manualAssignVendor(id!, assignments[0].vendorId, assignments[0].itemIds);
+      } else {
+        await orderService.splitOrder(id!, assignments);
+      }
+      setAssignSuccess('Vendor(s) assigned successfully');
+      fetchOrder();
+    } catch (e: any) {
+      setAssignError(e.response?.data?.error || 'Assignment failed');
+    } finally { setAssigning(false); }
+  };
 
   const fetchOrder = async () => {
     try {
@@ -608,6 +665,77 @@ export default function OrderDetailPage() {
                     <p className="text-xs font-semibold text-emerald-600 uppercase tracking-wide mb-1">Grand Total</p>
                     <p className="text-lg font-extrabold text-emerald-700">₹{order.confirmedPriceSummary.grandTotalWithGst.toLocaleString('en-IN')}</p>
                   </div>
+                </div>
+              </div>
+            )}
+
+            {/* Vendor Assignment Panel — super_admin, catalogue orders pending approval */}
+            {isSuperAdmin && !isAdhoc && order.approvalStatus === 'pending' && (
+              <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <User className="w-4 h-4 text-gray-400" />
+                    <h2 className="font-semibold text-gray-900">Assign Vendor</h2>
+                  </div>
+                  <button
+                    onClick={handleAutoAssign}
+                    disabled={assigning || vendorLoading}
+                    className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-colors disabled:opacity-50"
+                  >
+                    <Zap className="w-3.5 h-3.5" />
+                    {assigning ? 'Assigning…' : 'Auto-Assign Best Vendor'}
+                  </button>
+                </div>
+                <div className="p-5">
+                  {assignSuccess && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-3 py-2 rounded text-sm">{assignSuccess}</div>}
+                  {assignError && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded text-sm">{assignError}</div>}
+                  {vendorLoading ? (
+                    <div className="flex items-center gap-2 text-sm text-gray-500">
+                      <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                      Loading eligible vendors…
+                    </div>
+                  ) : eligibleVendors.length === 0 ? (
+                    <p className="text-sm text-gray-400 italic">No eligible vendors found for this order.</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {order.items.map((item: any, idx: number) => {
+                        const itemId = item._id?.toString() || String(idx);
+                        return (
+                          <div key={itemId} className="flex items-center gap-3 bg-gray-50 rounded-xl px-4 py-3">
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-semibold text-gray-900 truncate">{item.name}</p>
+                              {item.sku && <p className="text-xs text-gray-400">SKU: {item.sku}</p>}
+                              <p className="text-xs text-gray-500">Qty: {item.quantity}</p>
+                            </div>
+                            <div className="relative min-w-[200px]">
+                              <select
+                                value={vendorAssignments[itemId] || ''}
+                                onChange={e => setVendorAssignments(prev => ({ ...prev, [itemId]: e.target.value }))}
+                                className="w-full appearance-none border border-gray-200 rounded-lg px-3 py-2 pr-8 text-sm bg-white focus:ring-2 focus:ring-blue-500"
+                              >
+                                <option value="">Select vendor…</option>
+                                {eligibleVendors.map((v: any) => (
+                                  <option key={v.vendorId} value={v.vendorId}>
+                                    {v.companyName} — Score: {v.scores?.total ?? '—'}
+                                  </option>
+                                ))}
+                              </select>
+                              <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            </div>
+                          </div>
+                        );
+                      })}
+                      <div className="pt-2">
+                        <button
+                          onClick={handleConfirmAssignment}
+                          disabled={assigning || Object.values(vendorAssignments).every(v => !v)}
+                          className="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                        >
+                          {assigning ? 'Saving…' : 'Confirm Vendor Assignment'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
