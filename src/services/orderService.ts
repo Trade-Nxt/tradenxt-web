@@ -132,4 +132,24 @@ export const orderService = {
     const response = await api.post(`/orders/${orderId}/approve-quote`, data);
     return response.data;
   },
+
+  getEligibleVendors: async (orderId: string) => {
+    const response = await api.get(`/routing/eligible-vendors/${orderId}`);
+    return response.data;
+  },
+
+  autoAssignVendor: async (orderId: string) => {
+    const response = await api.post(`/routing/auto-assign/${orderId}`);
+    return response.data;
+  },
+
+  manualAssignVendor: async (orderId: string, vendorId: string, items?: string[]) => {
+    const response = await api.post(`/routing/manual-assign/${orderId}`, { vendorId, items });
+    return response.data;
+  },
+
+  splitOrder: async (orderId: string, vendorAssignments: { vendorId: string; itemIds: string[] }[]) => {
+    const response = await api.post(`/routing/split-order/${orderId}`, { vendorAssignments });
+    return response.data;
+  },
 };

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Plus, Search, Building2, RefreshCw, KeyRound } from 'lucide-react'
+import { Plus, Search, Building2, KeyRound, Edit, GitMerge, Trash2 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import api from '@/services/api'
 import { useAuthStore } from '@/stores/authStore'
@@ -27,6 +27,8 @@ export default function MyVendorsPage() {
   const [showForm, setShowForm] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [deleteId, setDeleteId] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const [form, setForm] = useState({
     companyName: '',
     contactDetails: { primaryContact: '', email: '', phone: '' },
@@ -62,6 +64,21 @@ export default function MyVendorsPage() {
   }
 
   useEffect(() => { fetchVendors() }, [search]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleDelete = async () => {
+    if (!deleteId) return
+    setDeleting(true)
+    try {
+      await api.delete(`/client-vendor/${deleteId}`)
+      setDeleteId(null)
+      fetchVendors()
+    } catch (err: any) {
+      setError(err.response?.data?.error || 'Failed to delete vendor')
+      setDeleteId(null)
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -179,13 +196,36 @@ export default function MyVendorsPage() {
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    <button
-                      onClick={() => navigate(`/my-vendors/${v._id}/configurations`)}
-                      className="text-amber-600 hover:text-amber-800"
-                      title="Vendor Configurations"
-                    >
-                      <KeyRound className="w-4 h-4" />
-                    </button>
+                    <div className="flex items-center gap-3">
+                      <button
+                        onClick={() => navigate(`/my-vendors/${v._id}/edit`)}
+                        className="text-primary-600 hover:text-primary-800"
+                        title="Edit Vendor"
+                      >
+                        <Edit className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => navigate(`/my-vendors/${v._id}/mapping`)}
+                        className="text-indigo-600 hover:text-indigo-800"
+                        title="Vendor Mapping"
+                      >
+                        <GitMerge className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => navigate(`/my-vendors/${v._id}/configurations`)}
+                        className="text-amber-600 hover:text-amber-800"
+                        title="Credentials"
+                      >
+                        <KeyRound className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => setDeleteId(v._id)}
+                        className="text-red-500 hover:text-red-700"
+                        title="Delete Vendor"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -256,6 +296,21 @@ export default function MyVendorsPage() {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+        {/* Delete Confirmation Modal */}
+        {deleteId && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-xl w-full max-w-sm p-6 shadow-xl">
+              <h3 className="text-lg font-bold text-slate-900 mb-2">Delete Vendor</h3>
+              <p className="text-sm text-slate-600 mb-5">Are you sure? This will remove the vendor, their portal access, and all mapping data. This cannot be undone.</p>
+              <div className="flex gap-3">
+                <button onClick={() => setDeleteId(null)} disabled={deleting} className="flex-1 border border-slate-200 text-slate-700 px-4 py-2 rounded-lg text-sm hover:bg-slate-50 disabled:opacity-50">Cancel</button>
+                <button onClick={handleDelete} disabled={deleting} className="flex-1 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm disabled:opacity-50">
+                  {deleting ? 'Deleting…' : 'Delete'}
+                </button>
+              </div>
             </div>
           </div>
         )}
