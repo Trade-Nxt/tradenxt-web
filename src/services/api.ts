@@ -3,19 +3,10 @@ import { useAuthStore } from '@/stores/authStore'
 
 // Environment-based API URL configuration
 const getBaseURL = () => {
-  // Use environment variable if available (this will be set based on mode)
   if (import.meta.env.VITE_API_BASE_URL) {
     return import.meta.env.VITE_API_BASE_URL;
   }
-  
-  // Fallback logic
-  if (import.meta.env.DEV) {
-    // In development mode, use proxy
-    return '/api/v1';
-  }
-  
-  // Production fallback
-  return 'https://tradenxt-server.azurewebsites.net/api/v1';
+  return '/api/v1';
 }
 
 const api = axios.create({
