@@ -563,7 +563,7 @@ export default function ProductsPage() {
 
             {/* ── GRID VIEW ── */}
             {viewMode === 'grid' && filteredProducts.length > 0 && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
                 {filteredProducts.map(p => (
                   <div
                     key={p._id}
@@ -573,76 +573,76 @@ export default function ProductsPage() {
                     {/* top accent */}
                     <div className="h-0.5 w-full gradient-brand" />
                     {/* Image */}
-                    <div className="relative aspect-square overflow-hidden" style={{ background: 'linear-gradient(135deg, hsl(210,30%,96%) 0%, hsl(267,20%,94%) 100%)' }}>
+                    <div className="relative overflow-hidden" style={{ height: '180px', background: 'linear-gradient(135deg, hsl(210,30%,96%) 0%, hsl(267,20%,94%) 100%)' }}>
                       {p.images?.[0]?.url ? (
                         <img
                           src={p.images[0].url}
                           alt={p.name}
-                          className="w-full h-full object-contain p-3 group-hover:scale-105 transition-transform duration-300"
+                          className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-300"
                         />
                       ) : (
                         <div className="w-full h-full flex flex-col items-center justify-center text-slate-400" style={{ background: 'linear-gradient(135deg, hsl(210,30%,96%) 0%, hsl(267,20%,94%) 100%)' }}>
-                          <Package className="w-10 h-10 mb-1" />
-                          <span className="text-xs">No image</span>
+                          <Package className="w-8 h-8 mb-1" />
+                          <span className="text-[10px]">No image</span>
                         </div>
                       )}
                       {/* Stock badge */}
-                      <div className="absolute top-2 left-2">
+                      <div className="absolute top-1.5 left-1.5">
                         {p.inStock
-                          ? <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">In Stock</span>
+                          ? <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">In Stock</span>
                           : null
                         }
                       </div>
                       {/* Out of stock overlay */}
                       {!p.inStock && (
                         <div className="absolute inset-0 bg-slate-400/60 flex items-center justify-center">
-                          <span className="text-red-600 font-bold text-sm bg-white/90 px-3 py-1 rounded-lg">Out of Stock</span>
+                          <span className="text-red-600 font-bold text-xs bg-white/90 px-2 py-0.5 rounded-lg">Out of Stock</span>
                         </div>
                       )}
                     </div>
 
                     {/* Info */}
-                    <div className="p-3 flex flex-col flex-1">
+                    <div className="p-2.5 flex flex-col flex-1">
                       {canSeePrices && p.customPrice ? (
-                        <div className="mb-2">
+                        <div className="mb-1.5">
                           {p.mrp && p.mrp > p.customPrice && (
-                            <div className="flex items-center gap-1.5 mb-0.5">
-                              <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${!p.inStock ? 'text-slate-400 bg-slate-100' : 'text-red-600 bg-red-50'}`}>
+                            <div className="flex items-center gap-1 mb-0.5">
+                              <span className={`text-[9px] font-bold px-1 py-0.5 rounded ${!p.inStock ? 'text-slate-400 bg-slate-100' : 'text-red-600 bg-red-50'}`}>
                                 {Math.round((1 - p.customPrice / p.mrp) * 100)}% off
                               </span>
-                              {p.inStock && <span className="text-[10px] text-amber-600 font-medium">Limited time deal</span>}
+                              {p.inStock && <span className="text-[9px] text-amber-600 font-medium">Limited time deal</span>}
                             </div>
                           )}
-                          <p className={`text-base font-bold ${!p.inStock ? 'text-slate-400' : 'text-slate-900'}`}>₹{p.customPrice.toLocaleString('en-IN')}</p>
+                          <p className={`text-sm font-bold ${!p.inStock ? 'text-slate-400' : 'text-slate-900'}`}>₹{p.customPrice.toLocaleString('en-IN')}</p>
                           {p.mrp && p.mrp > p.customPrice && (
-                            <p className="text-[11px] text-slate-400">M.R.P: <span className="line-through">₹{p.mrp.toLocaleString('en-IN')}</span></p>
+                            <p className="text-[10px] text-slate-400">M.R.P: <span className="line-through">₹{p.mrp.toLocaleString('en-IN')}</span></p>
                           )}
                         </div>
                       ) : (
-                        <p className="text-xs text-slate-400 italic mb-2">Price on request</p>
+                        <p className="text-[10px] text-slate-400 italic mb-1.5">Price on request</p>
                       )}
-                      <div className="mb-2">
-                        {p.brand && <p className={`text-[11px] font-bold ${!p.inStock ? 'text-slate-400' : 'text-slate-500'}`}>{p.brand}</p>}
-                        <p className={`text-xs font-bold ${!p.inStock ? 'text-slate-400' : 'text-slate-900'}`}>{p.name}{p.unit && p.minOrderQty ? <span className="font-normal text-slate-400"> · {p.minOrderQty} {p.unit}</span> : null}</p>
-                        {p.description && <p className="text-[11px] text-slate-400 mt-0.5">{p.description}</p>}
+                      <div className="mb-1.5">
+                        {p.brand && <p className={`text-[10px] font-bold ${!p.inStock ? 'text-slate-400' : 'text-slate-500'}`}>{p.brand}</p>}
+                        <p className={`text-[11px] font-bold ${!p.inStock ? 'text-slate-400' : 'text-slate-900'}`}>{p.name}{p.unit && p.minOrderQty ? <span className="font-normal text-slate-400"> · {p.minOrderQty} {p.unit}</span> : null}</p>
+                        {p.description && <p className="text-[10px] text-slate-400 mt-0.5 line-clamp-2">{p.description}</p>}
                         {p.category?.level2SubCategory && (
-                          <span className={`inline-block mt-1.5 text-[10px] px-1.5 py-0.5 rounded-full ${!p.inStock ? 'text-slate-400 bg-slate-100 border border-slate-200' : 'text-primary bg-primary/8 border border-primary/20'}`}>
+                          <span className={`inline-block mt-1 text-[9px] px-1.5 py-0.5 rounded-full ${!p.inStock ? 'text-slate-400 bg-slate-100 border border-slate-200' : 'text-primary bg-primary/8 border border-primary/20'}`}>
                             {p.category.level2SubCategory}
                           </span>
                         )}
                       </div>
                       <button
                         onClick={e => { e.stopPropagation(); navigate(`/product/${p._id}`); }}
-                        className={`text-[11px] font-medium hover:underline text-left w-fit ${!p.inStock ? 'text-slate-400' : 'text-primary'}`}
+                        className={`text-[10px] font-medium hover:underline text-left w-fit ${!p.inStock ? 'text-slate-400' : 'text-primary'}`}
                       >
                         See details →
                       </button>
                       <button
                         onClick={e => handleAddToCart(e, p)}
                         disabled={!p.inStock}
-                        className="mt-2 w-full flex items-center justify-center gap-1.5 gradient-brand text-white py-2 rounded-lg text-xs font-semibold shadow-brand hover:opacity-90 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="mt-1.5 w-full flex items-center justify-center gap-1 gradient-brand text-white py-1.5 rounded-lg text-[10px] font-semibold shadow-brand hover:opacity-90 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                       >
-                        <ShoppingCart className="w-3.5 h-3.5" /> Add to Requisition
+                        <ShoppingCart className="w-3 h-3" /> Add to Requisition
                       </button>
                     </div>
                   </div>

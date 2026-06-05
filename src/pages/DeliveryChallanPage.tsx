@@ -6,6 +6,7 @@ import { deliveryChallanService } from '@/services/deliveryChallanService';
 import { DeliveryChallan } from '@/types/deliveryChallan';
 import tradenxtLogo from '@/assets/tradenxt-logo.svg';
 import procuraiLogo from '@/assets/procurai-logo.png';
+import signatureImg from '@/assets/signature.png';
 
 export default function DeliveryChallanPage() {
   const { id, orderId } = useParams<{ id?: string; orderId?: string }>();
@@ -221,12 +222,9 @@ export default function DeliveryChallanPage() {
           {/* Signature */}
           <div className="flex justify-end">
             <div className="text-center w-52">
-              {/* Signature box */}
-              <div className="border border-slate-300 rounded h-16 mb-2 flex items-center justify-center">
-                <p className="text-xs text-slate-300 italic">Signature</p>
-              </div>
-              <p className="font-semibold text-slate-900 text-sm">{challan.authorizedSignatory}</p>
-              <p className="text-xs text-slate-500 mt-0.5">Authorized Signature</p>
+              <img src={signatureImg} alt="Signature" className="h-14 object-contain mx-auto mb-2" />
+              <p className="font-semibold text-slate-900 text-sm">Authorized Signature</p>
+              <p className="text-xs text-slate-500 mt-0.5">Director – Niladri Talukdar</p>
             </div>
           </div>
         </div>
