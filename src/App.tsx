@@ -30,6 +30,7 @@ import MyVendorMappingPage from '@/pages/MyVendorMappingPage'
 import MyVendorEditPage from '@/pages/MyVendorEditPage'
 import VendorConfigurationsPage from '@/pages/VendorConfigurationsPage'
 import VendorApprovalQueuePage from '@/pages/VendorApprovalQueuePage'
+import VendorOnboardingRequestsPage from '@/pages/VendorOnboardingRequestsPage'
 import RateCardApprovalsPage from '@/pages/RateCardApprovalsPage'
 import { useAuthStore } from '@/stores/authStore'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
@@ -183,6 +184,9 @@ function App() {
         } />
         <Route path="/vendor-approval-queue" element={
           <ProtectedRoute centralAdminOnly><VendorApprovalQueuePage /></ProtectedRoute>
+        } />
+        <Route path="/vendor-onboarding-requests" element={
+          <ProtectedRoute centralAdminOnly><VendorOnboardingRequestsPage /></ProtectedRoute>
         } />
         <Route path="/rate-card-approvals" element={
           <ProtectedRoute centralAdminOnly><RateCardApprovalsPage /></ProtectedRoute>

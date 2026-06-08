@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import {  CheckCircle, XCircle, Clock, Package, Truck, ShoppingCart, ClipboardList, AlertCircle, DollarSign, ImagePlus, MessageSquare, X, FileText, Upload, Camera, Zap, User, ChevronDown} from 'lucide-react';
+import {  CheckCircle, XCircle, Clock, Package, Truck, ShoppingCart, ClipboardList, AlertCircle, DollarSign, ImagePlus, MessageSquare, X, FileText, Upload, Camera, Zap, User, ChevronDown, ChevronRight} from 'lucide-react';
 import Header from '@/components/Header';
 import StatusBadge from '@/components/ui/StatusBadge';
 
@@ -46,6 +46,14 @@ interface Order {
     grandTotalWithGst: number;
     quantity: number;
   } | null;
+  vendorRejections?: Array<{
+    vendorId: any;
+    vendorName: string;
+    reason: string;
+    details?: string;
+    rejectedAt?: string;
+  }>;
+  routingStatus?: string;
   createdAt: string; status: string; approvalStatus?: string;
   approvals?: Array<{
     level: number; approverRole: string; status: string;
@@ -66,6 +74,17 @@ interface Order {
   deliveryProof?: { imageUrl: string; uploadedBy: string; uploadedAt: string };
   deliveryChallanId?: string;
   deliveryChallanNumber?: string;
+  childOrderIds?: Array<{
+    _id: string;
+    orderNumber: string;
+    status: string;
+    assignedVendorName?: string;
+    totals?: { grandTotal: number };
+    items?: any[];
+    createdAt?: string;
+  }>;
+  parentOrderId?: { _id: string; orderNumber: string };
+  assignedVendorName?: string;
 }
 
 export default function OrderDetailPage() {
@@ -188,7 +207,7 @@ export default function OrderDetailPage() {
       ? [
           { key: 'pending_approval',       label: 'Pending',      icon: ShoppingCart },
           { key: 'approved',               label: 'Approved',     icon: CheckCircle  },
-          { key: 'pending_quote_approval', label: 'Quote Review', icon: IndianRupee   },
+          { key: 'pending_quote_approval', label: 'Quote Review', icon: DollarSign   },
           { key: 'processing',             label: 'Processing',   icon: Clock        },
           { key: 'shipped',                label: 'Shipped',      icon: Truck        },
           { key: 'delivered',              label: 'Delivered',    icon: Package      },
@@ -639,6 +658,33 @@ export default function OrderDetailPage() {
               </div>
             </div>
 
+            {/* Vendor Rejection Alert */}
+            {order.vendorRejections && order.vendorRejections.length > 0 && (
+              <div className="bg-white rounded-lg border border-red-200 p-6">
+                <div className="flex items-center gap-2 mb-4">
+                  <AlertCircle className="w-5 h-5 text-red-500" />
+                  <h2 className="text-lg font-bold text-red-700">Vendor Rejection(s)</h2>
+                </div>
+                <div className="space-y-3">
+                  {order.vendorRejections.map((rej, i) => (
+                    <div key={i} className="flex items-start gap-3 bg-red-50 border border-red-100 rounded-xl px-4 py-3">
+                      <XCircle className="w-4 h-4 text-red-500 mt-0.5 flex-shrink-0" />
+                      <div>
+                        <p className="text-sm font-semibold text-gray-900">{rej.vendorName} rejected this order</p>
+                        <p className="text-xs text-gray-600 mt-0.5">Reason: {rej.reason}{rej.details ? ` — ${rej.details}` : ''}</p>
+                        {rej.rejectedAt && <p className="text-xs text-gray-400 mt-1">{new Date(rej.rejectedAt).toLocaleString('en-IN')}</p>}
+                      </div>
+                    </div>
+                  ))}
+                  {order.routingStatus === 'pending' && (
+                    <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 font-medium">
+                      ⚠️ Awaiting vendor re-selection by admin.
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* Branch admin: Confirmed Price Summary */}
             {isBranchAdmin && isAdhoc && order.confirmedPriceSummary && (
               <div className="bg-white rounded-lg border border-emerald-200 p-6">
@@ -737,6 +783,77 @@ export default function OrderDetailPage() {
                     </div>
                   )}
                 </div>
+              </div>
+            )}
+
+            {/* Split Orders (child orders) */}
+            {order.childOrderIds && order.childOrderIds.length > 0 && (
+              <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center">
+                    <Package className="w-4 h-4 text-blue-600" />
+                  </div>
+                  <div>
+                    <h2 className="font-bold text-gray-900">Split Orders</h2>
+                    <p className="text-xs text-gray-400">This order has been split across {order.childOrderIds.length} vendor(s)</p>
+                  </div>
+                </div>
+                <div className="p-4 space-y-3">
+                  {order.childOrderIds.map((child) => {
+                    const childStatus = child.status || 'pending';
+                    const statusColors: Record<string, string> = {
+                      approved: 'bg-sky-50 text-sky-700 border-sky-200',
+                      processing: 'bg-blue-50 text-blue-700 border-blue-200',
+                      shipped: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                      delivered: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                    };
+                    const badgeClass = statusColors[childStatus] || 'bg-gray-100 text-gray-600 border-gray-200';
+                    return (
+                      <div
+                        key={child._id}
+                        onClick={() => navigate(`/orders/${child._id}`)}
+                        className="flex items-center gap-4 bg-gray-50 hover:bg-gray-100 rounded-xl px-5 py-4 cursor-pointer transition-colors border border-gray-100"
+                      >
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-bold text-gray-900">{child.orderNumber}</p>
+                          <p className="text-xs text-gray-500 mt-0.5">
+                            Vendor: <span className="font-medium text-gray-700">{child.assignedVendorName || 'Unassigned'}</span>
+                            {child.items && <> · {child.items.length} item(s)</>}
+                          </p>
+                        </div>
+                        <span className={`inline-flex items-center text-xs font-semibold px-2.5 py-1 rounded-full border capitalize ${badgeClass}`}>
+                          {childStatus}
+                        </span>
+                        {child.totals?.grandTotal && (
+                          <span className="text-sm font-bold text-gray-900">₹{child.totals.grandTotal.toLocaleString('en-IN')}</span>
+                        )}
+                        <ChevronRight className="w-4 h-4 text-gray-400" />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Parent Order Link */}
+            {order.parentOrderId && (
+              <div
+                onClick={() => navigate(`/orders/${order.parentOrderId!._id}`)}
+                className="bg-white rounded-lg border border-blue-200 p-4 flex items-center gap-3 cursor-pointer hover:bg-blue-50/50 transition-colors"
+              >
+                <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center">
+                  <Package className="w-4 h-4 text-blue-600" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-xs text-gray-500">This is a split from</p>
+                  <p className="text-sm font-bold text-blue-700">{order.parentOrderId.orderNumber}</p>
+                </div>
+                {order.assignedVendorName && (
+                  <span className="text-xs font-medium bg-blue-50 text-blue-700 px-2.5 py-1 rounded-full border border-blue-200">
+                    Vendor: {order.assignedVendorName}
+                  </span>
+                )}
+                <ChevronRight className="w-4 h-4 text-blue-400" />
               </div>
             )}
 

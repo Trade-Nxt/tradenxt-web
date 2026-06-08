@@ -174,6 +174,8 @@ export default function ProductsPage() {
     if (sortBy === 'name') list = [...list].sort((a, b) => a.name?.localeCompare(b.name));
     if (sortBy === 'price_asc') list = [...list].sort((a, b) => (a.customPrice || 0) - (b.customPrice || 0));
     if (sortBy === 'price_desc') list = [...list].sort((a, b) => (b.customPrice || 0) - (a.customPrice || 0));
+    // Push out-of-stock products to the bottom
+    list = [...list].sort((a, b) => (a.inStock === b.inStock ? 0 : a.inStock ? -1 : 1));
     return list;
   }, [products, selectedLevel1, selectedLevel2, searchQuery, sortBy, selectedBrands, priceRange, minDiscount, inStockOnly]);
 
@@ -602,7 +604,7 @@ export default function ProductsPage() {
                     </div>
 
                     {/* Info */}
-                    <div className="p-2.5 flex flex-col flex-1">
+                    <div className="p-2.5 flex flex-col flex-1 h-[180px]">
                       {canSeePrices && p.customPrice ? (
                         <div className="mb-1.5">
                           {p.mrp && p.mrp > p.customPrice && (
@@ -621,29 +623,31 @@ export default function ProductsPage() {
                       ) : (
                         <p className="text-[10px] text-slate-400 italic mb-1.5">Price on request</p>
                       )}
-                      <div className="mb-1.5">
+                      <div className="mb-1.5 flex-1 min-h-0">
                         {p.brand && <p className={`text-[10px] font-bold ${!p.inStock ? 'text-slate-400' : 'text-slate-500'}`}>{p.brand}</p>}
                         <p className={`text-[11px] font-bold ${!p.inStock ? 'text-slate-400' : 'text-slate-900'}`}>{p.name}{p.unit && p.minOrderQty ? <span className="font-normal text-slate-400"> · {p.minOrderQty} {p.unit}</span> : null}</p>
-                        {p.description && <p className="text-[10px] text-slate-400 mt-0.5 line-clamp-2">{p.description}</p>}
+                        {p.description && (
+                          <p className="text-[10px] text-slate-400 mt-0.5">
+                            {p.description.length > 60
+                              ? <>{p.description.slice(0, 60)}… <span onClick={e => { e.stopPropagation(); navigate(`/product/${p._id}`); }} className="text-primary font-medium cursor-pointer hover:underline">see more</span></>
+                              : p.description}
+                          </p>
+                        )}
                         {p.category?.level2SubCategory && (
                           <span className={`inline-block mt-1 text-[9px] px-1.5 py-0.5 rounded-full ${!p.inStock ? 'text-slate-400 bg-slate-100 border border-slate-200' : 'text-primary bg-primary/8 border border-primary/20'}`}>
                             {p.category.level2SubCategory}
                           </span>
                         )}
                       </div>
-                      <button
-                        onClick={e => { e.stopPropagation(); navigate(`/product/${p._id}`); }}
-                        className={`text-[10px] font-medium hover:underline text-left w-fit ${!p.inStock ? 'text-slate-400' : 'text-primary'}`}
-                      >
-                        See details →
-                      </button>
-                      <button
-                        onClick={e => handleAddToCart(e, p)}
-                        disabled={!p.inStock}
-                        className="mt-1.5 w-full flex items-center justify-center gap-1 gradient-brand text-white py-1.5 rounded-lg text-[10px] font-semibold shadow-brand hover:opacity-90 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        <ShoppingCart className="w-3 h-3" /> Add to Requisition
-                      </button>
+                      <div className="mt-auto">
+                        <button
+                          onClick={e => handleAddToCart(e, p)}
+                          disabled={!p.inStock}
+                          className="w-full flex items-center justify-center gap-1 gradient-brand text-white py-1.5 rounded-lg text-[10px] font-semibold shadow-brand hover:opacity-90 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          <ShoppingCart className="w-3 h-3" /> Add to Requisition
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}

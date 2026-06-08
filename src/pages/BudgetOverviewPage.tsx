@@ -200,7 +200,7 @@ export default function BudgetOverviewPage() {
                           <td className="px-6 py-4 whitespace-nowrap text-right">
                             {budget.branchId ? (
                               <button
-                                onClick={() => navigate(`/branches/${budget.branchId._id}/budget`)}
+                                onClick={() => navigate(`/branches/${budget.branchId._id}/budget?from=/budget-overview`)}
                                 className="text-blue-600 hover:text-blue-700 text-sm font-medium"
                               >
                                 Manage

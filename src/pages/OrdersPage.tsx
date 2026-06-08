@@ -28,6 +28,7 @@ interface Order {
   totals: { grandTotal: number };
   items: any[];
   placedBy?: { firstName: string; lastName: string };
+  parentOrderId?: string | null;
 }
 
 const STATUS_CONFIG: Record<string, {
@@ -73,7 +74,11 @@ export default function OrdersPage() {
   const fetchOrders = () => {
     setLoading(true);
     orderService.getOrders()
-      .then(r => setOrders(r.orders || []))
+      .then(r => {
+        // Filter out child orders (split orders) — they show inside their parent
+        const allOrders = r.orders || [];
+        setOrders(allOrders.filter((o: Order) => !o.parentOrderId));
+      })
       .catch(console.error)
       .finally(() => setLoading(false));
   };

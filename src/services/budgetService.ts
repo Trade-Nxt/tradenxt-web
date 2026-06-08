@@ -18,7 +18,7 @@ export const budgetService = {
   },
 
   createBudget: async (budgetData: any) => {
-    const response = await api.post('/budgets', budgetData);
+    const response = await api.post('/budgets/allocate-branch', budgetData);
     return response.data;
   },
 

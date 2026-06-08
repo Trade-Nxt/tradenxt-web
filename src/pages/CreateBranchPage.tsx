@@ -158,8 +158,12 @@ export default function CreateBranchPage() {
     e.preventDefault();
     setError('');
 
-    // Validate GSTIN
-    if (form.gstin && !GSTIN_REGEX.test(form.gstin)) {
+    // Validate GSTIN (required)
+    if (!form.gstin) {
+      setGstinError('GSTIN is required');
+      return;
+    }
+    if (!GSTIN_REGEX.test(form.gstin)) {
       setGstinError('Invalid GSTIN format');
       return;
     }
@@ -300,11 +304,12 @@ export default function CreateBranchPage() {
               </div>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">GSTIN</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">GSTIN <span className="text-red-500">*</span></label>
                   <input
                     type="text"
                     value={form.gstin}
                     onChange={handleGstinChange}
+                    required
                     maxLength={15}
                     placeholder="e.g. 27AAPFU0939F1ZV"
                     className={inputClass(gstinError)}

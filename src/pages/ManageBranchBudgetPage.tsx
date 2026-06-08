@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Save } from 'lucide-react';
 import Header from '@/components/Header';
 import { useAuthStore } from '@/stores/authStore';
@@ -10,6 +10,8 @@ export default function ManageBranchBudgetPage() {
   const { notify, NotificationBanner } = useNotification();
   const { id } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const returnTo = searchParams.get('from') || '/branches';
   const { isMainAdmin } = useAuthStore();
   const [branch, setBranch] = useState<any>(null);
   const [budget, setBudget] = useState<any>(null);
@@ -72,7 +74,7 @@ export default function ManageBranchBudgetPage() {
         });
         notify.success('Budget created successfully!');
       }
-      navigate('/branches');
+      navigate(returnTo);
     } catch (err: any) {
       notify.error(err.response?.data?.error || 'Failed to save budget');
     } finally {
@@ -100,11 +102,11 @@ export default function ManageBranchBudgetPage() {
       <Header />
       <div className="max-w-3xl mx-auto px-4 py-6">
         <button
-          onClick={() => navigate('/branches')}
+          onClick={() => navigate(returnTo)}
           className="flex items-center gap-2 text-blue-600 hover:text-blue-700 mb-6"
         >
           <ArrowLeft className="w-4 h-4" />
-          Back to Branches
+          Back
         </button>
 
         <div className="bg-white rounded-lg border border-gray-200 p-6">
@@ -179,7 +181,7 @@ export default function ManageBranchBudgetPage() {
             <div className="flex gap-3 pt-4">
               <button
                 type="button"
-                onClick={() => navigate('/branches')}
+                onClick={() => navigate(returnTo)}
                 className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-900 font-semibold py-2 rounded-lg"
               >
                 Cancel

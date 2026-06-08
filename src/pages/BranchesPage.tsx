@@ -124,8 +124,7 @@ export default function BranchesPage() {
               {branches.map((branch) => (
                 <div
                   key={branch._id}
-                  className="bg-white border border-gray-200 rounded-lg p-6 hover:border-gray-300 hover:shadow-md transition-all duration-200 cursor-pointer"
-                  onClick={() => navigate(`/branches/${branch._id}`)}
+                  className="bg-white border border-gray-200 rounded-lg p-6"
                 >
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex items-center gap-3">

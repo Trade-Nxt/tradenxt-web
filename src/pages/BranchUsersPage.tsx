@@ -36,7 +36,7 @@ export default function BranchUsersPage() {
     email: '',
     contactNo: '',
     password: '',
-    role: 'BRANCH_USER'
+    role: 'branch_admin'
   });
   const [submitting, setSubmitting] = useState(false);
 
@@ -74,7 +74,7 @@ export default function BranchUsersPage() {
     try {
       await branchService.createBranchUser(branchId!, formData);
       setShowAddModal(false);
-      setFormData({ firstName: '', lastName: '', email: '', contactNo: '', password: '', role: 'BRANCH_USER' });
+      setFormData({ firstName: '', lastName: '', email: '', contactNo: '', password: '', role: 'branch_admin' });
       fetchBranchAndUsers();
     } catch (err: any) {
       setError(err.response?.data?.error || 'Failed to create user');
@@ -281,14 +281,9 @@ export default function BranchUsersPage() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
-                <select
-                  value={formData.role}
-                  onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                >
-                  <option value="BRANCH_USER">Branch User</option>
-                  <option value="BRANCH_ADMIN">Branch Admin</option>
-                </select>
+                <div className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-gray-50 text-sm text-gray-700">
+                  Branch Admin
+                </div>
               </div>
 
               <div className="flex gap-3 pt-4">

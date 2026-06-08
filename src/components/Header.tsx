@@ -169,6 +169,7 @@ export default function Header() {
     { label: 'Budget',    path: '/budget-overview',    icon: Wallet     },
     ...(isBYVEnabled() ? [
       { label: 'My Vendors',       path: '/my-vendors',             icon: Store       },
+      { label: 'Onboarding Requests', path: '/vendor-onboarding-requests', icon: Users },
       { label: 'Vendor Approvals', path: '/vendor-approval-queue',  icon: ClipboardList },
       { label: 'Rate Card Approvals', path: '/rate-card-approvals', icon: IndianRupee },
     ] : []),
@@ -408,6 +409,7 @@ export default function Header() {
                             { label: 'Analytics',         path: '/analytics',         icon: BarChart3   },
                             ...(isBYVEnabled() ? [
                               { label: 'My Vendors',       path: '/my-vendors',            icon: Store        },
+                              { label: 'Onboarding Requests', path: '/vendor-onboarding-requests', icon: Users },
                               { label: 'Vendor Approvals', path: '/vendor-approval-queue', icon: ClipboardList },
                               { label: 'Rate Card Approvals', path: '/rate-card-approvals', icon: IndianRupee },
                             ] : []),
