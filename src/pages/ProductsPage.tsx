@@ -568,7 +568,7 @@ export default function ProductsPage() {
                   <div
                     key={p._id}
                     onClick={() => navigate(`/product/${p._id}`)}
-                    className="group bg-white rounded-2xl border border-slate-200/80 overflow-hidden hover:border-primary/40 hover:shadow-xl transition-all duration-200 cursor-pointer flex flex-col h-[390px]"
+                    className="group bg-white rounded-2xl border border-slate-200/80 overflow-hidden hover:border-primary/40 hover:shadow-xl transition-all duration-200 cursor-pointer flex flex-col"
                   >
                     {/* top accent */}
                     <div className="h-0.5 w-full gradient-brand" />
@@ -602,7 +602,7 @@ export default function ProductsPage() {
                     </div>
 
                     {/* Info */}
-                    <div className="p-2.5 flex flex-col flex-1 min-h-0">
+                    <div className="p-2.5 flex flex-col flex-1">
                       {canSeePrices && p.customPrice ? (
                         <div className="mb-1.5">
                           {p.mrp && p.mrp > p.customPrice && (
@@ -621,31 +621,29 @@ export default function ProductsPage() {
                       ) : (
                         <p className="text-[10px] text-slate-400 italic mb-1.5">Price on request</p>
                       )}
-                      <div className="flex-1 min-h-0 mb-1.5">
+                      <div className="mb-1.5">
                         {p.brand && <p className={`text-[10px] font-bold ${!p.inStock ? 'text-slate-400' : 'text-slate-500'}`}>{p.brand}</p>}
-                        <p className={`text-[11px] font-bold line-clamp-2 ${!p.inStock ? 'text-slate-400' : 'text-slate-900'}`}>{p.name}{p.unit && p.minOrderQty ? <span className="font-normal text-slate-400"> · {p.minOrderQty} {p.unit}</span> : null}</p>
+                        <p className={`text-[11px] font-bold ${!p.inStock ? 'text-slate-400' : 'text-slate-900'}`}>{p.name}{p.unit && p.minOrderQty ? <span className="font-normal text-slate-400"> · {p.minOrderQty} {p.unit}</span> : null}</p>
                         {p.description && <p className="text-[10px] text-slate-400 mt-0.5 line-clamp-2">{p.description}</p>}
                         {p.category?.level2SubCategory && (
-                          <span className={`inline-block mt-1 text-[9px] px-1.5 py-0.5 rounded-full truncate max-w-full ${!p.inStock ? 'text-slate-400 bg-slate-100 border border-slate-200' : 'text-primary bg-primary/8 border border-primary/20'}`}>
+                          <span className={`inline-block mt-1 text-[9px] px-1.5 py-0.5 rounded-full ${!p.inStock ? 'text-slate-400 bg-slate-100 border border-slate-200' : 'text-primary bg-primary/8 border border-primary/20'}`}>
                             {p.category.level2SubCategory}
                           </span>
                         )}
                       </div>
-                      <div className="mt-auto">
-                        <button
-                          onClick={e => { e.stopPropagation(); navigate(`/product/${p._id}`); }}
-                          className={`text-[10px] font-medium hover:underline text-left w-fit ${!p.inStock ? 'text-slate-400' : 'text-primary'}`}
-                        >
-                          See details →
-                        </button>
-                        <button
-                          onClick={e => handleAddToCart(e, p)}
-                          disabled={!p.inStock}
-                          className="mt-1.5 w-full flex items-center justify-center gap-1 gradient-brand text-white py-1.5 rounded-lg text-[10px] font-semibold shadow-brand hover:opacity-90 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                        >
-                          <ShoppingCart className="w-3 h-3" /> Add to Requisition
-                        </button>
-                      </div>
+                      <button
+                        onClick={e => { e.stopPropagation(); navigate(`/product/${p._id}`); }}
+                        className={`text-[10px] font-medium hover:underline text-left w-fit ${!p.inStock ? 'text-slate-400' : 'text-primary'}`}
+                      >
+                        See details →
+                      </button>
+                      <button
+                        onClick={e => handleAddToCart(e, p)}
+                        disabled={!p.inStock}
+                        className="mt-1.5 w-full flex items-center justify-center gap-1 gradient-brand text-white py-1.5 rounded-lg text-[10px] font-semibold shadow-brand hover:opacity-90 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        <ShoppingCart className="w-3 h-3" /> Add to Requisition
+                      </button>
                     </div>
                   </div>
                 ))}
