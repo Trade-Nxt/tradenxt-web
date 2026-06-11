@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Plus, Search, Building2, KeyRound, Edit, GitMerge, Trash2 } from 'lucide-react'
+import { Plus, Search, Building2, KeyRound, Edit, GitMerge, Trash2, Settings, Pencil, Check, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import api from '@/services/api'
 import { useAuthStore } from '@/stores/authStore'
@@ -15,6 +15,157 @@ interface BYVVendor {
   isActive: boolean
   portalAccess: boolean
   credentialsPending?: boolean
+}
+
+const PAYMENT_OPTIONS = [
+  { value: 'Immediate', label: 'Immediate Payment' },
+  { value: 'Net 15', label: 'NET 15' },
+  { value: 'Net 30', label: 'NET 30' },
+  { value: 'Net 45', label: 'NET 45' },
+  { value: 'Net 60', label: 'NET 60' },
+]
+
+function InvoiceSettingsSection({ vendors }: { vendors: BYVVendor[] }) {
+  const [settings, setSettings] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [selectedVendor, setSelectedVendor] = useState('')
+  const [selectedTerms, setSelectedTerms] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editTerms, setEditTerms] = useState('')
+
+  const fetchSettings = async () => {
+    try {
+      const res = await api.get('/client-vendor/invoice-settings')
+      setSettings(res.data.data || [])
+    } catch { /* */ }
+    setLoading(false)
+  }
+
+  useEffect(() => { fetchSettings() }, [])
+
+  const handleSave = async () => {
+    if (!selectedVendor || !selectedTerms) return
+    setSaving(true)
+    try {
+      await api.post('/client-vendor/invoice-settings', { vendorId: selectedVendor, paymentTerms: selectedTerms })
+      await fetchSettings()
+      setSelectedVendor('')
+      setSelectedTerms('')
+    } catch (e: any) {
+      alert(e.response?.data?.error || 'Failed to save')
+    }
+    setSaving(false)
+  }
+
+  const handleEditSave = async (s: any) => {
+    if (!editTerms) return
+    setSaving(true)
+    try {
+      await api.post('/client-vendor/invoice-settings', { vendorId: s.vendorId?._id || s.vendorId, paymentTerms: editTerms })
+      await fetchSettings()
+      setEditingId(null)
+      setEditTerms('')
+    } catch (e: any) {
+      alert(e.response?.data?.error || 'Failed to update')
+    }
+    setSaving(false)
+  }
+
+  const handleDelete = async (id: string) => {
+    if (!confirm('Remove this invoice setting?')) return
+    try {
+      await api.delete(`/client-vendor/invoice-settings/${id}`)
+      await fetchSettings()
+    } catch { /* */ }
+  }
+
+  const getLabel = (val: string) => PAYMENT_OPTIONS.find(o => o.value === val)?.label || val
+
+  return (
+    <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+      <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+        <Settings className="w-4 h-4 text-slate-500" />
+        <h2 className="text-base font-semibold text-slate-900">Invoice Settings</h2>
+        <span className="text-xs text-slate-400 ml-1">Configure payment terms per vendor</span>
+      </div>
+
+      {/* Add new */}
+      <div className="px-5 py-4 border-b border-slate-50 bg-slate-50/50">
+        <div className="flex items-end gap-3">
+          <div className="flex-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">Vendor</label>
+            <select value={selectedVendor} onChange={e => setSelectedVendor(e.target.value)}
+              className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-400">
+              <option value="">Select Vendor</option>
+              {vendors.map(v => <option key={v._id} value={v._id}>{v.companyName}</option>)}
+            </select>
+          </div>
+          <div className="flex-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">Payment Terms</label>
+            <select value={selectedTerms} onChange={e => setSelectedTerms(e.target.value)} disabled={!selectedVendor}
+              className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-400 disabled:opacity-50">
+              <option value="">Select Terms</option>
+              {PAYMENT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </div>
+          <button onClick={handleSave} disabled={!selectedVendor || !selectedTerms || saving}
+            className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-50">
+            {saving ? 'Saving...' : 'Save'}
+          </button>
+        </div>
+      </div>
+
+      {/* List */}
+      {loading ? (
+        <div className="px-5 py-6 text-center"><div className="animate-spin rounded-full h-5 w-5 border-b-2 border-indigo-600 mx-auto" /></div>
+      ) : settings.length === 0 ? (
+        <div className="px-5 py-6 text-center text-sm text-slate-400">No invoice settings configured yet.</div>
+      ) : (
+        <table className="min-w-full divide-y divide-slate-100">
+          <thead className="bg-slate-50">
+            <tr>
+              <th className="px-5 py-2 text-left text-xs font-medium text-slate-500 uppercase">Vendor</th>
+              <th className="px-5 py-2 text-left text-xs font-medium text-slate-500 uppercase">Payment Terms</th>
+              <th className="px-5 py-2 text-right text-xs font-medium text-slate-500 uppercase">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-50">
+            {settings.map((s: any) => (
+              <tr key={s._id} className="hover:bg-slate-50">
+                <td className="px-5 py-3 text-sm font-medium text-slate-900">{s.vendorId?.companyName || '—'}</td>
+                <td className="px-5 py-3">
+                  {editingId === s._id ? (
+                    <select value={editTerms} onChange={e => setEditTerms(e.target.value)}
+                      className="border border-slate-200 rounded-lg px-2 py-1 text-sm">
+                      {PAYMENT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  ) : (
+                    <span className="inline-flex px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">{getLabel(s.paymentTerms)}</span>
+                  )}
+                </td>
+                <td className="px-5 py-3 text-right">
+                  <div className="flex justify-end gap-2">
+                    {editingId === s._id ? (
+                      <>
+                        <button onClick={() => handleEditSave(s)} disabled={saving} className="text-green-600 hover:text-green-800"><Check className="w-4 h-4" /></button>
+                        <button onClick={() => { setEditingId(null); setEditTerms('') }} className="text-slate-400 hover:text-slate-600"><X className="w-4 h-4" /></button>
+                      </>
+                    ) : (
+                      <>
+                        <button onClick={() => { setEditingId(s._id); setEditTerms(s.paymentTerms) }} className="text-indigo-600 hover:text-indigo-800"><Pencil className="w-4 h-4" /></button>
+                        <button onClick={() => handleDelete(s._id)} className="text-red-500 hover:text-red-700"><Trash2 className="w-4 h-4" /></button>
+                      </>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  )
 }
 
 export default function MyVendorsPage() {
@@ -232,6 +383,9 @@ export default function MyVendorsPage() {
             </tbody>
           </table>
         </div>
+
+        {/* Invoice Settings Section */}
+        <InvoiceSettingsSection vendors={vendors} />
 
         {/* Add Vendor Modal */}
         {showForm && (
