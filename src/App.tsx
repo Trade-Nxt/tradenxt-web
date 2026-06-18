@@ -32,9 +32,14 @@ import VendorConfigurationsPage from '@/pages/VendorConfigurationsPage'
 import VendorApprovalQueuePage from '@/pages/VendorApprovalQueuePage'
 import VendorOnboardingRequestsPage from '@/pages/VendorOnboardingRequestsPage'
 import RateCardApprovalsPage from '@/pages/RateCardApprovalsPage'
+import DashboardLayout from '@/components/layout/DashboardLayout'
 import { useAuthStore } from '@/stores/authStore'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 import api from '@/services/api'
+
+function AppLayout({ children }: { children: React.ReactNode }) {
+  return <DashboardLayout>{children}</DashboardLayout>
+}
 
 function App() {
   const { isAuthenticated, user } = useAuthStore()
@@ -96,100 +101,97 @@ function App() {
         
         {/* Common Routes - All authenticated users */}
         <Route path="/home" element={
-          <ProtectedRoute><HomePage /></ProtectedRoute>
+          <ProtectedRoute><AppLayout><HomePage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/products" element={
-          <ProtectedRoute><ProductsPage /></ProtectedRoute>
+          <ProtectedRoute><AppLayout><ProductsPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/product/:id" element={
-          <ProtectedRoute><ProductDetailPage /></ProtectedRoute>
+          <ProtectedRoute><AppLayout><ProductDetailPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/cart" element={
-          <ProtectedRoute><CartPage /></ProtectedRoute>
+          <ProtectedRoute><AppLayout><CartPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/checkout" element={
-          <ProtectedRoute><CheckoutPage /></ProtectedRoute>
+          <ProtectedRoute><AppLayout><CheckoutPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/orders" element={
-          <ProtectedRoute><OrdersPage /></ProtectedRoute>
+          <ProtectedRoute><AppLayout><OrdersPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/orders/:id" element={
-          <ProtectedRoute><OrderDetailPage /></ProtectedRoute>
+          <ProtectedRoute><AppLayout><OrderDetailPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/invoices" element={
-          <ProtectedRoute><InvoicesPage /></ProtectedRoute>
+          <ProtectedRoute><AppLayout><InvoicesPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/invoices/:id" element={
-          <ProtectedRoute><InvoiceDetailPage /></ProtectedRoute>
+          <ProtectedRoute><AppLayout><InvoiceDetailPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/analytics" element={
-          <ProtectedRoute><AnalyticsPage /></ProtectedRoute>
+          <ProtectedRoute><AppLayout><AnalyticsPage /></AppLayout></ProtectedRoute>
         } />
-        {/* <Route path="/my-rate-cards" element={
-          <ProtectedRoute><MyRateCardsPage /></ProtectedRoute>
-        } /> */} {/* temporarily disabled */}
         
         {/* Central Admin Only Routes */}
         <Route path="/branches" element={
-          <ProtectedRoute centralAdminOnly><BranchesPage /></ProtectedRoute>
+          <ProtectedRoute centralAdminOnly><AppLayout><BranchesPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/branches/create" element={
-          <ProtectedRoute centralAdminOnly><CreateBranchPage /></ProtectedRoute>
+          <ProtectedRoute centralAdminOnly><AppLayout><CreateBranchPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/branches/:id/budget" element={
-          <ProtectedRoute centralAdminOnly><ManageBranchBudgetPage /></ProtectedRoute>
+          <ProtectedRoute centralAdminOnly><AppLayout><ManageBranchBudgetPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/branches/:id/users" element={
-          <ProtectedRoute centralAdminOnly><BranchUsersPage /></ProtectedRoute>
+          <ProtectedRoute centralAdminOnly><AppLayout><BranchUsersPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/bulk-upload" element={
-          <ProtectedRoute centralAdminOnly><BulkUploadPage /></ProtectedRoute>
+          <ProtectedRoute centralAdminOnly><AppLayout><BulkUploadPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/manage-users" element={
-          <ProtectedRoute centralAdminOnly><ManageUsersPage /></ProtectedRoute>
+          <ProtectedRoute centralAdminOnly><AppLayout><ManageUsersPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/create-user" element={
-          <ProtectedRoute centralAdminOnly><CreateUserPage /></ProtectedRoute>
+          <ProtectedRoute centralAdminOnly><AppLayout><CreateUserPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/pending-approvals" element={
-          <ProtectedRoute centralAdminOnly><PendingApprovalsPage /></ProtectedRoute>
+          <ProtectedRoute centralAdminOnly><AppLayout><PendingApprovalsPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/budget-overview" element={
-          <ProtectedRoute centralAdminOnly><BudgetOverviewPage /></ProtectedRoute>
+          <ProtectedRoute centralAdminOnly><AppLayout><BudgetOverviewPage /></AppLayout></ProtectedRoute>
         } />
         
         {/* Branch Admin Only Routes */}
         <Route path="/branch-budget" element={
-          <ProtectedRoute branchAdminOnly><BranchBudgetPage /></ProtectedRoute>
+          <ProtectedRoute branchAdminOnly><AppLayout><BranchBudgetPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/challans/:id" element={
-          <ProtectedRoute><DeliveryChallanPage /></ProtectedRoute>
+          <ProtectedRoute><AppLayout><DeliveryChallanPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/orders/:orderId/challan" element={
-          <ProtectedRoute><DeliveryChallanPage /></ProtectedRoute>
+          <ProtectedRoute><AppLayout><DeliveryChallanPage /></AppLayout></ProtectedRoute>
         } />
         
-        {/* BYV Routes — Central Admin only, only when byvEnabled */}
+        {/* BYV Routes — Central Admin only */}
         <Route path="/my-vendors" element={
-          <ProtectedRoute centralAdminOnly><MyVendorsPage /></ProtectedRoute>
+          <ProtectedRoute centralAdminOnly><AppLayout><MyVendorsPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/my-vendors/:id/mapping" element={
-          <ProtectedRoute centralAdminOnly><MyVendorMappingPage /></ProtectedRoute>
+          <ProtectedRoute centralAdminOnly><AppLayout><MyVendorMappingPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/my-vendors/:id/edit" element={
-          <ProtectedRoute centralAdminOnly><MyVendorEditPage /></ProtectedRoute>
+          <ProtectedRoute centralAdminOnly><AppLayout><MyVendorEditPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/my-vendors/:id/configurations" element={
-          <ProtectedRoute centralAdminOnly><VendorConfigurationsPage /></ProtectedRoute>
+          <ProtectedRoute centralAdminOnly><AppLayout><VendorConfigurationsPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/vendor-approval-queue" element={
-          <ProtectedRoute centralAdminOnly><VendorApprovalQueuePage /></ProtectedRoute>
+          <ProtectedRoute centralAdminOnly><AppLayout><VendorApprovalQueuePage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/vendor-onboarding-requests" element={
-          <ProtectedRoute centralAdminOnly><VendorOnboardingRequestsPage /></ProtectedRoute>
+          <ProtectedRoute centralAdminOnly><AppLayout><VendorOnboardingRequestsPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/rate-card-approvals" element={
-          <ProtectedRoute centralAdminOnly><RateCardApprovalsPage /></ProtectedRoute>
+          <ProtectedRoute centralAdminOnly><AppLayout><RateCardApprovalsPage /></AppLayout></ProtectedRoute>
         } />
 
         {/* Default Route */}

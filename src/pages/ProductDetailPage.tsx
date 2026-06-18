@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useCartStore } from '@/stores/cartStore';
 import { useAuthStore } from '@/stores/authStore';
-import Header from '@/components/Header';
 import axios from 'axios';
 import { Plus, Minus, ShoppingCart, ChevronRight, ChevronLeft, Package } from 'lucide-react';
 import { useNotification } from '@/hooks/useNotification';
@@ -77,23 +76,18 @@ export default function ProductDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white">
-        <Header />
-        <div className="flex items-center justify-center py-32">
+      <div className="flex items-center justify-center py-32">
           <div className="text-center">
             <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-3" />
             <p className="text-slate-500 text-sm">Loading product…</p>
           </div>
         </div>
-      </div>
     );
   }
 
   if (!product) {
     return (
-      <div className="min-h-screen bg-white">
-        <Header />
-        <div className="flex items-center justify-center py-32 text-center">
+      <div className="flex items-center justify-center py-32 text-center">
           <div>
             <Package className="w-16 h-16 text-slate-300 mx-auto mb-4" />
             <p className="text-slate-600 font-semibold mb-4">Product not found</p>
@@ -102,7 +96,6 @@ export default function ProductDetailPage() {
             </button>
           </div>
         </div>
-      </div>
     );
   }
 
@@ -118,13 +111,11 @@ export default function ProductDetailPage() {
     .slice(0, 12);
 
   return (
-    <div className="min-h-screen bg-white">
+    <div>
       {NotificationBanner}
-      <Header />
-
       {/* Breadcrumb */}
       <div className="border-b border-slate-100 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5">
+        <div className="px-4 sm:px-6 py-2.5">
           <div className="flex items-center gap-1.5 text-xs text-slate-500 flex-wrap">
             <button onClick={() => navigate('/home')} className="hover:text-primary hover:underline">Home</button>
             <ChevronRight className="w-3 h-3 text-slate-300" />
@@ -153,7 +144,7 @@ export default function ProductDetailPage() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div className="px-4 sm:px-6 py-6">
 
         {/* ── 3-column layout ── */}
         <div className="flex flex-col lg:flex-row gap-6 items-start">
@@ -162,7 +153,7 @@ export default function ProductDetailPage() {
           <div className="w-full lg:w-[480px] flex-shrink-0 lg:sticky self-start" style={{ top: '96px' }}>
             {/* Main image */}
             <div
-              className="relative flex items-center justify-center rounded-lg border border-slate-200 overflow-hidden mb-3"
+              className="relative flex items-center justify-center rounded-2xl border border-slate-100 shadow-md overflow-hidden mb-3"
               style={{ height: 440, background: 'linear-gradient(135deg, hsl(210,30%,97%) 0%, hsl(267,20%,96%) 100%)' }}
             >
               {product.images?.length > 0 ? (
@@ -204,7 +195,7 @@ export default function ProductDetailPage() {
                     key={i}
                     onClick={() => setSelectedImageIndex(i)}
                     className={`w-14 h-14 flex-shrink-0 rounded-lg border-2 overflow-hidden transition-all ${
-                      i === selectedImageIndex ? 'border-primary ring-2 ring-primary/20' : 'border-slate-200 hover:border-slate-400'
+                      i === selectedImageIndex ? 'border-primary ring-2 ring-primary/20 shadow-md' : 'border-slate-200 hover:border-slate-400'
                     }`}
                   >
                     <img src={img.url} alt={img.alt || product.name} className="w-full h-full object-cover" />
@@ -319,18 +310,18 @@ export default function ProductDetailPage() {
           </div>
 
           {/* COL 3 – Buy Box (sticky) */}
-          <div className="w-full lg:w-[240px] flex-shrink-0 lg:sticky self-start" style={{ top: '96px' }}>
-            <div className="border border-slate-200 rounded-xl p-4 shadow-sm">
+          <div className="w-full lg:w-[320px] flex-shrink-0 lg:sticky self-start" style={{ top: '96px' }}>
+            <div className="border border-slate-100 rounded-2xl p-7 shadow-md bg-white">
               {/* Price */}
               {canSeePrices ? (
                 <div className="mb-3">
                   <div className="flex items-baseline gap-1 mb-0.5">
-                    <span className="text-xs align-super text-slate-900 font-semibold">₹</span>
-                    <span className="text-2xl font-bold text-slate-900">{product.customPrice.toLocaleString('en-IN')}</span>
+                    <span className="text-sm align-super text-slate-900 font-semibold">₹</span>
+                    <span className="text-4xl font-extrabold text-slate-900">{product.customPrice.toLocaleString('en-IN')}</span>
                   </div>
                   {discountPct > 0 && (
-                    <p className="text-xs text-slate-400">M.R.P: <span className="line-through">₹{product.mrp!.toLocaleString('en-IN')}</span>
-                      <span className="text-red-600 font-semibold ml-1">({discountPct}% off)</span>
+                    <p className="text-sm text-slate-400">M.R.P: <span className="line-through">₹{product.mrp!.toLocaleString('en-IN')}</span>
+                      <span className="text-red-600 font-bold ml-1">({discountPct}% off)</span>
                     </p>
                   )}
                 </div>
@@ -339,17 +330,17 @@ export default function ProductDetailPage() {
               )}
 
               {/* Stock */}
-              <p className={`text-sm font-semibold mb-3 ${product.inStock ? 'text-emerald-600' : 'text-red-500'}`}>
+              <p className={`text-base font-bold mb-4 ${product.inStock ? 'text-emerald-600' : 'text-red-500'}`}>
                 {product.inStock ? 'In stock' : 'Out of stock'}
               </p>
 
               {/* Quantity */}
               <div className="mb-3">
-                <p className="text-xs text-slate-500 mb-1.5">Quantity: (min. {product.minOrderQty})</p>
-                <div className="flex items-center border border-slate-200 rounded-lg overflow-hidden w-fit">
+                <p className="text-sm text-slate-600 mb-2 font-medium">Quantity: (min. {product.minOrderQty})</p>
+                <div className="flex items-center border border-slate-200 rounded-xl overflow-hidden w-fit">
                   <button
                     onClick={() => setQuantity(q => Math.max(product.minOrderQty, q - 1))}
-                    className="w-9 h-9 flex items-center justify-center hover:bg-slate-50 text-slate-600"
+                    className="w-11 h-11 flex items-center justify-center hover:bg-slate-50 text-slate-600"
                   >
                     <Minus className="w-3.5 h-3.5" />
                   </button>
@@ -357,12 +348,12 @@ export default function ProductDetailPage() {
                     type="number"
                     value={quantity}
                     onChange={e => setQuantity(Math.max(product.minOrderQty, parseInt(e.target.value) || product.minOrderQty))}
-                    className="w-12 text-center text-sm font-semibold border-x border-slate-200 py-2 focus:outline-none"
+                    className="w-14 text-center text-base font-bold border-x border-slate-200 py-2.5 focus:outline-none"
                     min={product.minOrderQty}
                   />
                   <button
                     onClick={() => setQuantity(q => q + 1)}
-                    className="w-9 h-9 flex items-center justify-center hover:bg-slate-50 text-slate-600"
+                    className="w-11 h-11 flex items-center justify-center hover:bg-slate-50 text-slate-600"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
@@ -371,8 +362,8 @@ export default function ProductDetailPage() {
 
               {/* Total */}
               {canSeePrices && (
-                <p className="text-xs text-slate-500 mb-3">
-                  Total: <span className="font-bold text-slate-900 text-sm">₹{(product.customPrice * quantity).toLocaleString('en-IN')}</span>
+                <p className="text-sm text-slate-600 mb-4 font-medium">
+                  Total: <span className="font-extrabold text-slate-900 text-lg">₹{(product.customPrice * quantity).toLocaleString('en-IN')}</span>
                 </p>
               )}
 
@@ -380,13 +371,13 @@ export default function ProductDetailPage() {
               <button
                 onClick={() => { addItem(product, quantity); notify.success(`${product.name} added to requisition!`); }}
                 disabled={!product.inStock}
-                className="w-full gradient-brand text-white font-semibold py-2.5 rounded-lg flex items-center justify-center gap-2 shadow-brand hover:opacity-90 transition-all disabled:opacity-40 disabled:cursor-not-allowed text-sm mb-2"
+                className="w-full bg-slate-800 hover:bg-white hover:text-slate-800 border-2 border-slate-800 text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all hover:shadow-lg disabled:opacity-40 disabled:cursor-not-allowed text-base mb-3"
               >
                 <ShoppingCart className="w-4 h-4" />
                 Add to Requisition
               </button>
 
-              <div className="border-t border-slate-100 mt-3 pt-3 space-y-1.5 text-xs text-slate-500">
+              <div className="border-t border-slate-100 mt-4 pt-4 space-y-2 text-sm text-slate-500">
                 <div className="flex gap-2"><span className="text-slate-400 w-20">Unit</span><span className="text-slate-700 font-medium">{product.unit}</span></div>
                 <div className="flex gap-2"><span className="text-slate-400 w-20">HSN Code</span><span className="text-slate-700 font-mono">{product.category?.hsnCode}</span></div>
                 <div className="flex gap-2"><span className="text-slate-400 w-20">GST</span><span className="text-slate-700 font-medium">{product.gstRate}%</span></div>
@@ -411,7 +402,7 @@ export default function ProductDetailPage() {
                   <div
                     key={p._id}
                     onClick={() => { navigate(`/product/${p._id}`); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                    className="group bg-white rounded-xl border border-slate-200 overflow-hidden hover:border-primary/40 hover:shadow-lg transition-all cursor-pointer flex flex-col"
+                    className="group bg-white rounded-xl border border-slate-200 overflow-hidden hover:border-primary/40 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col"
                   >
                     <div
                       className="aspect-square overflow-hidden flex items-center justify-center p-3"
@@ -457,7 +448,7 @@ export default function ProductDetailPage() {
                   <div
                     key={p._id}
                     onClick={() => { navigate(`/product/${p._id}`); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                    className="group bg-white rounded-2xl border border-slate-200/80 overflow-hidden hover:border-primary/40 hover:shadow-xl transition-all duration-200 cursor-pointer flex flex-col"
+                    className="group bg-white rounded-2xl border border-slate-200/80 overflow-hidden hover:border-primary/40 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col"
                   >
                     <div className="h-0.5 w-full gradient-brand" />
                     <div

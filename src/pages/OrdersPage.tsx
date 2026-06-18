@@ -6,10 +6,11 @@ import {
   ArrowRight, FileText, RotateCcw, IndianRupee,
   CheckCircle, MessageSquare
 } from 'lucide-react';
-import Header from '@/components/Header';
 import { orderService } from '../services/orderService';
 import { orderApprovalService } from '@/services/orderApprovalService';
 import { useAuthStore } from '@/stores/authStore';
+import { useCartStore } from '@/stores/cartStore';
+import api from '@/services/api';
 import { useNotification } from '@/hooks/useNotification';
 
 interface Order {
@@ -158,66 +159,48 @@ export default function OrdersPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#f8fafc]">
-        <Header />
-        <div className="flex items-center justify-center py-32">
+      <div className="flex items-center justify-center py-32">
           <div className="text-center">
             <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
             <p className="text-slate-500 font-medium">Loading requisitions…</p>
           </div>
         </div>
-      </div>
     );
   }
 
   return (
-    <div className="min-h-screen" style={{ background: 'linear-gradient(160deg, hsl(220,45%,97%) 0%, hsl(267,30%,96%) 100%)' }}>
-      <Header />
+    <div className="space-y-5">
+      {/* ── PAGE HEADER ── */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">My Requisitions</h1>
+          <p className="text-sm text-slate-500 mt-0.5">{orders.length} orders across all statuses</p>
+        </div>
+        <button
+          onClick={() => navigate('/products')}
+          className="flex items-center gap-2 bg-slate-800 hover:bg-white hover:text-slate-800 border-2 border-slate-800 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-all hover:shadow-lg"
+        >
+          <ShoppingCart className="w-4 h-4" /> New Requisition
+        </button>
+      </div>
 
-      {/* ── DARK HEADER ── */}
-      <div className="relative overflow-hidden" style={{ background: 'linear-gradient(135deg, hsl(220,45%,10%) 0%, hsl(230,50%,8%) 60%, hsl(267,55%,16%) 100%)' }}>
-        <div className="absolute top-0 right-0 w-96 h-96 rounded-full opacity-10 pointer-events-none" style={{ background: 'radial-gradient(circle, hsl(199,89%,50%) 0%, transparent 70%)', transform: 'translate(30%,-50%)' }} />
-
-        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-16">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2 text-xs text-white/40 mb-2">
-                <span className="hover:text-white/70 cursor-pointer transition-colors" onClick={() => navigate('/home')}>Home</span>
-                <ChevronRight className="w-3 h-3" />
-                <span className="text-white/60">Requisitions</span>
+      {/* ── KPI CARDS ── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {kpis.map(k => (
+          <div key={k.label} className="bg-white rounded-2xl border border-slate-100 p-5 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300">
+            <div className="flex items-start justify-between mb-3">
+              <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${k.gradient} flex items-center justify-center shadow-md`}>
+                <k.icon className="w-5 h-5 text-white" />
               </div>
-              <h1 className="text-2xl font-bold text-white mb-1">My Requisitions</h1>
-              <p className="text-white/40 text-sm">{orders.length} orders across all statuses</p>
             </div>
-            <button
-              onClick={() => navigate('/products')}
-              className="flex-shrink-0 flex items-center gap-2 gradient-brand text-white px-4 py-2.5 rounded-xl text-sm font-semibold shadow-brand hover:opacity-90 transition-all mt-1"
-            >
-              <ShoppingCart className="w-4 h-4" /> New Requisition
-            </button>
+            <p className="text-xl font-bold text-slate-900 leading-none">{k.value}</p>
+            <p className="text-xs text-slate-500 mt-1">{k.label}</p>
+            <p className="text-[10px] text-slate-400 mt-0.5 uppercase tracking-wide">{k.sub}</p>
           </div>
-        </div>
+        ))}
       </div>
 
-      {/* ── FLOATING KPI CARDS (overlap the dark header) ── */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-10 mb-6">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {kpis.map(k => (
-            <div key={k.label} className={`bg-white rounded-2xl border border-slate-200/80 p-4 shadow-lg ${k.glow}`}>
-              <div className="flex items-start justify-between mb-3">
-                <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${k.gradient} flex items-center justify-center shadow-md`}>
-                  <k.icon className="w-5 h-5 text-white" />
-                </div>
-              </div>
-              <p className="text-xl font-bold text-slate-900 leading-none">{k.value}</p>
-              <p className="text-xs text-slate-500 mt-1">{k.label}</p>
-              <p className="text-[10px] text-slate-400 mt-0.5 uppercase tracking-wide">{k.sub}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 space-y-4">
+      <div className="space-y-4">
 
         {/* ── TOOLBAR ── */}
         <div className="flex flex-col sm:flex-row gap-3">
@@ -263,7 +246,7 @@ export default function OrdersPage() {
 
         {/* ── ORDERS ── */}
         {filteredOrders.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-card overflow-hidden">
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-md overflow-hidden">
             <div className="relative px-6 py-14 flex flex-col items-center text-center" style={{ background: 'linear-gradient(135deg, hsl(199,89%,97%) 0%, hsl(267,55%,97%) 100%)' }}>
               <div className="w-16 h-16 gradient-brand rounded-2xl flex items-center justify-center shadow-brand mx-auto mb-4">
                 <Package className="w-8 h-8 text-white" />
@@ -295,7 +278,7 @@ export default function OrdersPage() {
             </div>
           </div>
         ) : (
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-card overflow-hidden">
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-md overflow-hidden">
             {/* Column headers */}
             <div className="hidden sm:grid grid-cols-12 gap-4 px-6 py-3 border-b border-slate-100 bg-slate-50">
               <div className="col-span-5 text-[11px] font-semibold text-slate-400 uppercase tracking-widest">Requisition</div>
@@ -304,7 +287,7 @@ export default function OrdersPage() {
               <div className="col-span-3 text-[11px] font-semibold text-slate-400 uppercase tracking-widest">Status</div>
             </div>
 
-            <div className="divide-y divide-slate-100">
+            <div className="space-y-4 p-4">
               {filteredOrders.map(order => {
                 const cfg = STATUS_CONFIG[order.status.toLowerCase()] ?? STATUS_CONFIG['pending'];
                 const StatusIcon = cfg.icon;
@@ -312,106 +295,133 @@ export default function OrdersPage() {
                   <div
                     key={order._id}
                     onClick={() => navigate(`/orders/${order._id}`)}
-                    className={`group cursor-pointer transition-colors ${cfg.rowBg}`}
+                    className="rounded-xl overflow-hidden hover:shadow-lg transition-shadow duration-200 cursor-pointer border border-slate-200 bg-white"
                   >
-                    <div className="flex items-center sm:grid sm:grid-cols-12 sm:gap-4 px-6 py-4">
-
-                      {/* Order info */}
-                      <div className="flex items-center gap-3 sm:col-span-5 flex-1 min-w-0">
-                        {/* coloured left bar */}
-                        <div className={`w-1 h-12 rounded-full flex-shrink-0 ${cfg.bar}`} />
-                        {/* icon */}
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 bg-gradient-to-br ${
-                          cfg.bar === 'bg-emerald-500' ? 'from-emerald-50 to-teal-50' :
-                          cfg.bar === 'bg-amber-400'   ? 'from-amber-50 to-orange-50' :
-                          cfg.bar === 'bg-red-400'     ? 'from-red-50 to-rose-50' :
-                          cfg.bar === 'bg-indigo-500'  ? 'from-indigo-50 to-blue-50' :
-                          'from-slate-50 to-slate-100'
-                        }`}>
-                          <StatusIcon className={`w-4.5 h-4.5 ${
-                            cfg.bar === 'bg-emerald-500' ? 'text-emerald-600' :
-                            cfg.bar === 'bg-amber-400'   ? 'text-amber-600' :
-                            cfg.bar === 'bg-red-400'     ? 'text-red-500' :
-                            cfg.bar === 'bg-indigo-500'  ? 'text-indigo-600' :
-                            cfg.bar === 'bg-sky-500'     ? 'text-sky-600' :
-                            cfg.bar === 'bg-blue-500'    ? 'text-blue-600' :
-                            'text-slate-500'
-                          }`} style={{ width: '18px', height: '18px' }} />
+                    {/* Header bar */}
+                    <div className={`border-b px-5 py-3 flex items-center justify-between ${
+                      cfg.bar === 'bg-emerald-500' ? 'bg-gradient-to-r from-emerald-50 to-white border-emerald-200' :
+                      cfg.bar === 'bg-amber-400'   ? 'bg-gradient-to-r from-amber-50 to-white border-amber-200' :
+                      cfg.bar === 'bg-red-400'     ? 'bg-gradient-to-r from-red-50 to-white border-red-200' :
+                      cfg.bar === 'bg-indigo-500'  ? 'bg-gradient-to-r from-indigo-50 to-white border-indigo-200' :
+                      cfg.bar === 'bg-sky-500'     ? 'bg-gradient-to-r from-sky-50 to-white border-sky-200' :
+                      cfg.bar === 'bg-blue-500'    ? 'bg-gradient-to-r from-blue-50 to-white border-blue-200' :
+                      'bg-gradient-to-r from-slate-50 to-white border-slate-200'
+                    }`}>
+                      <div className="flex items-center gap-6 text-xs">
+                        <div>
+                          <p className="text-[10px] text-slate-400 uppercase font-semibold">Order Placed</p>
+                          <p className="text-slate-700 font-medium">{new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
                         </div>
-                        <div className="min-w-0">
-                          <p className="text-sm font-bold text-slate-900 truncate">{order.orderNumber}</p>
-                          <p className="text-xs text-slate-400 mt-0.5">
-                            {order.items.length} item{order.items.length !== 1 ? 's' : ''}
-                            <span className="sm:hidden"> · {new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                        <div>
+                          <p className="text-[10px] text-slate-400 uppercase font-semibold">Total</p>
+                          <p className="text-slate-900 font-bold">
+                            {isBranch ? '***' : (isBranchAdmin && order.orderType === 'adhoc') ? 'TBD' : order.totals?.grandTotal ? `₹${order.totals.grandTotal.toLocaleString('en-IN')}` : '—'}
                           </p>
-                          {isBranchUser() && order.rejectionReason && (
-                            <p className="text-xs text-red-500 truncate mt-0.5">↳ {order.rejectionReason}</p>
-                          )}
                         </div>
-                      </div>
-
-                      {/* Date */}
-                      <div className="hidden sm:block sm:col-span-2">
-                        <p className="text-sm text-slate-700 font-medium">
-                          {new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
-                        </p>
-                        <p className="text-xs text-slate-400">
-                          {new Date(order.createdAt).toLocaleDateString('en-IN', { year: 'numeric' })}
-                        </p>
-                      </div>
-
-                      {/* Amount */}
-                      <div className="hidden sm:block sm:col-span-2">
-                        {isBranch
-                          ? <p className="text-sm font-bold text-slate-900">***</p>
-                          : (isBranchAdmin && order.orderType === 'adhoc')
-                            ? <p className="text-xs text-slate-400 italic">Price TBD</p>
-                            : order.totals?.grandTotal
-                              ? <p className="text-sm font-bold text-slate-900">₹{order.totals.grandTotal.toLocaleString('en-IN')}</p>
-                              : <p className="text-xs text-slate-400">—</p>}
-                      </div>
-
-                      {/* Status + chevron */}
-                      <div className="flex items-center justify-end gap-2 sm:col-span-3 flex-shrink-0">
-                        <span className={`hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border ${cfg.badge}`}>
-                          <StatusIcon style={{ width: '12px', height: '12px' }} />
-                          {cfg.label}
-                        </span>
-                        {/* Mobile status */}
-                        <div className="sm:hidden text-right mr-1">
-                          {order.totals?.grandTotal && (
-                            isBranch
-                              ? <p className="text-sm font-bold text-slate-900">***</p>
-                              : (isBranchAdmin && order.orderType === 'adhoc')
-                                ? <p className="text-xs text-slate-400 italic">Price TBD</p>
-                                : <p className="text-sm font-bold text-slate-900">₹{order.totals.grandTotal.toLocaleString('en-IN')}</p>
-                          )}
-                          <span className={`inline-flex items-center gap-1 text-[10px] font-semibold`}>
-                            <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
-                            <span className={cfg.badge.split(' ')[1]}>{cfg.label}</span>
+                        <div>
+                          <p className="text-[10px] text-slate-400 uppercase font-semibold">Placed By</p>
+                          <p className="text-slate-700 font-medium">{order.placedBy ? `${order.placedBy.firstName} ${order.placedBy.lastName}` : '—'}</p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] text-slate-400 uppercase font-semibold">Status</p>
+                          <span className={`inline-flex items-center gap-1 text-[11px] font-bold ${cfg.badge.split('border')[0]}`}>
+                            <span className={`w-2 h-2 rounded-full ${cfg.dot}`} />
+                            {cfg.label}
                           </span>
                         </div>
-                        {/* Approve/Reject for central admin */}
-                        {canApproveOrder(order) && (
-                          <div className="flex items-center gap-1 mr-1">
-                            <button
-                              onClick={e => { e.stopPropagation(); setSelectedOrder(order); setModal('approve'); }}
-                              className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 transition-colors"
-                              title="Approve"
-                            >
-                              <CheckCircle className="w-4 h-4" />
-                            </button>
-                            <button
-                              onClick={e => { e.stopPropagation(); setSelectedOrder(order); setModal('reject'); }}
-                              className="p-1.5 rounded-lg bg-red-50 text-red-500 hover:bg-red-100 transition-colors"
-                              title="Reject"
-                            >
-                              <XCircle className="w-4 h-4" />
-                            </button>
-                          </div>
+                        {order.orderType === 'adhoc' && (
+                          <span className="text-[9px] font-bold bg-amber-100 text-amber-700 px-2 py-0.5 rounded">AD-HOC</span>
                         )}
-                        <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-primary group-hover:translate-x-0.5 transition-all flex-shrink-0" />
                       </div>
+                      <div className="flex items-center gap-3 text-xs">
+                        <span className="text-slate-500 font-medium">{order.orderNumber}</span>
+                        <span className="text-slate-500">{order.orderNumber}</span>
+                      </div>
+                    </div>
+
+                    {/* Items */}
+                    <div className="p-5">
+                      <div className="">
+                        {order.items?.map((item: any, i: number) => (
+                          <div key={i} className="flex gap-4 py-1">
+                            {/* Product Image */}
+                            <div className="flex flex-col items-start flex-shrink-0">
+                            <div className="w-28 h-28 rounded-xl border border-slate-200 bg-white flex items-center justify-center overflow-hidden flex-shrink-0 shadow-sm">
+                              {item.productId?.images?.[0]?.url
+                                ? <img src={item.productId.images[0].url} alt={item.name} className="w-full h-full object-contain p-1" />
+                                : <Package className="w-12 h-12 text-slate-300" />}
+                            </div>
+                            {i === 0 && (
+                              <p className="text-xs font-bold text-slate-700 mt-1.5 flex items-center gap-1">Order Details <ArrowRight className="w-3 h-3" /></p>
+                            )}
+                            </div>
+                            {/* Item details */}
+                            <div className="flex-1 min-w-0">
+                              <p className="text-base font-bold text-slate-900">
+                                {item.name || item.productId?.name || 'Product'}
+                              </p>
+                              {item.sku && <p className="text-sm text-slate-400">{item.sku}</p>}
+                              <p className="text-sm text-slate-600">Qty: {item.quantity}{item.unitPrice && !isBranch ? ` · ₹${item.unitPrice.toLocaleString('en-IN')}/unit` : ''}</p>
+                              <p className="text-xl font-extrabold text-slate-900 mt-1">
+                                {isBranch ? '***' : item.totalAmount ? `₹${item.totalAmount.toLocaleString('en-IN')}` : item.unitPrice ? `₹${(item.unitPrice * item.quantity).toLocaleString('en-IN')}` : ''}
+                              </p>
+                            </div>
+                            {/* Right side - price breakdown + reorder (only on first item) */}
+                            {i === 0 && (
+                              <div className="flex-shrink-0 flex flex-col gap-2 w-44">
+                                <div className="bg-slate-50 border border-slate-100 rounded-lg p-2.5 text-[11px]">
+                                  <div className="flex justify-between text-slate-500"><span>Subtotal</span><span>{isBranch ? '***' : `₹${((order.totals as any)?.subtotal || Math.round((order.totals?.grandTotal || 0) / 1.18)).toLocaleString('en-IN')}`}</span></div>
+                                  <div className="flex justify-between text-slate-500 mt-0.5"><span>GST</span><span>{isBranch ? '***' : `₹${((order.totals as any)?.gstTotal || Math.round((order.totals?.grandTotal || 0) - (order.totals?.grandTotal || 0) / 1.18)).toLocaleString('en-IN')}`}</span></div>
+                                  <div className="flex justify-between text-slate-900 font-bold mt-1 pt-1 border-t border-slate-200"><span>Total</span><span>{isBranch ? '***' : `₹${(order.totals?.grandTotal || 0).toLocaleString('en-IN')}`}</span></div>
+                                </div>
+                                <button
+                                  onClick={async (e) => {
+                                    e.stopPropagation();
+                                    e.preventDefault();
+                                    try {
+                                      const res = await api.get('/catalog/products', { params: { limit: 1000 } });
+                                      const catalogProducts = res.data.products || [];
+                                      const { addItem } = useCartStore.getState();
+                                      let hasOutOfStock = false;
+                                      (order.items || []).forEach((it: any) => {
+                                        const productId = it.productId?._id || it.productId;
+                                        const catalogProduct = catalogProducts.find((p: any) => p._id === productId);
+                                        if (catalogProduct && !catalogProduct.inStock) { hasOutOfStock = true; return; }
+                                        if (catalogProduct) {
+                                          addItem(catalogProduct, it.quantity);
+                                        }
+                                      });
+                                      if (hasOutOfStock) alert('Some items are out of stock and were skipped.');
+                                      else navigate('/cart');
+                                    } catch {
+                                      alert('Failed to load product data. Please try again.');
+                                    }
+                                  }}
+                                  className="w-full text-xs font-semibold border-2 border-slate-800 text-slate-800 hover:bg-slate-800 hover:text-white py-2 rounded-lg transition-all text-center"
+                                >
+                                  Reorder
+                                </button>
+                                {canApproveOrder(order) && (
+                                  <div className="flex gap-1.5">
+                                    <button onClick={e => { e.stopPropagation(); setSelectedOrder(order); setModal('approve'); }}
+                                      className="flex-1 text-[10px] font-semibold py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors text-center">Approve</button>
+                                    <button onClick={e => { e.stopPropagation(); setSelectedOrder(order); setModal('reject'); }}
+                                      className="flex-1 text-[10px] font-semibold py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors text-center">Reject</button>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Rejection reason */}
+                      {isBranchUser() && order.rejectionReason && (
+                        <div className="mt-3 flex items-start gap-2 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                          <XCircle className="w-3.5 h-3.5 text-red-500 flex-shrink-0 mt-0.5" />
+                          <p className="text-xs text-red-600">{order.rejectionReason}</p>
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
@@ -436,7 +446,7 @@ export default function OrdersPage() {
 
       {/* Approve Modal */}
       {modal === 'approve' && selectedOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)' }}>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" style={{ background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)' }}>
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200">
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
               <div className="flex items-center gap-3">
@@ -469,7 +479,7 @@ export default function OrdersPage() {
 
       {/* Reject Modal */}
       {modal === 'reject' && selectedOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)' }}>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" style={{ background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)' }}>
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200">
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
               <div className="flex items-center gap-3">

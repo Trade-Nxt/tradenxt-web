@@ -1,10 +1,10 @@
 import { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import {  CheckCircle, XCircle, Clock, Package, Truck, ShoppingCart, ClipboardList, AlertCircle, DollarSign, ImagePlus, MessageSquare, X, FileText, Upload, Camera, Zap, User, ChevronDown, ChevronRight} from 'lucide-react';
-import Header from '@/components/Header';
 import StatusBadge from '@/components/ui/StatusBadge';
 
 import { orderService } from '../services/orderService';
+import api from '@/services/api';
 import { hsnService } from '@/services/hsnService';
 import { orderApprovalService } from '@/services/orderApprovalService';
 import { useAuthStore } from '@/stores/authStore';
@@ -134,6 +134,7 @@ export default function OrderDetailPage() {
   const [selectedProofImage, setSelectedProofImage] = useState<File | null>(null);
   const [proofImagePreview, setProofImagePreview] = useState<string | null>(null);
   const [uploadingProof, setUploadingProof] = useState(false);
+  const [recommendedProducts, setRecommendedProducts] = useState<any[]>([]);
 
   useEffect(() => {
     if (id) {
@@ -194,6 +195,11 @@ export default function OrderDetailPage() {
     try {
       const response = await orderService.getOrderById(id!);
       setOrder(response.order);
+      // Fetch recommended products
+      try {
+        const prodRes = await api.get('/catalog/products', { params: { limit: 10 } });
+        setRecommendedProducts((prodRes.data.products || []).slice(0, 8));
+      } catch { /* silent */ }
     } catch (err) {
       console.error('Failed to fetch order:', err);
     } finally {
@@ -332,21 +338,19 @@ export default function OrderDetailPage() {
   };
 
   if (loading) return (
-    <div className="min-h-screen bg-gray-50">
-      <Header />
-      <div className="flex items-center justify-center py-20">
+    <div>
+<div className="flex items-center justify-center py-20">
         <div className="text-center">
-          <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-gray-500">Loading order details...</p>
+          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-slate-500">Loading order details...</p>
         </div>
       </div>
     </div>
   );
 
   if (!order) return (
-    <div className="min-h-screen bg-gray-50">
-      <Header />
-      <div className="flex items-center justify-center py-20">
+    <div>
+<div className="flex items-center justify-center py-20">
         <div className="text-center">
           <div className="text-red-600 mb-4">Order not found</div>
           <button onClick={() => navigate('/orders')} className="bg-blue-600 text-white px-6 py-2 rounded-lg font-medium">
@@ -364,25 +368,50 @@ export default function OrderDetailPage() {
   const canSeePrice = !isBranchAdmin;  
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Header />
-      <div className="max-w-6xl mx-auto px-4 py-6">
+    <div>
+<div className="bg-white rounded-2xl border border-slate-100 shadow-md overflow-hidden">
 
         {orderCreated && (
-          <div className="bg-green-50 border border-green-200 text-green-800 p-4 rounded-lg mb-6">
+          <div className="bg-green-50 border border-green-200 text-green-800 p-4 rounded-lg mb-4">
             <h2 className="text-lg font-semibold mb-1">Order Placed Successfully!</h2>
             <p className="text-sm">Your order has been received and is being processed.</p>
           </div>
         )}
 
-        <button onClick={() => navigate('/orders')} className="text-blue-600 hover:text-blue-700 mb-6 font-medium">
+        <button onClick={() => navigate('/orders')} className="flex items-center gap-2 text-slate-500 hover:text-slate-700 mb-4 text-sm font-medium transition-colors">
           ← Back to Orders
         </button>
 
+        {/* ── Amazon-style Order Header ── */}
+        <div className="bg-white rounded-xl overflow-hidden mb-5">
+          <div className="bg-gradient-to-r from-slate-50 to-white border-b border-slate-100 px-5 py-3 flex items-center justify-between">
+            <div className="flex items-center gap-8 text-xs">
+              <div>
+                <p className="text-[10px] text-slate-400 uppercase font-semibold">Order Placed</p>
+                <p className="text-slate-800 font-bold">{new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+              </div>
+              <div>
+                <p className="text-[10px] text-slate-400 uppercase font-semibold">Total</p>
+                <p className="text-slate-900 font-bold text-base">{isBranchUser() ? '***' : `\u20b9${(order.totals?.grandTotal || 0).toLocaleString('en-IN')}`}</p>
+              </div>
+              <div>
+                <p className="text-[10px] text-slate-400 uppercase font-semibold">Ship To</p>
+                <p className="text-slate-700 font-medium">{order.shippingAddress?.city || order.billingAddress?.city || '\u2014'}, {order.shippingAddress?.state || order.billingAddress?.state || ''}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-4 text-xs">
+              <span className="text-slate-400">Order # {order.orderNumber}</span>
+              {(order as any).invoiceId && (
+                <button onClick={() => navigate(`/invoices/${(order as any).invoiceId}`)} className="text-primary font-semibold hover:underline">View Invoice</button>
+              )}
+            </div>
+          </div>
+        </div>
+
         {/* ── BILL TO / SHIP TO ── */}
         {order.billingAddress?.addressLine1 && (
-          <div className="bg-white rounded-lg border border-gray-200 p-5 mb-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div className="bg-white rounded-xl p-4 ">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Bill To */}
               <div>
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Bill To</p>
@@ -416,18 +445,18 @@ export default function OrderDetailPage() {
         )}
 
         {/* ── header card ── */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6 mb-6">
+        <div className="bg-white rounded-xl p-4 ">
           <div className="flex justify-between items-start mb-4">
             <div>
               <div className="flex items-center gap-3 mb-1">
-                <h1 className="text-3xl font-bold text-gray-900">Order #{order.orderNumber}</h1>
+                <h1 className="text-2xl font-bold text-slate-900">Order #{order.orderNumber}</h1>
                 {isAdhoc && (
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700 border border-amber-300">
                     <ClipboardList className="w-3.5 h-3.5" /> Ad-Hoc Request
                   </span>
                 )}
               </div>
-              <p className="text-gray-600">
+              <p className="text-slate-600">
                 Placed on {new Date(order.createdAt).toLocaleDateString('en-IN', {
                   year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit',
                 })}
@@ -459,7 +488,7 @@ export default function OrderDetailPage() {
 
           {/* Central admin: Quote Review Panel */}
           {isCentralAdmin && isAdhoc && order.status === 'pending_quote_approval' && ad && (
-            <div className="mt-4 pt-4 border-t border-gray-200">
+            <div className="mt-4 pt-4 border-t border-slate-200">
               <div className="bg-purple-50 border border-purple-200 rounded-xl p-5">
                 <p className="text-sm font-bold text-purple-800 mb-3 flex items-center gap-2">
                   <DollarSign className="w-4 h-4" /> Quote Review Required
@@ -474,8 +503,8 @@ export default function OrderDetailPage() {
                     { label: 'Quantity', value: `${ad.quantity} ${ad.unit}` },
                   ].map(f => (
                     <div key={f.label} className="bg-white rounded-lg p-3 border border-purple-100">
-                      <p className="text-xs text-gray-500 uppercase tracking-wide">{f.label}</p>
-                      <p className="text-sm font-bold text-gray-900">{f.value}</p>
+                      <p className="text-xs text-slate-500 uppercase tracking-wide">{f.label}</p>
+                      <p className="text-sm font-bold text-slate-900">{f.value}</p>
                     </div>
                   ))}
                 </div>
@@ -499,7 +528,7 @@ export default function OrderDetailPage() {
                       className="w-full rounded-xl border border-red-200 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-red-300 resize-none" />
                     <div className="flex gap-3">
                       <button onClick={() => { setQuoteRejectMode(false); setQuoteRejectReason(''); }} disabled={quoteProcessing}
-                        className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 disabled:opacity-50">Cancel</button>
+                        className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 disabled:opacity-50">Cancel</button>
                       <button onClick={handleRejectQuote} disabled={quoteProcessing || quoteRejectReason.trim().length < 10}
                         className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50 shadow-sm"
                         style={{ background: 'linear-gradient(135deg,#ef4444,#dc2626)' }}>
@@ -514,7 +543,7 @@ export default function OrderDetailPage() {
 
           {/* Central admin: quote_rejected banner */}
           {isCentralAdmin && isAdhoc && order.status === 'quote_rejected' && (
-            <div className="mt-4 pt-4 border-t border-gray-200">
+            <div className="mt-4 pt-4 border-t border-slate-200">
               <div className="bg-orange-50 border border-orange-200 rounded-xl p-4 flex items-start gap-3">
                 <Clock className="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" />
                 <div>
@@ -545,7 +574,7 @@ export default function OrderDetailPage() {
 
           {/* Approval Status */}
           {isBranchUser() && order.approvalStatus && order.approvalStatus !== 'not_required' && (
-            <div className="mt-4 pt-4 border-t border-gray-200">
+            <div className="mt-4 pt-4 border-t border-slate-200">
               {order.approvalStatus === 'pending' && (
                 <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 flex items-start gap-3">
                   <Clock className="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" />
@@ -586,8 +615,8 @@ export default function OrderDetailPage() {
 
           {/* Approval chain */}
           {order.approvals && order.approvals.length > 0 && (
-            <div className="mt-4 pt-4 border-t border-gray-200">
-              <p className="text-sm font-semibold text-gray-700 mb-3">Approval Chain</p>
+            <div className="mt-4 pt-4 border-t border-slate-200">
+              <p className="text-sm font-semibold text-slate-700 mb-3">Approval Chain</p>
               <div className="space-y-2">
                 {order.approvals.map((a, i) => {
                   const isAutoApproved = a.status === 'approved' && !a.approverId && isAdhoc;
@@ -610,7 +639,7 @@ export default function OrderDetailPage() {
                         </p>
                         {isAutoApproved
                           ? <p className="text-xs text-green-600 mt-0.5">Auto-approved — requested by Central Admin</p>
-                          : a.comments ? <p className="text-xs text-gray-600 mt-0.5">{a.comments}</p>
+                          : a.comments ? <p className="text-xs text-slate-600 mt-0.5">{a.comments}</p>
                           : null}
                       </div>
                       <span className={`text-xs font-bold px-2 py-0.5 rounded-full capitalize ${
@@ -626,31 +655,31 @@ export default function OrderDetailPage() {
           )}
         </div>
 
-        <div className={`grid grid-cols-1 ${order.totals ? 'lg:grid-cols-3' : ''} gap-6`}>
+        <div className={`grid grid-cols-1 ${order.totals ? 'lg:grid-cols-3' : ''} gap-4`}>
           <div className={`${order.totals ? 'lg:col-span-2' : ''} space-y-6`}>
-            {/* Order Tracking */}
-            <div className="bg-white rounded-lg border border-gray-200 p-6">
-              <h2 className="text-xl font-bold text-gray-900 mb-6">Order Tracking</h2>
+            {/* Order Tracking - Horizontal */}
+            <div className="bg-white rounded-xl p-5">
+              <h2 className="text-base font-bold text-slate-900 mb-4">Order Tracking</h2>
               <div className="relative">
-                <div className="absolute left-4 top-8 bottom-0 w-0.5 bg-gray-200" />
-                <div className="space-y-6">
+                {/* Horizontal line */}
+                <div className="absolute top-5 left-0 right-0 h-0.5 bg-slate-200" />
+                <div className="absolute top-5 left-0 h-0.5 bg-emerald-500 transition-all duration-700" style={{ width: `${Math.max(0, (getOrderStatusSteps().findIndex(s => s.current) / (getOrderStatusSteps().length - 1)) * 100)}%` }} />
+                <div className="relative flex justify-between">
                   {getOrderStatusSteps().map((step, index) => {
                     const Icon = step.icon;
                     return (
-                      <div key={step.key} className="relative flex items-center">
-                        <div className={`relative z-10 w-8 h-8 rounded-full flex items-center justify-center ${
-                          step.completed ? 'bg-green-500 text-white'
-                            : step.current ? 'bg-blue-500 text-white'
-                            : 'bg-gray-200 text-gray-400'
+                      <div key={step.key} className="flex flex-col items-center" style={{ width: `${100 / getOrderStatusSteps().length}%` }}>
+                        <div className={`relative z-10 w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all ${
+                          step.completed ? 'bg-emerald-500 border-emerald-500 text-white shadow-md shadow-emerald-200'
+                            : step.current ? 'bg-white border-primary text-primary shadow-md shadow-primary/20 ring-4 ring-primary/10'
+                            : 'bg-white border-slate-200 text-slate-400'
                         }`}>
                           <Icon className="w-4 h-4" />
                         </div>
-                        <div className="ml-4">
-                          <p className={`font-medium ${step.completed || step.current ? 'text-gray-900' : 'text-gray-400'}`}>
-                            {step.label}
-                          </p>
-                          {step.current && <p className="text-sm text-blue-600">Current Status</p>}
-                        </div>
+                        <p className={`text-[11px] font-semibold mt-2 text-center ${step.completed || step.current ? 'text-slate-900' : 'text-slate-400'}`}>
+                          {step.label}
+                        </p>
+                        {step.current && <p className="text-[9px] text-primary font-bold mt-0.5">Current</p>}
                       </div>
                     );
                   })}
@@ -670,9 +699,9 @@ export default function OrderDetailPage() {
                     <div key={i} className="flex items-start gap-3 bg-red-50 border border-red-100 rounded-xl px-4 py-3">
                       <XCircle className="w-4 h-4 text-red-500 mt-0.5 flex-shrink-0" />
                       <div>
-                        <p className="text-sm font-semibold text-gray-900">{rej.vendorName} rejected this order</p>
-                        <p className="text-xs text-gray-600 mt-0.5">Reason: {rej.reason}{rej.details ? ` — ${rej.details}` : ''}</p>
-                        {rej.rejectedAt && <p className="text-xs text-gray-400 mt-1">{new Date(rej.rejectedAt).toLocaleString('en-IN')}</p>}
+                        <p className="text-sm font-semibold text-slate-900">{rej.vendorName} rejected this order</p>
+                        <p className="text-xs text-slate-600 mt-0.5">Reason: {rej.reason}{rej.details ? ` — ${rej.details}` : ''}</p>
+                        {rej.rejectedAt && <p className="text-xs text-slate-400 mt-1">{new Date(rej.rejectedAt).toLocaleString('en-IN')}</p>}
                       </div>
                     </div>
                   ))}
@@ -690,7 +719,7 @@ export default function OrderDetailPage() {
               <div className="bg-white rounded-lg border border-emerald-200 p-6">
                 <div className="flex items-center gap-2 mb-4">
                   <CheckCircle className="w-5 h-5 text-emerald-600" />
-                  <h2 className="text-xl font-bold text-gray-900">Confirmed Order Summary</h2>
+                  <h2 className="text-base font-bold text-slate-900">Confirmed Order Summary</h2>
                   <span className="ml-auto text-xs font-bold bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full">Confirmed ✅</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -717,16 +746,16 @@ export default function OrderDetailPage() {
 
             {/* Vendor Assignment Panel — super_admin, catalogue orders pending approval */}
             {isSuperAdmin && !isAdhoc && order.approvalStatus === 'pending' && (
-              <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-                <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+              <div className="bg-white rounded-xl overflow-hidden">
+                <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <User className="w-4 h-4 text-gray-400" />
-                    <h2 className="font-semibold text-gray-900">Assign Vendor</h2>
+                    <User className="w-4 h-4 text-slate-400" />
+                    <h2 className="font-semibold text-slate-900">Assign Vendor</h2>
                   </div>
                   <button
                     onClick={handleAutoAssign}
                     disabled={assigning || vendorLoading}
-                    className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-colors disabled:opacity-50"
+                    className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-white hover:text-slate-800 border-2 border-slate-800 text-white transition-colors disabled:opacity-50"
                   >
                     <Zap className="w-3.5 h-3.5" />
                     {assigning ? 'Assigning…' : 'Auto-Assign Best Vendor'}
@@ -736,28 +765,28 @@ export default function OrderDetailPage() {
                   {assignSuccess && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-3 py-2 rounded text-sm">{assignSuccess}</div>}
                   {assignError && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded text-sm">{assignError}</div>}
                   {vendorLoading ? (
-                    <div className="flex items-center gap-2 text-sm text-gray-500">
+                    <div className="flex items-center gap-2 text-sm text-slate-500">
                       <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
                       Loading eligible vendors…
                     </div>
                   ) : eligibleVendors.length === 0 ? (
-                    <p className="text-sm text-gray-400 italic">No eligible vendors found for this order.</p>
+                    <p className="text-sm text-slate-400 italic">No eligible vendors found for this order.</p>
                   ) : (
                     <div className="space-y-3">
                       {order.items.map((item: any, idx: number) => {
                         const itemId = item._id?.toString() || String(idx);
                         return (
-                          <div key={itemId} className="flex items-center gap-3 bg-gray-50 rounded-xl px-4 py-3">
+                          <div key={itemId} className="flex items-center gap-3 bg-slate-50 rounded-xl px-4 py-3">
                             <div className="flex-1 min-w-0">
-                              <p className="text-sm font-semibold text-gray-900 truncate">{item.name}</p>
-                              {item.sku && <p className="text-xs text-gray-400">SKU: {item.sku}</p>}
-                              <p className="text-xs text-gray-500">Qty: {item.quantity}</p>
+                              <p className="text-sm font-semibold text-slate-900 truncate">{item.name}</p>
+                              {item.sku && <p className="text-xs text-slate-400">SKU: {item.sku}</p>}
+                              <p className="text-xs text-slate-500">Qty: {item.quantity}</p>
                             </div>
                             <div className="relative min-w-[200px]">
                               <select
                                 value={vendorAssignments[itemId] || ''}
                                 onChange={e => setVendorAssignments(prev => ({ ...prev, [itemId]: e.target.value }))}
-                                className="w-full appearance-none border border-gray-200 rounded-lg px-3 py-2 pr-8 text-sm bg-white focus:ring-2 focus:ring-blue-500"
+                                className="w-full appearance-none border border-slate-200 rounded-lg px-3 py-2 pr-8 text-sm bg-white focus:ring-2 focus:ring-blue-500"
                               >
                                 <option value="">Select vendor…</option>
                                 {eligibleVendors.map((v: any) => (
@@ -766,7 +795,7 @@ export default function OrderDetailPage() {
                                   </option>
                                 ))}
                               </select>
-                              <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                              <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                             </div>
                           </div>
                         );
@@ -788,14 +817,14 @@ export default function OrderDetailPage() {
 
             {/* Split Orders (child orders) */}
             {order.childOrderIds && order.childOrderIds.length > 0 && (
-              <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-                <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-3">
+              <div className="bg-white rounded-xl overflow-hidden">
+                <div className="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
                   <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center">
                     <Package className="w-4 h-4 text-blue-600" />
                   </div>
                   <div>
-                    <h2 className="font-bold text-gray-900">Split Orders</h2>
-                    <p className="text-xs text-gray-400">This order has been split across {order.childOrderIds.length} vendor(s)</p>
+                    <h2 className="font-bold text-slate-900">Split Orders</h2>
+                    <p className="text-xs text-slate-400">This order has been split across {order.childOrderIds.length} vendor(s)</p>
                   </div>
                 </div>
                 <div className="p-4 space-y-3">
@@ -807,17 +836,17 @@ export default function OrderDetailPage() {
                       shipped: 'bg-indigo-50 text-indigo-700 border-indigo-200',
                       delivered: 'bg-emerald-50 text-emerald-700 border-emerald-200',
                     };
-                    const badgeClass = statusColors[childStatus] || 'bg-gray-100 text-gray-600 border-gray-200';
+                    const badgeClass = statusColors[childStatus] || 'bg-slate-100 text-slate-600 border-slate-200';
                     return (
                       <div
                         key={child._id}
                         onClick={() => navigate(`/orders/${child._id}`)}
-                        className="flex items-center gap-4 bg-gray-50 hover:bg-gray-100 rounded-xl px-5 py-4 cursor-pointer transition-colors border border-gray-100"
+                        className="flex items-center gap-4 bg-slate-50 hover:bg-slate-100 rounded-xl px-5 py-4 cursor-pointer transition-colors border border-slate-100"
                       >
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-bold text-gray-900">{child.orderNumber}</p>
-                          <p className="text-xs text-gray-500 mt-0.5">
-                            Vendor: <span className="font-medium text-gray-700">{child.assignedVendorName || 'Unassigned'}</span>
+                          <p className="text-sm font-bold text-slate-900">{child.orderNumber}</p>
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            Vendor: <span className="font-medium text-slate-700">{child.assignedVendorName || 'Unassigned'}</span>
                             {child.items && <> · {child.items.length} item(s)</>}
                           </p>
                         </div>
@@ -825,9 +854,9 @@ export default function OrderDetailPage() {
                           {childStatus}
                         </span>
                         {child.totals?.grandTotal && (
-                          <span className="text-sm font-bold text-gray-900">₹{child.totals.grandTotal.toLocaleString('en-IN')}</span>
+                          <span className="text-sm font-bold text-slate-900">₹{child.totals.grandTotal.toLocaleString('en-IN')}</span>
                         )}
-                        <ChevronRight className="w-4 h-4 text-gray-400" />
+                        <ChevronRight className="w-4 h-4 text-slate-400" />
                       </div>
                     );
                   })}
@@ -845,7 +874,7 @@ export default function OrderDetailPage() {
                   <Package className="w-4 h-4 text-blue-600" />
                 </div>
                 <div className="flex-1">
-                  <p className="text-xs text-gray-500">This is a split from</p>
+                  <p className="text-xs text-slate-500">This is a split from</p>
                   <p className="text-sm font-bold text-blue-700">{order.parentOrderId.orderNumber}</p>
                 </div>
                 {order.assignedVendorName && (
@@ -859,29 +888,29 @@ export default function OrderDetailPage() {
 
             {/* Catalogue order items */}
             {!isAdhoc && (
-              <div className="bg-white rounded-lg border border-gray-200 p-6">
-                <h2 className="text-xl font-bold text-gray-900 mb-4">Order Items</h2>
+              <div className="bg-white rounded-xl p-5">
+                <h2 className="text-base font-bold text-slate-900 mb-4">Order Items</h2>
                 <div className="space-y-4">
                   {order.items.map((item, index) => (
                     <div key={index} className="flex gap-4 pb-4 border-b last:border-b-0">
                       <img
                         src={item.productId?.images?.[0]?.url || 'https://via.placeholder.com/80'}
                         alt={item.name}
-                        className="w-20 h-20 object-cover rounded-lg bg-gray-50"
+                        className="w-20 h-20 object-cover rounded-lg bg-slate-50"
                       />
                       <div className="flex-1">
-                        <h3 className="font-semibold text-gray-900">{item.name}</h3>
-                        <p className="text-sm text-gray-600">SKU: {item.sku}</p>
-                        <p className="text-sm text-gray-600">Quantity: {item.quantity}</p>
+                        <h3 className="font-semibold text-slate-900">{item.name}</h3>
+                        <p className="text-sm text-slate-600">SKU: {item.sku}</p>
+                        <p className="text-sm text-slate-600">Quantity: {item.quantity}</p>
                       </div>
                       <div className="text-right">
                         {item.totalAmount != null ? (
                           <>
-                            <p className="font-semibold text-gray-900">₹{item.totalAmount.toFixed(2)}</p>
-                            <p className="text-sm text-gray-600">₹{item.unitPrice?.toFixed(2)} / unit</p>
+                            <p className="font-semibold text-slate-900">₹{item.totalAmount.toFixed(2)}</p>
+                            <p className="text-sm text-slate-600">₹{item.unitPrice?.toFixed(2)} / unit</p>
                           </>
                         ) : (
-                          <p className="font-semibold text-gray-400">₹ ***</p>
+                          <p className="font-semibold text-slate-400">₹ ***</p>
                         )}
                       </div>
                     </div>
@@ -897,7 +926,7 @@ export default function OrderDetailPage() {
                   <div className="w-8 h-8 rounded-lg bg-amber-100 flex items-center justify-center">
                     <ClipboardList className="w-4 h-4 text-amber-600" />
                   </div>
-                  <h2 className="text-xl font-bold text-gray-900">Ad-Hoc Request Details</h2>
+                  <h2 className="text-base font-bold text-slate-900">Ad-Hoc Request Details</h2>
                   {ad.urgency === 'urgent' && (
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-600 border border-red-200 ml-auto">
                       <AlertCircle className="w-3 h-3" /> Urgent
@@ -1022,21 +1051,21 @@ export default function OrderDetailPage() {
 
             {/* Delivery Proof */}
             {order.deliveryProof?.imageUrl ? (
-              <div className="bg-white rounded-lg border border-gray-200 p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+              <div className="bg-white rounded-xl p-5">
+                <h3 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
                   <Camera className="w-5 h-5" /> Delivery Proof
                   <span className="text-xs text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full ml-1 font-semibold">Uploaded</span>
                 </h3>
-                <img src={order.deliveryProof.imageUrl} alt="Delivery proof" className="w-full max-w-lg rounded-xl border border-gray-200 shadow-sm mb-3" />
-                <p className="text-sm text-gray-500">
+                <img src={order.deliveryProof.imageUrl} alt="Delivery proof" className="w-full max-w-lg rounded-xl border border-slate-200 shadow-sm mb-3" />
+                <p className="text-sm text-slate-500">
                   Uploaded on {new Date(order.deliveryProof.uploadedAt).toLocaleDateString('en-IN', {
                     year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit',
                   })}
                 </p>
               </div>
             ) : order.status === 'shipped' && (
-              <div className="bg-white rounded-lg border border-gray-200 p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+              <div className="bg-white rounded-xl p-5">
+                <h3 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
                   <Camera className="w-5 h-5" /> Upload Delivery Proof
                 </h3>
                 <input
@@ -1055,17 +1084,17 @@ export default function OrderDetailPage() {
                   id="delivery-proof-input"
                 />
                 {!proofImagePreview ? (
-                  <label htmlFor="delivery-proof-input" className="flex flex-col items-center justify-center border-2 border-dashed border-gray-200 rounded-xl p-10 cursor-pointer hover:border-blue-400 hover:bg-blue-50/30 transition-all">
-                    <div className="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center mb-3">
-                      <Upload className="w-6 h-6 text-gray-400" />
+                  <label htmlFor="delivery-proof-input" className="flex flex-col items-center justify-center border-2 border-dashed border-slate-200 rounded-xl p-10 cursor-pointer hover:border-blue-400 hover:bg-blue-50/30 transition-all">
+                    <div className="w-20 h-20 bg-slate-50 border border-slate-200 rounded-xl-xl flex items-center justify-center mb-3">
+                      <Upload className="w-6 h-6 text-slate-400" />
                     </div>
-                    <p className="text-sm font-medium text-gray-700">Click to upload delivery photo</p>
-                    <p className="text-xs text-gray-400 mt-1">PNG, JPG up to 5MB</p>
+                    <p className="text-sm font-medium text-slate-700">Click to upload delivery photo</p>
+                    <p className="text-xs text-slate-400 mt-1">PNG, JPG up to 5MB</p>
                   </label>
                 ) : (
                   <div>
                     <div className="relative inline-block mb-4">
-                      <img src={proofImagePreview} alt="Preview" className="max-w-md w-full rounded-xl border border-gray-200 shadow-sm" />
+                      <img src={proofImagePreview} alt="Preview" className="max-w-md w-full rounded-xl border border-slate-200 shadow-sm" />
                       <button
                         onClick={() => { setSelectedProofImage(null); setProofImagePreview(null); if (deliveryProofInputRef.current) deliveryProofInputRef.current.value = ''; }}
                         className="absolute top-2 right-2 w-7 h-7 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center transition-colors"
@@ -1108,8 +1137,8 @@ export default function OrderDetailPage() {
                     <FileText className="w-5 h-5 text-indigo-600" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-gray-900">Delivery Challan</h3>
-                    <p className="text-xs text-gray-500">Generated on {new Date(order.createdAt).toLocaleDateString('en-IN')}</p>
+                    <h3 className="font-semibold text-slate-900">Delivery Challan</h3>
+                    <p className="text-xs text-slate-500">Generated on {new Date(order.createdAt).toLocaleDateString('en-IN')}</p>
                   </div>
                   <span className="ml-auto text-sm font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-full">
                     {order.deliveryChallanNumber}
@@ -1136,21 +1165,21 @@ export default function OrderDetailPage() {
 
           {order.totals && (
             <div className="lg:col-span-1">
-              <div className="bg-white rounded-lg border border-gray-200 p-6 sticky top-20">
-                <h2 className="text-xl font-bold text-gray-900 mb-4">Order Summary</h2>
+              <div className="bg-white rounded-xl p-5 sticky top-20">
+                <h2 className="text-base font-bold text-slate-900 mb-4">Order Summary</h2>
                 {isAdhoc && ad ? (
                   <div className="space-y-3">
                     {ad.quotedPrice ? (
                       <>
                         <div className="flex justify-between text-sm">
-                          <span className="text-gray-600">Quoted Price / Unit</span>
-                          <span className="font-medium text-gray-900">₹{ad.quotedPrice.toLocaleString('en-IN')}</span>
+                          <span className="text-slate-600">Quoted Price / Unit</span>
+                          <span className="font-medium text-slate-900">₹{ad.quotedPrice.toLocaleString('en-IN')}</span>
                         </div>
                         <div className="flex justify-between text-sm">
-                          <span className="text-gray-600">Quantity</span>
-                          <span className="font-medium text-gray-900">{ad.quantity} {ad.unit}</span>
+                          <span className="text-slate-600">Quantity</span>
+                          <span className="font-medium text-slate-900">{ad.quantity} {ad.unit}</span>
                         </div>
-                        <div className="flex justify-between text-xl font-bold border-t border-gray-200 pt-3">
+                        <div className="flex justify-between text-xl font-bold border-t border-slate-200 pt-3">
                           <span>Total</span>
                           <span className="text-emerald-600">₹{(ad.quotedPrice * ad.quantity).toLocaleString('en-IN')}</span>
                         </div>
@@ -1166,14 +1195,14 @@ export default function OrderDetailPage() {
                 ) : (
                   <div className="space-y-3">
                     <div className="flex justify-between text-sm">
-                      <span className="text-gray-600">Subtotal</span>
-                      <span className="font-medium text-gray-900">₹{order.totals.subtotal.toFixed(2)}</span>
+                      <span className="text-slate-600">Subtotal</span>
+                      <span className="font-medium text-slate-900">₹{order.totals.subtotal.toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between text-sm">
-                      <span className="text-gray-600">Tax (GST)</span>
-                      <span className="font-medium text-gray-900">₹{order.totals.gstTotal.toFixed(2)}</span>
+                      <span className="text-slate-600">Tax (GST)</span>
+                      <span className="font-medium text-slate-900">₹{order.totals.gstTotal.toFixed(2)}</span>
                     </div>
-                    <div className="flex justify-between text-xl font-bold border-t border-gray-200 pt-3">
+                    <div className="flex justify-between text-xl font-bold border-t border-slate-200 pt-3">
                       <span>Total</span>
                       <span>₹{order.totals.grandTotal.toFixed(2)}</span>
                     </div>
@@ -1187,29 +1216,29 @@ export default function OrderDetailPage() {
 
       {/* Approve Modal */}
       {modal === 'approve' && order && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)' }}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-gray-200">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" style={{ background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)' }}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-100">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center">
                   <CheckCircle className="w-5 h-5 text-emerald-500" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-gray-900">Approve Order</p>
-                  <p className="text-xs text-gray-400">#{order.orderNumber}</p>
+                  <p className="text-sm font-bold text-slate-900">Approve Order</p>
+                  <p className="text-xs text-slate-400">#{order.orderNumber}</p>
                 </div>
               </div>
-              <button onClick={closeModal} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600"><X className="w-4 h-4" /></button>
+              <button onClick={closeModal} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600"><X className="w-4 h-4" /></button>
             </div>
             <div className="px-6 py-5">
               <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 mb-5">
                 <p className="text-xs text-emerald-600 font-medium">Order Amount</p>
                 <p className="text-2xl font-extrabold text-emerald-700">{isBranchAdmin ? '***' : `₹${order.totals?.grandTotal?.toLocaleString()}`}</p>
               </div>
-              <p className="text-sm text-gray-600">This will approve the order and move it forward for Main admin review.</p>
+              <p className="text-sm text-slate-600">This will approve the order and move it forward for Main admin review.</p>
             </div>
             <div className="flex gap-3 px-6 pb-6">
-              <button onClick={closeModal} disabled={processing} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 disabled:opacity-50">Cancel</button>
+              <button onClick={closeModal} disabled={processing} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 disabled:opacity-50">Cancel</button>
               <button onClick={handleApproveOrder} disabled={processing} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50 shadow-sm" style={{ background: 'linear-gradient(135deg,#10b981,#059669)' }}>
                 {processing ? 'Approving…' : 'Confirm Approve'}
               </button>
@@ -1220,19 +1249,19 @@ export default function OrderDetailPage() {
 
       {/* Reject Modal */}
       {modal === 'reject' && order && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)' }}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-gray-200">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" style={{ background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)' }}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-100">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-red-50 flex items-center justify-center">
                   <XCircle className="w-5 h-5 text-red-500" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-gray-900">Reject Order</p>
-                  <p className="text-xs text-gray-400">#{order.orderNumber}</p>
+                  <p className="text-sm font-bold text-slate-900">Reject Order</p>
+                  <p className="text-xs text-slate-400">#{order.orderNumber}</p>
                 </div>
               </div>
-              <button onClick={closeModal} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600"><X className="w-4 h-4" /></button>
+              <button onClick={closeModal} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600"><X className="w-4 h-4" /></button>
             </div>
             <div className="px-6 py-5 space-y-4">
               <div className="bg-red-50 border border-red-200 rounded-xl p-4">
@@ -1240,7 +1269,7 @@ export default function OrderDetailPage() {
                 <p className="text-2xl font-extrabold text-red-600">{isBranchAdmin ? '***' : `₹${order.totals?.grandTotal?.toLocaleString()}`}</p>
               </div>
               <div>
-                <label className="flex items-center gap-1.5 text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2">
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">
                   <MessageSquare className="w-3.5 h-3.5" /> Rejection Reason <span className="text-red-400">*</span>
                 </label>
                 <textarea
@@ -1248,12 +1277,12 @@ export default function OrderDetailPage() {
                   onChange={e => setRejectionReason(e.target.value)}
                   placeholder="Explain why this order is being rejected…"
                   rows={3}
-                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700 placeholder-gray-400 outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400 resize-none"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 placeholder-gray-400 outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400 resize-none"
                 />
               </div>
             </div>
             <div className="flex gap-3 px-6 pb-6">
-              <button onClick={closeModal} disabled={processing} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 disabled:opacity-50">Cancel</button>
+              <button onClick={closeModal} disabled={processing} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 disabled:opacity-50">Cancel</button>
               <button onClick={handleRejectOrder} disabled={processing || !rejectionReason.trim()} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50 shadow-sm" style={{ background: 'linear-gradient(135deg,#ef4444,#dc2626)' }}>
                 {processing ? 'Rejecting…' : 'Confirm Reject'}
               </button>
@@ -1264,36 +1293,36 @@ export default function OrderDetailPage() {
 
       {/* Quote Price Modal (super_admin) */}
       {showQuoteModal && order && isAdhoc && ad && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)' }}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-gray-200">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" style={{ background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)' }}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-100">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center">
                   <DollarSign className="w-5 h-5 text-emerald-500" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-gray-900">Submit Price Quote</p>
-                  <p className="text-xs text-gray-400">#{order.orderNumber}</p>
+                  <p className="text-sm font-bold text-slate-900">Submit Price Quote</p>
+                  <p className="text-xs text-slate-400">#{order.orderNumber}</p>
                 </div>
               </div>
-              <button onClick={() => setShowQuoteModal(false)} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600"><X className="w-4 h-4" /></button>
+              <button onClick={() => setShowQuoteModal(false)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600"><X className="w-4 h-4" /></button>
             </div>
             <div className="px-6 py-5 space-y-4">
               {quoteError && <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-600">{quoteError}</div>}
               <div>
-                <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1.5">Quoted Price / Unit (₹) <span className="text-red-400">*</span></label>
+                <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1.5">Quoted Price / Unit (₹) <span className="text-red-400">*</span></label>
                 <input type="number" min="0.01" step="0.01" value={qPrice} onChange={e => { setQPrice(e.target.value); setQuoteError(''); }}
-                  placeholder="0.00" className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-200" />
+                  placeholder="0.00" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-200" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1.5">HSN Code <span className="text-red-400">*</span></label>
+                <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1.5">HSN Code <span className="text-red-400">*</span></label>
                 <div className="relative">
                   <input value={hsnInput} onChange={e => handleHsnSearch(e.target.value)}
                     placeholder="Type HSN code or item keyword…"
-                    className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-200" />
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-200" />
                   {hsnLoading && <div className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />}
                   {hsnResults.length > 0 && (
-                    <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-48 overflow-y-auto">
+                    <div className="absolute z-10 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto">
                       {hsnResults.map((h: any) => (
                         <button key={h.hsnCode} onClick={() => { setHsnResolved(h); setHsnInput(h.hsnCode); setHsnResults([]); }}
                           className="w-full text-left px-4 py-2.5 hover:bg-emerald-50 text-sm border-b border-gray-50 last:border-0">
@@ -1313,24 +1342,73 @@ export default function OrderDetailPage() {
                   <p className="text-xs text-red-500 mt-1">❌ HSN code not recognized. Try searching by item name.</p>
                 )}
               </div>
-              <div className="text-xs text-gray-500">Quantity: {ad.quantity} {ad.unit}</div>
+              <div className="text-xs text-slate-500">Quantity: {ad.quantity} {ad.unit}</div>
               {hsnResolved && qPrice && parseFloat(qPrice) > 0 && (
                 <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 space-y-2">
-                  <div className="flex justify-between text-sm"><span className="text-gray-600">Subtotal ({ad.quantity} × ₹{parseFloat(qPrice).toLocaleString('en-IN')})</span><span className="font-semibold">₹{(parseFloat(qPrice) * ad.quantity).toLocaleString('en-IN')}</span></div>
-                  <div className="flex justify-between text-sm"><span className="text-gray-600">GST ({hsnResolved.gstRate}%)</span><span className="font-semibold">₹{(parseFloat(qPrice) * ad.quantity * hsnResolved.gstRate / 100).toLocaleString('en-IN')}</span></div>
+                  <div className="flex justify-between text-sm"><span className="text-slate-600">Subtotal ({ad.quantity} × ₹{parseFloat(qPrice).toLocaleString('en-IN')})</span><span className="font-semibold">₹{(parseFloat(qPrice) * ad.quantity).toLocaleString('en-IN')}</span></div>
+                  <div className="flex justify-between text-sm"><span className="text-slate-600">GST ({hsnResolved.gstRate}%)</span><span className="font-semibold">₹{(parseFloat(qPrice) * ad.quantity * hsnResolved.gstRate / 100).toLocaleString('en-IN')}</span></div>
                   <div className="flex justify-between text-base font-bold border-t border-emerald-200 pt-2"><span>Grand Total</span><span className="text-emerald-700">₹{(parseFloat(qPrice) * ad.quantity * (1 + hsnResolved.gstRate / 100)).toLocaleString('en-IN')}</span></div>
                 </div>
               )}
             </div>
             <div className="flex gap-3 px-6 pb-6">
               <button onClick={() => setShowQuoteModal(false)} disabled={quoteSubmitting}
-                className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 disabled:opacity-50">Cancel</button>
+                className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 disabled:opacity-50">Cancel</button>
               <button onClick={handleSubmitQuote} disabled={quoteSubmitting || !hsnResolved}
                 className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50 shadow-sm flex items-center justify-center gap-2"
                 style={{ background: 'linear-gradient(135deg,#10b981,#059669)' }}>
                 {quoteSubmitting ? 'Submitting…' : <><CheckCircle className="w-4 h-4" /> Submit Quote</>}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Reorder items from this order ── */}
+      {order.items && order.items.length > 0 && (
+        <div className="mt-6 bg-white rounded-2xl border border-slate-100 shadow-md p-5">
+          <h2 className="text-base font-bold text-slate-900 mb-4">Reorder items from this order</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            {order.items.map((item: any, i: number) => (
+              <div key={i} onClick={() => navigate(`/product/${item.productId?._id || item.productId}`)} className="bg-slate-50 border border-slate-100 rounded-xl p-3 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer">
+                <div className="w-full h-24 rounded-lg bg-white border border-slate-100 flex items-center justify-center overflow-hidden mb-2">
+                  {item.productId?.images?.[0]?.url
+                    ? <img src={item.productId.images[0].url} alt={item.name} className="w-full h-full object-contain p-2" />
+                    : <Package className="w-8 h-8 text-slate-300" />}
+                </div>
+                <p className="text-xs font-semibold text-slate-800 truncate">{item.name || item.productId?.name || 'Product'}</p>
+                <p className="text-sm font-bold text-slate-900 mt-0.5">{isBranchUser() ? '' : `\u20b9${(item.unitPrice || 0).toLocaleString('en-IN')}`}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ── More Items to Explore ── */}
+      {recommendedProducts.length > 0 && (
+        <div className="mt-4 bg-white rounded-2xl border border-slate-100 shadow-md p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-base font-bold text-slate-900">More items to explore</h2>
+            <button onClick={() => navigate('/products')} className="text-xs text-primary font-semibold hover:underline">See all →</button>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            {recommendedProducts.map((p: any) => (
+              <div key={p._id} onClick={() => navigate(`/product/${p._id}`)} className="bg-slate-50 border border-slate-100 rounded-xl overflow-hidden hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer group">
+                <div className="w-full h-28 bg-white flex items-center justify-center overflow-hidden">
+                  {p.images?.[0]?.url
+                    ? <img src={p.images[0].url} alt={p.name} className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform" />
+                    : <Package className="w-8 h-8 text-slate-300" />}
+                </div>
+                <div className="p-2.5">
+                  <p className="text-xs font-semibold text-slate-800 truncate">{p.name}</p>
+                  {p.brand && <p className="text-[10px] text-slate-400">{p.brand}</p>}
+                  <p className="text-sm font-bold text-slate-900 mt-1">{isBranchUser() ? '' : `\u20b9${(p.customPrice || 0).toLocaleString('en-IN')}`}</p>
+                  {p.inStock
+                    ? <span className="text-[9px] font-bold text-emerald-600">In Stock</span>
+                    : <span className="text-[9px] font-bold text-red-500">Out of Stock</span>}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}

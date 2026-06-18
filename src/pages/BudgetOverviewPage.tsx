@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/stores/authStore';
 import { budgetService } from '@/services/budgetService';
-import Header from '@/components/Header';
-import { Wallet, TrendingUp, AlertCircle } from 'lucide-react';
+import { Wallet, TrendingUp, AlertCircle, Building2, IndianRupee, PieChart, ArrowRight } from 'lucide-react';
 
 interface BudgetSummary {
   totalAllocated: number;
@@ -52,171 +51,209 @@ export default function BudgetOverviewPage() {
     }
   };
 
-  const getUtilizationColor = (percentage: number) => {
-    if (percentage >= 90) return 'text-red-600 bg-red-50';
-    if (percentage >= 75) return 'text-orange-600 bg-orange-50';
-    return 'text-green-600 bg-green-50';
+  const getProgressColor = (percentage: number) => {
+    if (percentage >= 90) return 'from-red-500 to-red-600';
+    if (percentage >= 75) return 'from-amber-500 to-orange-500';
+    return 'from-emerald-500 to-teal-500';
   };
 
-  const getProgressColor = (percentage: number) => {
-    if (percentage >= 90) return 'bg-red-600';
-    if (percentage >= 75) return 'bg-orange-500';
-    return 'bg-green-600';
+  const getProgressBg = (percentage: number) => {
+    if (percentage >= 90) return 'bg-red-50 border-red-200 text-red-700';
+    if (percentage >= 75) return 'bg-amber-50 border-amber-200 text-amber-700';
+    return 'bg-emerald-50 border-emerald-200 text-emerald-700';
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50">
-        <Header />
-        <div className="flex items-center justify-center py-20">
-          <div className="text-center">
-            <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-gray-500">Loading budget data...</p>
-          </div>
+      <div className="flex items-center justify-center py-24">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-slate-500 text-sm">Loading budget data...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Header />
-      <div className="max-w-7xl mx-auto px-4 py-6">
-        <h1 className="text-3xl font-bold text-gray-900 mb-6">Budget Overview</h1>
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Budget Overview</h1>
+          <p className="text-sm text-slate-500 mt-0.5">
+            {branchBudgets.length} branch{branchBudgets.length !== 1 ? 'es' : ''} · Organization-wide budget tracking
+          </p>
+        </div>
+      </div>
 
-        {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6">
-            {error}
+      {error && (
+        <div className="bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-xl text-sm flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 flex-shrink-0" /> {error}
+        </div>
+      )}
+
+      {/* Summary KPI Cards */}
+      {summary && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-white border border-slate-100 rounded-2xl shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 p-5">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="w-10 h-10 bg-gradient-to-br from-sky-500 to-blue-600 rounded-xl flex items-center justify-center shadow-md">
+                <Wallet className="w-5 h-5 text-white" />
+              </div>
+              <span className="text-xs font-medium text-slate-500">Total Allocated</span>
+            </div>
+            <p className="text-2xl font-extrabold text-slate-900">₹{summary.totalAllocated.toLocaleString('en-IN')}</p>
+            <p className="text-[10px] text-slate-400 mt-1 uppercase tracking-wider">across all branches</p>
+          </div>
+
+          <div className="bg-white border border-slate-100 rounded-2xl shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 p-5">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="w-10 h-10 bg-gradient-to-br from-rose-500 to-red-600 rounded-xl flex items-center justify-center shadow-md">
+                <TrendingUp className="w-5 h-5 text-white" />
+              </div>
+              <span className="text-xs font-medium text-slate-500">Total Used</span>
+            </div>
+            <p className="text-2xl font-extrabold text-slate-900">₹{summary.totalUsed.toLocaleString('en-IN')}</p>
+            <p className="text-[10px] text-slate-400 mt-1 uppercase tracking-wider">spent so far</p>
+          </div>
+
+          <div className="bg-white border border-slate-100 rounded-2xl shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 p-5">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="w-10 h-10 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl flex items-center justify-center shadow-md">
+                <IndianRupee className="w-5 h-5 text-white" />
+              </div>
+              <span className="text-xs font-medium text-slate-500">Available</span>
+            </div>
+            <p className="text-2xl font-extrabold text-slate-900">₹{summary.totalAvailable.toLocaleString('en-IN')}</p>
+            <p className="text-[10px] text-slate-400 mt-1 uppercase tracking-wider">remaining balance</p>
+          </div>
+
+          <div className="bg-white border border-slate-100 rounded-2xl shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 p-5">
+            <div className="flex items-center gap-3 mb-3">
+              <div className={`w-10 h-10 bg-gradient-to-br ${getProgressColor(summary.utilizationPercentage)} rounded-xl flex items-center justify-center shadow-md`}>
+                <PieChart className="w-5 h-5 text-white" />
+              </div>
+              <span className="text-xs font-medium text-slate-500">Utilization</span>
+            </div>
+            <p className="text-2xl font-extrabold text-slate-900">{summary.utilizationPercentage}%</p>
+            <div className="mt-2 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div className={`h-full rounded-full bg-gradient-to-r ${getProgressColor(summary.utilizationPercentage)} transition-all duration-700`}
+                style={{ width: `${Math.min(summary.utilizationPercentage, 100)}%` }} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Branch Budgets */}
+      <div className="bg-white border border-slate-100 rounded-2xl shadow-md overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 bg-violet-50 rounded-xl flex items-center justify-center">
+              <Building2 className="w-[18px] h-[18px] text-violet-500" />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">Branch-wise Budget Allocation</h2>
+              <p className="text-xs text-slate-400">{branchBudgets.length} branches with active budgets</p>
+            </div>
+          </div>
+        </div>
+
+        {branchBudgets.length === 0 ? (
+          <div className="p-16 text-center">
+            <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+              <Wallet className="w-8 h-8 text-slate-300" />
+            </div>
+            <h3 className="text-lg font-bold text-slate-900 mb-2">No Budgets Allocated</h3>
+            <p className="text-slate-500 text-sm mb-4">Allocate budgets to branches to start tracking</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {branchBudgets.map((budget) => {
+              const utilization = budget.allocatedAmount > 0
+                ? Math.round((budget.usedAmount / budget.allocatedAmount) * 100)
+                : 0;
+
+              return (
+                <div key={budget._id} className="px-6 py-4 hover:bg-slate-50 transition-colors">
+                  <div className="flex items-center gap-4">
+                    {/* Branch Info */}
+                    <div className="w-10 h-10 bg-gradient-to-br from-cyan-500 to-purple-600 rounded-xl flex items-center justify-center shadow-sm flex-shrink-0">
+                      <Building2 className="w-4 h-4 text-white" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="text-sm font-bold text-slate-900 truncate">
+                          {budget.branchId ? budget.branchId.branchName : 'Unassigned Branch'}
+                        </p>
+                        {budget.branchId && (
+                          <span className="text-[10px] font-mono bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded">
+                            {budget.branchId.branchCode}
+                          </span>
+                        )}
+                      </div>
+                      {/* Progress bar */}
+                      <div className="flex items-center gap-3 mt-2">
+                        <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden max-w-[200px]">
+                          <div
+                            className={`h-full rounded-full bg-gradient-to-r ${getProgressColor(utilization)} transition-all duration-700`}
+                            style={{ width: `${Math.min(utilization, 100)}%` }}
+                          />
+                        </div>
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getProgressBg(utilization)}`}>
+                          {utilization}%
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Budget figures */}
+                    <div className="hidden sm:flex items-center gap-6 flex-shrink-0">
+                      <div className="text-right">
+                        <p className="text-[10px] text-slate-400 uppercase">Allocated</p>
+                        <p className="text-sm font-bold text-slate-900">₹{budget.allocatedAmount.toLocaleString('en-IN')}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[10px] text-slate-400 uppercase">Used</p>
+                        <p className="text-sm font-bold text-rose-600">₹{budget.usedAmount.toLocaleString('en-IN')}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[10px] text-slate-400 uppercase">Available</p>
+                        <p className="text-sm font-bold text-emerald-600">₹{budget.availableAmount.toLocaleString('en-IN')}</p>
+                      </div>
+                    </div>
+
+                    {/* Mobile budget */}
+                    <div className="sm:hidden text-right flex-shrink-0">
+                      <p className="text-sm font-bold text-slate-900">₹{budget.allocatedAmount.toLocaleString('en-IN')}</p>
+                      <p className="text-xs text-emerald-600">₹{budget.availableAmount.toLocaleString('en-IN')} left</p>
+                    </div>
+
+                    {/* Manage button */}
+                    {budget.branchId && (
+                      <button
+                        onClick={() => navigate(`/branches/${budget.branchId!._id}/budget?from=/budget-overview`)}
+                        className="flex-shrink-0 flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary/80 transition-colors"
+                      >
+                        Manage <ArrowRight className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
 
-        {/* Summary Cards */}
-        {summary && (
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-              <div className="bg-white border border-gray-200 rounded-lg p-6">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                    <Wallet className="w-5 h-5 text-blue-600" />
-                  </div>
-                  <h3 className="text-sm font-medium text-gray-600">Total Allocated</h3>
-                </div>
-                <p className="text-2xl font-bold text-gray-900">₹{summary.totalAllocated.toLocaleString()}</p>
-              </div>
-
-              <div className="bg-white border border-gray-200 rounded-lg p-6">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
-                    <TrendingUp className="w-5 h-5 text-red-600" />
-                  </div>
-                  <h3 className="text-sm font-medium text-gray-600">Total Used</h3>
-                </div>
-                <p className="text-2xl font-bold text-gray-900">₹{summary.totalUsed.toLocaleString()}</p>
-              </div>
-
-              <div className="bg-white border border-gray-200 rounded-lg p-6">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-                    <Wallet className="w-5 h-5 text-green-600" />
-                  </div>
-                  <h3 className="text-sm font-medium text-gray-600">Available</h3>
-                </div>
-                <p className="text-2xl font-bold text-gray-900">₹{summary.totalAvailable.toLocaleString()}</p>
-              </div>
-
-              <div className="bg-white border border-gray-200 rounded-lg p-6">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${getUtilizationColor(summary.utilizationPercentage)}`}>
-                    <AlertCircle className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-sm font-medium text-gray-600">Utilization</h3>
-                </div>
-                <p className="text-2xl font-bold text-gray-900">{summary.utilizationPercentage}%</p>
-              </div>
-            </div>
-        )}
-
-        {/* Branch Budgets Table */}
-        <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
-            <div className="px-6 py-4 border-b border-gray-200">
-              <h2 className="text-xl font-semibold text-gray-900">Branch-wise Budget Allocation</h2>
-            </div>
-
-            {branchBudgets.length === 0 ? (
-              <div className="p-12 text-center">
-                <Wallet className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-                <h3 className="text-lg font-semibold text-gray-900 mb-2">No Budgets Allocated</h3>
-                <p className="text-gray-600">Allocate budgets to branches to get started</p>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Branch</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Code</th>
-                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-600 uppercase tracking-wider">Allocated</th>
-                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-600 uppercase tracking-wider">Used</th>
-                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-600 uppercase tracking-wider">Available</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Utilization</th>
-                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-600 uppercase tracking-wider">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-200">
-                    {branchBudgets.map((budget) => {
-                      const utilization = budget.allocatedAmount > 0 
-                        ? ((budget.usedAmount / budget.allocatedAmount) * 100).toFixed(1)
-                        : '0';
-                      
-                      return (
-                        <tr key={budget._id} className="hover:bg-gray-50">
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="font-medium text-gray-900">
-                              {budget.branchId ? budget.branchId.branchName : 'Unassigned Branch'}
-                            </div>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                            {budget.branchId ? budget.branchId.branchCode : 'N/A'}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-right font-medium text-gray-900">
-                            ₹{budget.allocatedAmount.toLocaleString()}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-right text-red-600">
-                            ₹{budget.usedAmount.toLocaleString()}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-right text-green-600">
-                            ₹{budget.availableAmount.toLocaleString()}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="flex items-center gap-2">
-                              <div className="flex-1 bg-gray-200 rounded-full h-2 max-w-[100px]">
-                                <div 
-                                  className={`h-2 rounded-full ${getProgressColor(Number(utilization))}`}
-                                  style={{ width: `${Math.min(Number(utilization), 100)}%` }}
-                                />
-                              </div>
-                              <span className="text-sm font-medium text-gray-700">{utilization}%</span>
-                            </div>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-right">
-                            {budget.branchId ? (
-                              <button
-                                onClick={() => navigate(`/branches/${budget.branchId._id}/budget?from=/budget-overview`)}
-                                className="text-blue-600 hover:text-blue-700 text-sm font-medium"
-                              >
-                                Manage
-                              </button>
-                            ) : (
-                              <span className="text-gray-400 text-sm">No Branch</span>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
+        {/* Footer summary */}
+        {branchBudgets.length > 0 && summary && (
+          <div className="px-6 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+            <p className="text-xs text-slate-400">
+              <span className="font-semibold text-slate-600">{branchBudgets.length}</span> branches tracked
+            </p>
+            <p className="text-xs text-slate-500">
+              Total: <span className="font-bold text-slate-900">₹{summary.totalAllocated.toLocaleString('en-IN')}</span>
+            </p>
           </div>
+        )}
       </div>
     </div>
   );

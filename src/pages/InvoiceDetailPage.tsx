@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Download, FileText, CheckCircle2, Clock, XCircle, Send } from 'lucide-react';
-import Header from '@/components/Header';
 import { invoiceService } from '@/services/invoiceService';
 import InvoicePrintTemplate from '@/components/Invoice/InvoicePrintTemplate';
 import companyConfig from '@/constants/companyConfig';
@@ -56,9 +55,8 @@ export default function InvoiceDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#f8fafc]">
-        <Header />
-        <div className="flex items-center justify-center py-32">
+      <div>
+<div className="flex items-center justify-center py-32">
           <div className="text-center">
             <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
             <p className="text-slate-500 font-medium">Loading invoice…</p>
@@ -70,9 +68,8 @@ export default function InvoiceDetailPage() {
 
   if (!invoice) {
     return (
-      <div className="min-h-screen bg-[#f8fafc]">
-        <Header />
-        <div className="flex items-center justify-center py-32">
+      <div>
+<div className="flex items-center justify-center py-32">
           <div className="text-center">
             <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
               <FileText className="w-8 h-8 text-slate-400" />
@@ -137,11 +134,10 @@ export default function InvoiceDetailPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] print:bg-white">
+    <div>
       {/* Header — hidden on print */}
       <div className="print:hidden">
-        <Header />
-      </div>
+</div>
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 print:p-0 print:max-w-none">
         {/* Action bar — hidden on print */}

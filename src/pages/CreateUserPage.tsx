@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Save, User, Phone, Building, MapPin, Briefcase, Users, CheckCircle } from 'lucide-react';
-import Header from '@/components/Header';
 import { useAuthStore } from '@/stores/authStore';
 import { useUserStore } from '@/stores/userStore';
 import { userService } from '@/services/userService';
@@ -124,11 +123,9 @@ export default function CreateUserPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div>
       {NotificationBanner}
-      <Header />
-      
-      {/* Success Modal */}
+{/* Success Modal */}
       {showSuccess && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl p-8 max-w-md mx-4 text-center shadow-2xl">

@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/stores/authStore';
 import { branchService } from '@/services/branchService';
-import Header from '@/components/Header';
 import { ArrowLeft, CheckCircle, AlertCircle, Info } from 'lucide-react';
 
 const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
@@ -22,8 +21,8 @@ const emptyAddress = (): AddressForm => ({
 });
 
 const inputClass = (err?: string) =>
-  `w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 transition-colors ${
-    err ? 'border-red-400 bg-red-50 focus:ring-red-200' : 'border-slate-300 focus:ring-primary/30 focus:border-primary'
+  `w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-0 transition-colors ${
+    err ? 'border-red-300 bg-red-50/50 focus:border-red-400' : 'border-slate-200 focus:border-primary'
   }`;
 
 function AddressFields({
@@ -207,24 +206,22 @@ export default function CreateBranchPage() {
     }
   };
 
-  const sectionClass = 'bg-white border border-slate-200 rounded-xl p-6 space-y-4';
+  const sectionClass = 'bg-white border border-slate-100 rounded-2xl shadow-md p-6 space-y-4';
   const sectionTitle = 'text-base font-semibold text-slate-800 mb-1';
   const sectionSub   = 'text-xs text-slate-400 mb-4';
 
   return (
-    <>
-      <Header />
-      <div className="min-h-screen py-8" style={{ background: 'linear-gradient(160deg,hsl(220,28%,95%) 0%,hsl(240,22%,96%) 100%)' }}>
-        <div className="max-w-3xl mx-auto px-6 space-y-6">
-          <button onClick={() => navigate('/branches')}
-            className="flex items-center gap-2 text-primary hover:text-primary-700 transition-colors text-sm font-medium">
-            <ArrowLeft className="w-4 h-4" /> Back to Branches
-          </button>
-
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">Create New Branch</h1>
-            <p className="text-slate-500 text-sm mt-1">Fill in all details to set up a new branch</p>
-          </div>
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="flex items-center gap-4">
+        <button onClick={() => navigate('/branches')} className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-all">
+          <ArrowLeft className="w-5 h-5" />
+        </button>
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Create New Branch</h1>
+          <p className="text-sm text-slate-500 mt-0.5">Fill in all details to set up a new branch</p>
+        </div>
+      </div>
 
           {error && (
             <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
@@ -385,17 +382,15 @@ export default function CreateBranchPage() {
             {/* ── Actions ── */}
             <div className="flex gap-3 pt-2">
               <button type="button" onClick={() => navigate('/branches')} disabled={loading}
-                className="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold h-12 rounded-xl transition-colors disabled:opacity-50">
+                className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3.5 rounded-xl transition-colors disabled:opacity-50 text-sm">
                 Cancel
               </button>
               <button type="submit" disabled={loading}
-                className="flex-1 gradient-brand text-white font-semibold h-12 rounded-xl shadow-brand hover:opacity-90 transition-all disabled:opacity-50">
+                className="flex-1 bg-slate-800 hover:bg-white hover:text-slate-800 border-2 border-slate-800 text-white font-semibold py-3.5 rounded-xl transition-all hover:shadow-lg disabled:opacity-50 text-sm">
                 {loading ? 'Creating…' : 'Create Branch'}
               </button>
             </div>
           </form>
-        </div>
-      </div>
-    </>
+    </div>
   );
 }

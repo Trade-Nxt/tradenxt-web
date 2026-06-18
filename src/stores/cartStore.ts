@@ -11,6 +11,10 @@ interface CartItem {
   minOrderQty: number
   quantity: number
   image?: string
+  brand?: string
+  description?: string
+  category?: string
+  mrp?: number
 }
 
 interface CartState {
@@ -53,7 +57,11 @@ export const useCartStore = create<CartState>()(
               unit: product.unit || product.inventory?.unit || 'pcs',
               minOrderQty: product.minOrderQty || product.inventory?.minOrderQty || 1,
               quantity: Math.max(quantity, product.minOrderQty || product.inventory?.minOrderQty || 1),
-              image: product.images?.[0]?.url || product.images?.[0]
+              image: product.images?.[0]?.url || product.images?.[0],
+              brand: product.brand || '',
+              description: product.description || '',
+              category: typeof product.category === 'string' ? product.category : (product.category?.level2SubCategory || product.category?.level1MainCategory || product.categoryId?.level2SubCategory || ''),
+              mrp: product.mrp || product.pricing?.mrp || product.pricing?.basePrice || 0
             }]
           })
         }

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Wallet, AlertTriangle, TrendingUp, Calendar, DollarSign, Activity, ArrowUpRight, ArrowDownRight, Package, FileText } from 'lucide-react';
-import Header from '@/components/Header';
 import KPICard from '@/components/ui/KPICard';
 import { useAuthStore } from '@/stores/authStore';
 import { budgetService } from '@/services/budgetService';
@@ -52,9 +51,8 @@ export default function BranchBudgetPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50">
-        <Header />
-        <div className="flex items-center justify-center py-20">
+      <div>
+<div className="flex items-center justify-center py-20">
           <div className="text-center">
             <div className="w-12 h-12 border-4 border-primary-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
             <p className="text-slate-600 font-medium">Loading budget information...</p>
@@ -67,9 +65,8 @@ export default function BranchBudgetPage() {
 
   if (!budget) {
     return (
-      <div className="min-h-screen bg-slate-50">
-        <Header />
-        <div className="flex items-center justify-center py-20">
+      <div>
+<div className="flex items-center justify-center py-20">
           <div className="text-center max-w-md">
             <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-6">
               <AlertTriangle className="w-10 h-10 text-slate-400" />
@@ -101,10 +98,8 @@ export default function BranchBudgetPage() {
   const progressTextColor = utilizationPercentage >= 90 ? 'text-red-700' : utilizationPercentage >= 75 ? 'text-orange-700' : 'text-green-700';
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <Header />
-      
-      {/* Page Header */}
+    <div>
+{/* Page Header */}
       <div className="bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">

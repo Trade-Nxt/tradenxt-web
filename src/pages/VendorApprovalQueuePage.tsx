@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { CheckCircle, XCircle, RefreshCw, FileText, ExternalLink } from 'lucide-react'
 import api from '@/services/api'
 import { useAuthStore } from '@/stores/authStore'
-import Header from '@/components/Header'
 
 interface CatalogRequest {
   _id: string
@@ -78,10 +77,9 @@ export default function VendorApprovalQueuePage() {
   if (!isBYVEnabled()) {
     return (
       <>
-        <Header />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+<div>
           <div className="flex items-center justify-center min-h-[60vh]">
-            <div className="text-center p-8 bg-white rounded-xl border border-slate-200 max-w-md">
+            <div className="text-center p-8 bg-white rounded-2xl border border-slate-100 shadow-md max-w-md">
               <FileText className="w-12 h-12 text-slate-300 mx-auto mb-3" />
               <h2 className="text-lg font-semibold text-slate-700 mb-2">BYV Not Enabled</h2>
               <p className="text-sm text-slate-500">The Bring Your Own Vendor feature is not enabled for your account.</p>
@@ -94,8 +92,7 @@ export default function VendorApprovalQueuePage() {
 
   return (
     <>
-      <Header />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+<div className="space-y-5">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Vendor Approval Queue</h1>
           <p className="text-sm text-slate-500 mt-1">Review and approve catalog uploads from your private vendors</p>
@@ -103,7 +100,7 @@ export default function VendorApprovalQueuePage() {
 
         {error && <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">{error}</div>}
 
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div className="bg-white rounded-2xl border border-slate-100 shadow-md overflow-hidden">
           <table className="min-w-full divide-y divide-slate-100">
             <thead className="bg-slate-50">
               <tr>
@@ -173,8 +170,8 @@ export default function VendorApprovalQueuePage() {
 
         {/* Reject Modal */}
         {showRejectModal && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl w-full max-w-md p-6">
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
+            <div className="bg-white rounded-2xl w-full max-w-md p-6">
               <h2 className="text-lg font-bold text-slate-900 mb-1">Reject Catalog Upload</h2>
               <p className="text-sm text-slate-500 mb-4">Please provide a reason for rejection. This will be visible to the vendor.</p>
               <textarea

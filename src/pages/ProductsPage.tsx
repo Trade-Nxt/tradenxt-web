@@ -8,7 +8,7 @@ import {
   Package, SlidersHorizontal, Grid3X3, List, X, CheckCircle2,
   ArrowRight, Filter, ClipboardList
 } from 'lucide-react';
-import Header from '@/components/Header';
+
 import AdHocRequestModal from '@/components/AdHocRequestModal';
 
 function PriceSlider({ min, max, lo, hi, onChange }: {
@@ -250,13 +250,10 @@ export default function ProductsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#f8fafc]">
-        <Header />
-        <div className="flex items-center justify-center py-32">
-          <div className="text-center">
-            <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-            <p className="text-slate-500 font-medium">Loading catalog…</p>
-          </div>
+      <div className="flex items-center justify-center py-32">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-slate-500 font-medium">Loading catalog…</p>
         </div>
       </div>
     );
@@ -435,29 +432,27 @@ export default function ProductsPage() {
   );
 
   return (
-    <div className="min-h-screen" style={{ background: 'linear-gradient(160deg, hsl(220,45%,97%) 0%, hsl(267,30%,96%) 100%)' }}>
-      <Header />
-
+    <div>
       {/* ── PAGE HEADER ── */}
-      <div style={{ background: 'linear-gradient(135deg, hsl(220,45%,10%) 0%, hsl(230,50%,8%) 60%, hsl(267,55%,16%) 100%)' }}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+      <div className="-mx-4 lg:-mx-6 -mt-4 lg:-mt-6 mb-3">
+        <div className="bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 py-5">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <div className="flex items-center gap-2 text-xs text-white/40 mb-1">
-                <button onClick={() => handleCategorySelect()} className="hover:text-white/70 cursor-pointer transition-colors">Catalog</button>
-                {selectedLevel1 && <><ChevronRight className="w-3 h-3" /><button onClick={() => handleCategorySelect(selectedLevel1)} className="text-white/60 hover:text-white/90 transition-colors">{selectedLevel1}</button></>}
-                {selectedLevel2 && <><ChevronRight className="w-3 h-3" /><button onClick={() => handleCategorySelect(selectedLevel1, selectedLevel2)} className="text-white/60 hover:text-white/90 transition-colors">{selectedLevel2}</button></>}
+              <div className="flex items-center gap-2 text-xs text-slate-400 mb-1">
+                <button onClick={() => handleCategorySelect()} className="hover:text-slate-600 cursor-pointer transition-colors">Catalog</button>
+                {selectedLevel1 && <><ChevronRight className="w-3 h-3" /><button onClick={() => handleCategorySelect(selectedLevel1)} className="text-slate-500 hover:text-slate-700 transition-colors">{selectedLevel1}</button></>}
+                {selectedLevel2 && <><ChevronRight className="w-3 h-3" /><button onClick={() => handleCategorySelect(selectedLevel1, selectedLevel2)} className="text-slate-500 hover:text-slate-700 transition-colors">{selectedLevel2}</button></>}
               </div>
-              <h1 className="text-xl font-bold text-white">
+              <h1 className="text-xl font-bold text-slate-900">
                 {breadcrumb}
-                <span className="text-sm font-normal text-white/40 ml-2">{filteredProducts.length} items</span>
+                <span className="text-sm font-normal text-slate-400 ml-2">{filteredProducts.length} items</span>
               </h1>
             </div>
             <div className="flex items-center gap-2">
               {getTotalItems() > 0 && (
                 <button
                   onClick={() => navigate('/cart')}
-                  className="flex items-center gap-2 bg-white text-primary px-4 py-2 rounded-xl text-sm font-semibold hover:bg-primary-50 transition-all shadow-lg"
+                  className="flex items-center gap-2 bg-slate-800 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-white hover:text-slate-800 hover:shadow-lg border-2 border-slate-800 transition-all"
                 >
                   <ShoppingCart className="w-4 h-4" />
                   Requisition ({getTotalItems()})
@@ -466,7 +461,7 @@ export default function ProductsPage() {
               {canRaiseAdHoc && (
                 <button
                   onClick={() => setShowAdHocModal(true)}
-                  className="flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-all shadow-lg"
+                  className="flex items-center gap-2 bg-amber-600 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-white hover:text-amber-600 hover:shadow-lg border-2 border-amber-600 transition-all"
                 >
                   <ClipboardList className="w-4 h-4" />
                   Request Unlisted Item
@@ -478,12 +473,12 @@ export default function ProductsPage() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div className="flex gap-6">
+      <div className="py-3">
+        <div className="flex gap-4">
 
           {/* ── DESKTOP SIDEBAR ── */}
-          <aside className="hidden lg:block w-52 flex-shrink-0">
-            <div className="bg-white rounded-2xl border border-slate-200 px-4 py-3 sticky top-24 shadow-sm overflow-y-auto max-h-[calc(100vh-6rem)]">
+          <aside className="hidden lg:block w-64 flex-shrink-0">
+            <div className="bg-white rounded-2xl border border-slate-100 px-4 py-3 sticky top-24 shadow-md overflow-y-auto max-h-[calc(100vh-6rem)]">
               <Sidebar />
             </div>
           </aside>
@@ -492,7 +487,7 @@ export default function ProductsPage() {
           <div className="flex-1 min-w-0">
 
             {/* Toolbar */}
-            <div className="flex items-center gap-3 mb-5 bg-white/70 backdrop-blur-sm border border-white/80 rounded-2xl px-4 py-3 shadow-sm">
+            <div className="flex items-center gap-3 mb-3 bg-white border border-slate-100 rounded-2xl px-4 py-3 shadow-md">
               {/* Mobile filter */}
               <button
                 onClick={() => setShowMobileSidebar(true)}
@@ -551,7 +546,7 @@ export default function ProductsPage() {
 
             {/* Empty state */}
             {filteredProducts.length === 0 && (
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-16 text-center">
+              <div className="bg-white rounded-2xl border border-slate-100 shadow-md p-16 text-center">
                 <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
                   <Package className="w-8 h-8 text-slate-400" />
                 </div>
@@ -565,12 +560,12 @@ export default function ProductsPage() {
 
             {/* ── GRID VIEW ── */}
             {viewMode === 'grid' && filteredProducts.length > 0 && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
                 {filteredProducts.map(p => (
                   <div
                     key={p._id}
                     onClick={() => navigate(`/product/${p._id}`)}
-                    className="group bg-white rounded-2xl border border-slate-200/80 overflow-hidden hover:border-primary/40 hover:shadow-xl transition-all duration-200 cursor-pointer flex flex-col"
+                    className="group bg-white rounded-2xl border border-slate-100 overflow-hidden hover:border-primary/40 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col"
                   >
                     {/* top accent */}
                     <div className="h-0.5 w-full gradient-brand" />
@@ -656,7 +651,7 @@ export default function ProductsPage() {
 
             {/* ── LIST VIEW ── */}
             {viewMode === 'list' && filteredProducts.length > 0 && (
-              <div className="rounded-2xl border border-white/60 shadow-card overflow-hidden" style={{ background: 'rgba(255,255,255,0.85)' }}>
+              <div className="rounded-2xl border border-slate-100 shadow-md overflow-hidden bg-white">
                 <div className="divide-y divide-slate-50">
                   {filteredProducts.map(p => (
                     <div
@@ -731,8 +726,8 @@ export default function ProductsPage() {
 
       {/* ── MOBILE SIDEBAR DRAWER ── */}
       {showMobileSidebar && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setShowMobileSidebar(false)} />
+        <div className="fixed inset-0 z-[100] lg:hidden">
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setShowMobileSidebar(false)} />
           <div className="absolute left-0 top-0 bottom-0 w-72 bg-white shadow-2xl px-5 pt-5 pb-10 overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-bold text-slate-900">Filters</h2>
@@ -747,7 +742,7 @@ export default function ProductsPage() {
 
       {/* ── ADD TO CART CONFIRM MODAL ── */}
       {showDialog && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
             <div className="p-6">
               <div className="w-12 h-12 gradient-brand rounded-2xl flex items-center justify-center mb-4 shadow-brand">
@@ -778,7 +773,7 @@ export default function ProductsPage() {
 
       {/* ── POST-ADD OPTIONS MODAL ── */}
       {showOptionsDialog && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
             <div className="p-6">
               <div className="w-12 h-12 bg-emerald-50 rounded-2xl flex items-center justify-center mb-4">

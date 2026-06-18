@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { CheckCircle, XCircle, FileText, Users } from 'lucide-react'
 import api from '@/services/api'
 import { useAuthStore } from '@/stores/authStore'
-import Header from '@/components/Header'
 
 interface OnboardingRequest {
   _id: string
@@ -73,8 +72,7 @@ export default function VendorOnboardingRequestsPage() {
   if (!isBYVEnabled()) {
     return (
       <>
-        <Header />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex items-center justify-center min-h-[60vh]">
             <div className="text-center p-8 bg-white rounded-xl border border-slate-200 max-w-md">
               <Users className="w-12 h-12 text-slate-300 mx-auto mb-3" />
@@ -89,8 +87,7 @@ export default function VendorOnboardingRequestsPage() {
 
   return (
     <>
-      <Header />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Vendor Onboarding Requests</h1>
           <p className="text-sm text-slate-500 mt-1">Review and approve vendor onboarding requests submitted for your company</p>
@@ -152,7 +149,7 @@ export default function VendorOnboardingRequestsPage() {
 
         {/* Reject Modal */}
         {showRejectModal && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
             <div className="bg-white rounded-xl w-full max-w-md p-6">
               <h2 className="text-lg font-bold text-slate-900 mb-1">Reject Onboarding Request</h2>
               <p className="text-sm text-slate-500 mb-4">Please provide a reason for rejection. The vendor will be notified.</p>

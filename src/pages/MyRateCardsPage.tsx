@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { IndianRupee, Package, ChevronDown, ChevronUp, Search } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
 import { clientRateCardService } from '@/services/clientRateCardService'
-import Header from '@/components/Header'
 
 interface RateCard {
   _id: string
@@ -64,8 +63,7 @@ export default function MyRateCardsPage() {
 
   return (
     <>
-      <Header />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>

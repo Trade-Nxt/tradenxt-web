@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CheckCircle, XCircle, Package, Clock } from 'lucide-react'
 import api from '@/services/api'
-import Header from '@/components/Header'
 
 interface RateCard {
   _id: string
@@ -24,7 +23,7 @@ interface RateCard {
 
 const STATUS_BADGE: Record<string, string> = {
   active: 'bg-green-100 text-green-800',
-  inactive: 'bg-gray-100 text-gray-600',
+  inactive: 'bg-slate-100 text-slate-500',
   pending_approval: 'bg-yellow-100 text-yellow-800',
   rejected: 'bg-red-100 text-red-700',
 }
@@ -85,8 +84,7 @@ export default function RateCardApprovalsPage() {
 
   return (
     <>
-      <Header />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+<div className="space-y-5">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Rate Card Approvals</h1>
           <p className="text-slate-500 text-sm mt-1">Review and approve vendor rate cards submitted for your company</p>
@@ -94,7 +92,7 @@ export default function RateCardApprovalsPage() {
 
         {/* Stats */}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-          <div className="bg-white rounded-xl border border-slate-200 p-4 flex items-center gap-3">
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-md p-4 flex items-center gap-3">
             <div className="bg-yellow-50 p-2.5 rounded-lg"><Clock className="h-5 w-5 text-yellow-600" /></div>
             <div><p className="text-xs text-slate-500">Pending</p><p className="text-xl font-bold text-slate-900">{cards.length}</p></div>
           </div>
@@ -103,7 +101,7 @@ export default function RateCardApprovalsPage() {
         {error && <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">{error}</div>}
 
         {/* Table */}
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div className="bg-white rounded-2xl border border-slate-100 shadow-md overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-100">
             <p className="text-sm text-slate-500">Vendor rate cards awaiting your approval. Once approved, the rate card becomes active.</p>
           </div>
@@ -181,8 +179,8 @@ export default function RateCardApprovalsPage() {
 
       {/* Note Modal */}
       {noteModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl w-full max-w-md p-6">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
+          <div className="bg-white rounded-2xl w-full max-w-md p-6">
             <h2 className="text-lg font-bold text-slate-900 mb-1">{noteModal.action === 'approve' ? 'Approve' : 'Reject'} Rate Card</h2>
             <p className="text-sm text-slate-500 mb-4">{noteModal.action === 'reject' ? 'Provide a reason so the vendor can resubmit.' : 'Optionally add a note for the vendor.'}</p>
             {error && <div className="bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded text-sm mb-3">{error}</div>}

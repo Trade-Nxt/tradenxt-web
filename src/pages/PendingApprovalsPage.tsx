@@ -3,9 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import {
   CheckCircle, XCircle, Building2, Package, Clock,
   ChevronRight, User, AlertTriangle, Eye, X, MessageSquare,
-  ShoppingBag, TrendingUp, Inbox, ClipboardList, Info
+  ShoppingBag, TrendingUp, Inbox, ClipboardList, Info, Filter
 } from 'lucide-react';
-import Header from '@/components/Header';
 import { useAuthStore } from '@/stores/authStore';
 import { orderApprovalService } from '@/services/orderApprovalService';
 import { useNotification } from '@/hooks/useNotification';
@@ -46,6 +45,9 @@ export default function PendingApprovalsPage() {
   const [targetPriceInput, setTargetPriceInput] = useState('');
   const [targetPriceError, setTargetPriceError] = useState('');
   const [processing, setProcessing]       = useState(false);
+  const [filterBranch, setFilterBranch]   = useState('all');
+  const [filterType, setFilterType]       = useState('all');
+  const [filterDate, setFilterDate]       = useState('all');
 
   useEffect(() => {
     if (!isMainAdmin()) { navigate('/home'); return; }
@@ -116,50 +118,53 @@ export default function PendingApprovalsPage() {
   const totalValue = orders.reduce((s, o) => s + (o.totals?.grandTotal || 0), 0);
   const totalItems = orders.reduce((s, o) => s + (o.items?.length || 0), 0);
 
+  // Extract unique branches for filter
+  const branches = Array.from(new Set(orders.map(o => o.branchId?.branchName).filter(Boolean))) as string[];
+
+  // Apply filters
+  const filteredOrders = orders.filter(o => {
+    if (filterBranch !== 'all' && o.branchId?.branchName !== filterBranch) return false;
+    if (filterType !== 'all' && (filterType === 'adhoc' ? o.orderType !== 'adhoc' : o.orderType === 'adhoc')) return false;
+    if (filterDate !== 'all') {
+      const now = new Date();
+      const created = new Date(o.createdAt);
+      const diffDays = (now.getTime() - created.getTime()) / (1000 * 60 * 60 * 24);
+      if (filterDate === 'today' && diffDays > 1) return false;
+      if (filterDate === 'week' && diffDays > 7) return false;
+      if (filterDate === 'month' && diffDays > 30) return false;
+    }
+    return true;
+  });
+
   /* ── loading ── */
   if (loading) return (
-    <div className="min-h-screen" style={{ background: PAGE_BG }}>
-      <Header />
-      <div className="flex items-center justify-center py-40">
+    <div className="flex items-center justify-center py-24">
         <div className="text-center">
           <div className="w-12 h-12 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <p className="text-slate-500 text-sm">Loading pending approvals…</p>
         </div>
       </div>
-    </div>
   );
 
   return (
-    <div className="min-h-screen" style={{ background: PAGE_BG }}>
-      <Header />
-
+    <div className="space-y-5">
       {NotificationBanner}
 
       {/* ── page header ── */}
-      <div className="border-b" style={{ background: 'linear-gradient(135deg,hsl(220,30%,93%) 0%,hsl(250,24%,94%) 50%,hsl(260,22%,94%) 100%)', borderColor: CARD_BORDER }}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-              <nav className="flex items-center gap-1.5 text-xs text-slate-400 mb-1">
-                <button onClick={() => navigate('/home')} className="hover:text-primary transition-colors">Dashboard</button>
-                <ChevronRight className="w-3 h-3" />
-                <span className="text-slate-600 font-medium">Pending Approvals</span>
-              </nav>
-              <h1 className="text-xl font-bold text-slate-900">Pending Approvals</h1>
-              <p className="text-slate-400 text-xs mt-0.5">Review and action orders awaiting your approval</p>
-            </div>
-            {/* live count badge */}
-            {orders.length > 0 && (
-              <div className="flex items-center gap-2 px-4 py-2 bg-amber-50 border border-amber-200 rounded-xl">
-                <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-                <span className="text-sm font-semibold text-amber-700">{orders.length} order{orders.length !== 1 ? 's' : ''} awaiting review</span>
-              </div>
-            )}
-          </div>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Pending Approvals</h1>
+          <p className="text-sm text-slate-500 mt-0.5">Review and action orders awaiting your approval</p>
         </div>
+        {orders.length > 0 && (
+          <div className="flex items-center gap-2 px-4 py-2.5 bg-amber-50 border border-amber-200 rounded-xl animate-pulse">
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+            <span className="text-sm font-bold text-amber-700">{orders.length} pending</span>
+          </div>
+        )}
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <div className="space-y-5">
 
         {/* ── summary stats ── */}
         {orders.length > 0 && (
@@ -169,7 +174,7 @@ export default function PendingApprovalsPage() {
               { label: 'Total Value',     value: `₹${totalValue.toLocaleString()}`,       icon: TrendingUp,  from: '#0ea5e9', to: '#0284c7' },
               { label: 'Total Items',     value: totalItems,                              icon: ShoppingBag, from: '#8b5cf6', to: '#7c3aed' },
             ].map(s => (
-              <div key={s.label} className="relative bg-white rounded-2xl overflow-hidden shadow-sm" style={{ border: `1px solid ${CARD_BORDER}` }}>
+              <div key={s.label} className="relative bg-white rounded-2xl overflow-hidden shadow-md border border-slate-100 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300">
                 <div className="h-1 w-full" style={{ background: `linear-gradient(90deg,${s.from},${s.to})` }} />
                 <div className="p-4 flex items-center gap-4">
                   <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
@@ -186,9 +191,39 @@ export default function PendingApprovalsPage() {
           </div>
         )}
 
+        {/* ── filters ── */}
+        <div className="flex flex-wrap gap-3 items-center bg-white border border-slate-100 rounded-2xl shadow-md p-4">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
+            <Filter className="w-4 h-4" /> Filters:
+          </div>
+          <select value={filterBranch} onChange={e => setFilterBranch(e.target.value)}
+            className="text-xs border border-slate-200 rounded-xl px-3 py-2 bg-white text-slate-700 outline-none focus:ring-0 focus:border-primary cursor-pointer">
+            <option value="all">All Branches</option>
+            {branches.map(b => <option key={b} value={b}>{b}</option>)}
+          </select>
+          <select value={filterType} onChange={e => setFilterType(e.target.value)}
+            className="text-xs border border-slate-200 rounded-xl px-3 py-2 bg-white text-slate-700 outline-none focus:ring-0 focus:border-primary cursor-pointer">
+            <option value="all">All Types</option>
+            <option value="regular">Regular Orders</option>
+            <option value="adhoc">Ad-Hoc Requests</option>
+          </select>
+          <select value={filterDate} onChange={e => setFilterDate(e.target.value)}
+            className="text-xs border border-slate-200 rounded-xl px-3 py-2 bg-white text-slate-700 outline-none focus:ring-0 focus:border-primary cursor-pointer">
+            <option value="all">All Time</option>
+            <option value="today">Today</option>
+            <option value="week">Last 7 Days</option>
+            <option value="month">Last 30 Days</option>
+          </select>
+          {(filterBranch !== 'all' || filterType !== 'all' || filterDate !== 'all') && (
+            <button onClick={() => { setFilterBranch('all'); setFilterType('all'); setFilterDate('all'); }}
+              className="text-xs text-primary font-semibold hover:underline ml-auto">Clear filters</button>
+          )}
+          <span className="text-[10px] text-slate-400 ml-auto">{filteredOrders.length} of {orders.length} shown</span>
+        </div>
+
         {/* ── empty state ── */}
-        {orders.length === 0 ? (
-          <div className="bg-white rounded-2xl shadow-sm flex flex-col items-center justify-center py-20 px-6 text-center" style={{ border: `1px solid ${CARD_BORDER}` }}>
+        {filteredOrders.length === 0 ? (
+          <div className="bg-white rounded-2xl shadow-md border border-slate-100 flex flex-col items-center justify-center py-20 px-6 text-center">
             <div className="w-16 h-16 rounded-2xl bg-emerald-50 flex items-center justify-center mb-4">
               <Inbox className="w-8 h-8 text-emerald-500" />
             </div>
@@ -198,11 +233,11 @@ export default function PendingApprovalsPage() {
         ) : (
           /* ── order cards ── */
           <div className="space-y-4">
-            {orders.map((order, idx) => (
+            {filteredOrders.map((order, idx) => (
               <div
                 key={order._id}
-                className="bg-white rounded-2xl shadow-sm overflow-hidden hover:shadow-md transition-shadow duration-300"
-                style={{ border: `1px solid ${CARD_BORDER}` }}
+                className="bg-white rounded-2xl shadow-md border border-slate-100 overflow-hidden hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300"
+               
               >
                 {/* amber top accent */}
                 <div className="h-0.5 w-full" style={{ background: 'linear-gradient(90deg,#f59e0b,#fb923c)' }} />
@@ -282,6 +317,46 @@ export default function PendingApprovalsPage() {
                   {/* divider */}
                   <div className="my-4 border-t border-slate-100" />
 
+                  {/* Items preview */}
+                  {order.items && order.items.length > 0 && (
+                    <div className="mb-4 bg-slate-50 rounded-xl p-3">
+                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Items in this order</p>
+                      <div className="space-y-1.5">
+                        {order.items.slice(0, 3).map((item: any, i: number) => (
+                          <div key={i} className="flex items-center justify-between text-xs">
+                            <span className="text-slate-700 truncate flex-1 mr-2">{item.name || item.productId?.name || 'Item ' + (i+1)}</span>
+                            <div className="flex items-center gap-3 flex-shrink-0">
+                              <span className="text-slate-500">×{item.quantity}</span>
+                              <span className="font-semibold text-slate-900">₹{(item.totalPrice || item.quantity * (item.unitPrice || 0)).toLocaleString('en-IN')}</span>
+                            </div>
+                          </div>
+                        ))}
+                        {order.items.length > 3 && (
+                          <p className="text-[10px] text-slate-400">+{order.items.length - 3} more items</p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Cost Breakdown */}
+                  <div className="mb-4 bg-gradient-to-r from-sky-50 to-indigo-50 border border-sky-100 rounded-xl p-3">
+                    <p className="text-[10px] font-bold text-sky-500 uppercase tracking-wider mb-2">Cost Breakdown</p>
+                    <div className="grid grid-cols-3 gap-3">
+                      <div>
+                        <p className="text-[10px] text-slate-500">Subtotal</p>
+                        <p className="text-sm font-bold text-slate-900">₹{(order.totals?.grandTotal ? Math.round(order.totals.grandTotal / 1.18) : 0).toLocaleString('en-IN')}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-slate-500">GST (18%)</p>
+                        <p className="text-sm font-bold text-slate-900">₹{(order.totals?.grandTotal ? Math.round(order.totals.grandTotal - order.totals.grandTotal / 1.18) : 0).toLocaleString('en-IN')}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-slate-500">Grand Total</p>
+                        <p className="text-sm font-extrabold text-sky-700">₹{(order.totals?.grandTotal || 0).toLocaleString('en-IN')}</p>
+                      </div>
+                    </div>
+                  </div>
+
                   {/* action buttons */}
                   <div className="flex flex-col sm:flex-row gap-2.5">
                     <button
@@ -319,8 +394,8 @@ export default function PendingApprovalsPage() {
         const isAdhoc = selectedOrder.orderType === 'adhoc';
         const confirmDisabled = processing || (isAdhoc && (!targetPriceInput || parseFloat(targetPriceInput) <= 0));
         return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)' }}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden" style={{ border: `1px solid ${CARD_BORDER}` }}>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" style={{ background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)' }}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
             {/* modal header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
               <div className="flex items-center gap-3">
@@ -432,8 +507,8 @@ export default function PendingApprovalsPage() {
           REJECT MODAL
       ══════════════════════════════════════ */}
       {modal === 'reject' && selectedOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)' }}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden" style={{ border: `1px solid ${CARD_BORDER}` }}>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" style={{ background: 'rgba(15,23,42,0.55)', backdropFilter: 'blur(4px)' }}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
             {/* modal header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
               <div className="flex items-center gap-3">

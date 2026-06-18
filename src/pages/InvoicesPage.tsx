@@ -4,7 +4,6 @@ import {
   FileText, ChevronRight, Search, X, IndianRupee,
   CheckCircle2, Clock, XCircle, Send, ArrowRight, Eye
 } from 'lucide-react';
-import Header from '@/components/Header';
 import { invoiceService } from '@/services/invoiceService';
 
 interface Invoice {
@@ -82,59 +81,42 @@ export default function InvoicesPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#f8fafc]">
-        <Header />
-        <div className="flex items-center justify-center py-32">
+      <div className="flex items-center justify-center py-32">
           <div className="text-center">
             <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
             <p className="text-slate-500 font-medium">Loading invoices…</p>
           </div>
         </div>
-      </div>
     );
   }
 
   return (
-    <div className="min-h-screen" style={{ background: 'linear-gradient(160deg, hsl(220,45%,97%) 0%, hsl(267,30%,96%) 100%)' }}>
-      <Header />
+    <div className="space-y-5">
+{/* ── PAGE HEADER ── */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Invoices</h1>
+          <p className="text-sm text-slate-500 mt-0.5">{allInvoices.length} invoices · GST-compliant billing</p>
+        </div>
+      </div>
 
-      {/* ── DARK HEADER ── */}
-      <div className="relative overflow-hidden" style={{ background: 'linear-gradient(135deg, hsl(220,45%,10%) 0%, hsl(230,50%,8%) 60%, hsl(267,55%,16%) 100%)' }}>
-        <div className="absolute top-0 right-0 w-96 h-96 rounded-full opacity-10 pointer-events-none" style={{ background: 'radial-gradient(circle, hsl(199,89%,50%) 0%, transparent 70%)', transform: 'translate(30%,-50%)' }} />
-        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-16">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2 text-xs text-white/40 mb-2">
-                <span className="hover:text-white/70 cursor-pointer transition-colors" onClick={() => navigate('/home')}>Home</span>
-                <ChevronRight className="w-3 h-3" />
-                <span className="text-white/60">Invoices</span>
+      {/* ── KPI CARDS ── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {kpis.map(k => (
+          <div key={k.label} className="bg-white rounded-2xl border border-slate-100 p-5 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300">
+            <div className="mb-3">
+              <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${k.gradient} flex items-center justify-center shadow-md`}>
+                <k.icon className="w-5 h-5 text-white" />
               </div>
-              <h1 className="text-2xl font-bold text-white mb-1">Invoices</h1>
-              <p className="text-white/40 text-sm">{allInvoices.length} invoices · GST-compliant billing</p>
             </div>
+            <p className="text-xl font-bold text-slate-900 leading-none">{k.value}</p>
+            <p className="text-xs text-slate-500 mt-1">{k.label}</p>
+            <p className="text-[10px] text-slate-400 mt-0.5 uppercase tracking-wide">{k.sub}</p>
           </div>
-        </div>
+        ))}
       </div>
 
-      {/* ── FLOATING KPI CARDS ── */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-10 mb-6">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {kpis.map(k => (
-            <div key={k.label} className={`bg-white rounded-2xl border border-slate-200/80 p-4 shadow-lg ${k.glow}`}>
-              <div className="mb-3">
-                <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${k.gradient} flex items-center justify-center shadow-md`}>
-                  <k.icon className="w-5 h-5 text-white" />
-                </div>
-              </div>
-              <p className="text-xl font-bold text-slate-900 leading-none">{k.value}</p>
-              <p className="text-xs text-slate-500 mt-1">{k.label}</p>
-              <p className="text-[10px] text-slate-400 mt-0.5 uppercase tracking-wide">{k.sub}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 space-y-4">
+      <div className="space-y-4">
 
         {/* ── TOOLBAR ── */}
         <div className="flex flex-col sm:flex-row gap-3">
@@ -177,7 +159,7 @@ export default function InvoicesPage() {
 
         {/* ── INVOICE LIST ── */}
         {filteredInvoices.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-card overflow-hidden">
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-md overflow-hidden">
             <div className="px-6 py-14 flex flex-col items-center text-center" style={{ background: 'linear-gradient(135deg, hsl(199,89%,97%) 0%, hsl(267,55%,97%) 100%)' }}>
               <div className="w-16 h-16 gradient-brand rounded-2xl flex items-center justify-center shadow-brand mx-auto mb-4">
                 <FileText className="w-8 h-8 text-white" />
@@ -196,7 +178,7 @@ export default function InvoicesPage() {
             </div>
           </div>
         ) : (
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-card overflow-hidden">
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-md overflow-hidden">
             {/* Column headers */}
             <div className="hidden sm:grid grid-cols-12 gap-4 px-6 py-3 border-b border-slate-100 bg-slate-50">
               <div className="col-span-3 text-[11px] font-semibold text-slate-400 uppercase tracking-widest">Invoice</div>

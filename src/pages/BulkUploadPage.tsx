@@ -2,7 +2,6 @@ import { useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import * as XLSX from 'xlsx'
 import { Upload, Download, FileSpreadsheet, CheckCircle, XCircle, ArrowLeft } from 'lucide-react'
-import Header from '@/components/Header'
 import { uploadProductsExcel, downloadProductTemplate } from '@/services/api'
 
 const EXPECTED_COLUMNS = ['SKU', 'Name', 'Description', 'Category ID', 'Brand', 'Base Price', 'MRP', 'GST Rate', 'HSN Code', 'Unit']
@@ -88,9 +87,8 @@ export default function BulkUploadPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Header />
-      <main className="max-w-6xl mx-auto px-4 py-6">
+    <div>
+<main className="max-w-6xl mx-auto px-4 py-6">
         <button onClick={() => navigate(-1)} className="flex items-center text-gray-600 hover:text-gray-900 mb-4 text-sm">
           <ArrowLeft className="w-4 h-4 mr-1" /> Back
         </button>

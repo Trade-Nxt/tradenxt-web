@@ -2,7 +2,6 @@ import { useEffect, useState, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Plus, X, Save, MapPin, Package, Zap, Settings } from 'lucide-react'
 import api from '@/services/api'
-import Header from '@/components/Header'
 
 const PRICING_TIERS = ['competitive', 'standard', 'premium']
 const INDIAN_STATES = [
@@ -164,15 +163,13 @@ export default function MyVendorMappingPage() {
 
   if (loading) return (
     <>
-      <Header />
-      <div className="flex justify-center py-20"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600" /></div>
+<div className="flex justify-center py-20"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600" /></div>
     </>
   )
 
   return (
     <>
-      <Header />
-      <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
+<div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
         <button onClick={() => navigate('/my-vendors')} className="flex items-center text-slate-600 hover:text-slate-900 text-sm">
           <ArrowLeft className="w-4 h-4 mr-1" /> Back to My Vendors
         </button>

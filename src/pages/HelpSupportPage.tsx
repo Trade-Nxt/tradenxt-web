@@ -63,7 +63,7 @@ export default function HelpSupportPage() {
   ];
 
   return (
-    <div className="min-h-screen" style={{ background: 'linear-gradient(135deg,hsl(220,45%,10%) 0%,hsl(230,50%,8%) 60%,hsl(267,55%,16%) 100%)' }}>
+    <div className="min-h-screen" style={{ background: 'linear-gradient(160deg, hsl(220,45%,8%) 0%, hsl(230,50%,6%) 50%, hsl(267,45%,12%) 100%)' }}>
 
       {/* ── HEADER ── */}
       <header className="border-b border-white/10">
