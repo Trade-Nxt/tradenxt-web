@@ -298,7 +298,7 @@ export default function OrdersPage() {
                     className="rounded-xl overflow-hidden hover:shadow-lg transition-shadow duration-200 cursor-pointer border border-slate-200 bg-white"
                   >
                     {/* Header bar */}
-                    <div className={`border-b px-5 py-3 flex items-center justify-between ${
+                    <div className={`border-b px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
                       cfg.bar === 'bg-emerald-500' ? 'bg-gradient-to-r from-emerald-50 to-white border-emerald-200' :
                       cfg.bar === 'bg-amber-400'   ? 'bg-gradient-to-r from-amber-50 to-white border-amber-200' :
                       cfg.bar === 'bg-red-400'     ? 'bg-gradient-to-r from-red-50 to-white border-red-200' :
@@ -307,7 +307,7 @@ export default function OrdersPage() {
                       cfg.bar === 'bg-blue-500'    ? 'bg-gradient-to-r from-blue-50 to-white border-blue-200' :
                       'bg-gradient-to-r from-slate-50 to-white border-slate-200'
                     }`}>
-                      <div className="flex items-center gap-6 text-xs">
+                      <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-xs">
                         <div>
                           <p className="text-[10px] text-slate-400 uppercase font-semibold">Order Placed</p>
                           <p className="text-slate-700 font-medium">{new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
@@ -335,7 +335,6 @@ export default function OrdersPage() {
                       </div>
                       <div className="flex items-center gap-3 text-xs">
                         <span className="text-slate-500 font-medium">{order.orderNumber}</span>
-                        <span className="text-slate-500">{order.orderNumber}</span>
                       </div>
                     </div>
 
@@ -343,10 +342,10 @@ export default function OrdersPage() {
                     <div className="p-5">
                       <div className="">
                         {order.items?.map((item: any, i: number) => (
-                          <div key={i} className="flex gap-4 py-1">
+                          <div key={i} className="flex flex-col sm:flex-row gap-4 py-1">
                             {/* Product Image */}
                             <div className="flex flex-col items-start flex-shrink-0">
-                            <div className="w-28 h-28 rounded-xl border border-slate-200 bg-white flex items-center justify-center overflow-hidden flex-shrink-0 shadow-sm">
+                            <div className="w-20 h-20 sm:w-28 sm:h-28 rounded-xl border border-slate-200 bg-white flex items-center justify-center overflow-hidden flex-shrink-0 shadow-sm">
                               {item.productId?.images?.[0]?.url
                                 ? <img src={item.productId.images[0].url} alt={item.name} className="w-full h-full object-contain p-1" />
                                 : <Package className="w-12 h-12 text-slate-300" />}
@@ -357,18 +356,18 @@ export default function OrdersPage() {
                             </div>
                             {/* Item details */}
                             <div className="flex-1 min-w-0">
-                              <p className="text-base font-bold text-slate-900">
+                              <p className="text-sm sm:text-base font-bold text-slate-900">
                                 {item.name || item.productId?.name || 'Product'}
                               </p>
                               {item.sku && <p className="text-sm text-slate-400">{item.sku}</p>}
                               <p className="text-sm text-slate-600">Qty: {item.quantity}{item.unitPrice && !isBranch ? ` · ₹${item.unitPrice.toLocaleString('en-IN')}/unit` : ''}</p>
-                              <p className="text-xl font-extrabold text-slate-900 mt-1">
+                              <p className="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">
                                 {isBranch ? '***' : item.totalAmount ? `₹${item.totalAmount.toLocaleString('en-IN')}` : item.unitPrice ? `₹${(item.unitPrice * item.quantity).toLocaleString('en-IN')}` : ''}
                               </p>
                             </div>
                             {/* Right side - price breakdown + reorder (only on first item) */}
                             {i === 0 && (
-                              <div className="flex-shrink-0 flex flex-col gap-2 w-44">
+                              <div className="flex-shrink-0 flex flex-col gap-2 w-full sm:w-44">
                                 <div className="bg-slate-50 border border-slate-100 rounded-lg p-2.5 text-[11px]">
                                   <div className="flex justify-between text-slate-500"><span>Subtotal</span><span>{isBranch ? '***' : `₹${((order.totals as any)?.subtotal || Math.round((order.totals?.grandTotal || 0) / 1.18)).toLocaleString('en-IN')}`}</span></div>
                                   <div className="flex justify-between text-slate-500 mt-0.5"><span>GST</span><span>{isBranch ? '***' : `₹${((order.totals as any)?.gstTotal || Math.round((order.totals?.grandTotal || 0) - (order.totals?.grandTotal || 0) / 1.18)).toLocaleString('en-IN')}`}</span></div>
