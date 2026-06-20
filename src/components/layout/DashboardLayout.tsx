@@ -10,7 +10,7 @@ import {
 import { useAuthStore } from '@/stores/authStore';
 import { useCartStore } from '@/stores/cartStore';
 import tradenxtLogo from '@/assets/tradenxt-logo.svg';
-import azureLogo from '@/assets/azure-logo.png';
+import awsLogo from '@/assets/aws-logo.webp';
 import api from '@/services/api';
 import { orderService } from '@/services/orderService';
 
@@ -206,7 +206,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 className={`group flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-200 ${
                   active
                     ? 'bg-gradient-to-r from-cyan-500/20 to-purple-500/20 text-white border border-white/10 shadow-lg shadow-cyan-500/5'
-                    : 'text-white/50 hover:text-white/90 hover:bg-white/5'
+                    : 'text-white hover:text-white hover:bg-white/10'
                 }`}
               >
                 <div className={`flex items-center justify-center w-8 h-8 rounded-lg transition-all duration-200 ${
@@ -214,7 +214,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                     ? 'bg-gradient-to-br from-cyan-500 to-purple-600 shadow-md shadow-cyan-500/30'
                     : 'bg-white/5 group-hover:bg-white/10'
                 }`}>
-                  <item.icon className={`w-4 h-4 ${active ? 'text-white' : 'text-white/60 group-hover:text-white/90'}`} />
+                  <item.icon className={`w-4 h-4 ${active ? 'text-white' : 'text-white group-hover:text-white'}`} />
                 </div>
                 <span>{item.name}</span>
                 {active && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />}
@@ -226,7 +226,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           {adminNavigation.length > 0 && (
             <>
               <div className="pt-4 pb-2 px-3">
-                <p className="text-[10px] font-bold text-white/25 uppercase tracking-[0.15em]">Management</p>
+                <p className="text-[10px] font-bold text-white/60 uppercase tracking-[0.15em]">Management</p>
               </div>
               {adminNavigation.map((item) => {
                 const active = isActive(item.href);
@@ -237,7 +237,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                     className={`group flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-200 ${
                       active
                         ? 'bg-gradient-to-r from-cyan-500/20 to-purple-500/20 text-white border border-white/10 shadow-lg shadow-purple-500/5'
-                        : 'text-white/50 hover:text-white/90 hover:bg-white/5'
+                        : 'text-white hover:text-white hover:bg-white/10'
                     }`}
                   >
                     <div className={`flex items-center justify-center w-8 h-8 rounded-lg transition-all duration-200 ${
@@ -245,7 +245,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                         ? 'bg-gradient-to-br from-cyan-500 to-purple-600 shadow-md shadow-purple-500/30'
                         : 'bg-white/5 group-hover:bg-white/10'
                     }`}>
-                      <item.icon className={`w-4 h-4 ${active ? 'text-white' : 'text-white/60 group-hover:text-white/90'}`} />
+                      <item.icon className={`w-4 h-4 ${active ? 'text-white' : 'text-white group-hover:text-white'}`} />
                     </div>
                     <span>{item.name}</span>
                     {active && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse" />}
@@ -268,14 +268,14 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               <p className="text-white font-medium text-xs truncate">
                 {user?.firstName} {user?.lastName}
               </p>
-              <p className="text-white/40 text-[11px] truncate">
+              <p className="text-white/70 text-[11px] truncate">
                 {isCentralAdmin() ? 'Central Admin' : isBranchAdmin() ? 'Branch Admin' : 'User'}
               </p>
             </div>
           </div>
           <button
             onClick={handleLogout}
-            className="w-full flex items-center gap-2 px-3 py-2 text-white/40 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-all duration-200"
+            className="w-full flex items-center gap-2 px-3 py-2 text-white/70 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-all duration-200"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span className="text-xs font-medium">Sign Out</span>
@@ -551,7 +551,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         <footer className="border-t border-slate-200 bg-white/60 backdrop-blur-sm">
           <div className="flex flex-col sm:flex-row justify-between items-center px-6 py-3 gap-2">
             <span className="text-[11px] text-slate-400">
-              © 2025 ProcurAI Technologies Pvt. Ltd.
+              © 2026 ProcurAI Technologies Pvt. Ltd.
             </span>
             <div className="flex items-center gap-4">
               <a href="/help-support" className="text-[11px] text-slate-400 hover:text-primary transition-colors">
@@ -567,7 +567,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               </a>
               <div className="flex items-center gap-1.5">
                 <span className="text-[11px] text-slate-300">Powered by</span>
-                <img src={azureLogo} alt="Azure" className="h-4 w-auto object-contain opacity-50" />
+                <img src={awsLogo} alt="AWS" className="h-4 w-auto object-contain opacity-50" />
               </div>
             </div>
           </div>
