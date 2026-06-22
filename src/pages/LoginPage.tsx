@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
-import tradenxtLogo from '@/assets/tradenxt-logo.svg'
+import tradenxtLogoWhite from '@/assets/tradenxt-logo-white.svg'
+import tradenxtLogoDark from '@/assets/tradenxt-logo-dark.svg'
 
 export default function LoginPage() {
   const [formData, setFormData] = useState({
@@ -57,6 +58,7 @@ export default function LoginPage() {
         <div className="absolute bottom-0 right-0 w-96 h-96 bg-white/5 rounded-full blur-3xl translate-x-1/3 translate-y-1/3" />
         
         <div className="relative z-10 text-center max-w-lg">
+          <img src={tradenxtLogoWhite} alt="TradeNXT ™" className="h-20 mx-auto mb-6" />
           <h1 className="text-white text-3xl lg:text-4xl font-semibold mb-3">
             Welcome to TradeNXT ™ 🚀
           </h1>
@@ -101,7 +103,7 @@ export default function LoginPage() {
             {/* Logo */}
             <div className="mb-6">
               <img 
-                src={tradenxtLogo} 
+                src={tradenxtLogoDark} 
                 alt="TradeNXT ™ Logo" 
                 className="h-20 mx-auto"
               />
@@ -214,10 +216,6 @@ export default function LoginPage() {
               )}
             </form>
 
-            {/* Demo credentials */}
-            <p className="text-[10px] text-[#9E9E9E] mb-3">
-              Demo: central1@techcorp.com / password123
-            </p>
 
             {/* Sign Up Link */}
             <p className="text-xs leading-[18px]">

@@ -10,6 +10,7 @@ import {
 import { useAuthStore } from '@/stores/authStore';
 import { useCartStore } from '@/stores/cartStore';
 import tradenxtLogo from '@/assets/tradenxt-logo.svg';
+import tradenxtLogoWhite from '@/assets/tradenxt-logo-white.svg';
 import awsLogo from '@/assets/aws-logo.webp';
 import api from '@/services/api';
 import { orderService } from '@/services/orderService';
@@ -185,16 +186,16 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         }`}
       >
         {/* Logo */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
-          <div className="flex flex-col items-start gap-1 cursor-pointer" onClick={() => navigate('/home')}>
-            <img src={tradenxtLogo} alt="TradeNXT ™" className="h-7 w-auto object-contain" />
+        <div className="flex items-center justify-center px-5 py-4 border-b border-white/10 relative">
+          <div className="flex flex-col items-center gap-1 cursor-pointer" onClick={() => navigate('/home')}>
+            <img src={tradenxtLogoWhite} alt="TradeNXT ™" className="h-9 w-auto object-contain" />
             <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gradient-brand">
               Enterprise Portal
             </span>
           </div>
           <button
             onClick={() => setSidebarOpen(false)}
-            className="lg:hidden text-white/40 hover:text-white transition-colors"
+            className="lg:hidden absolute right-4 text-white/40 hover:text-white transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
