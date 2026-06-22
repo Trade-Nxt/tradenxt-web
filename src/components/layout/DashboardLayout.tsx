@@ -13,6 +13,7 @@ import tradenxtLogo from '@/assets/tradenxt-logo.svg';
 import awsLogo from '@/assets/aws-logo.webp';
 import api from '@/services/api';
 import { orderService } from '@/services/orderService';
+import HelpSupportModal from '@/components/HelpSupportModal';
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -28,6 +29,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const [searchLoading, setSearchLoading] = useState(false);
   const [showSearchResults, setShowSearchResults] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
+  const [showHelpModal, setShowHelpModal] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout, isCentralAdmin, isBranchAdmin, isBYVEnabled, refreshBYVStatus } = useAuthStore();
@@ -185,7 +187,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         {/* Logo */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
           <div className="flex flex-col items-start gap-1 cursor-pointer" onClick={() => navigate('/home')}>
-            <img src={tradenxtLogo} alt="TradeNXT" className="h-7 w-auto object-contain" />
+            <img src={tradenxtLogo} alt="TradeNXT ™" className="h-7 w-auto object-contain" />
             <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gradient-brand">
               Enterprise Portal
             </span>
@@ -276,6 +278,15 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               </p>
             </div>
           </div>
+          {isBranchAdmin() && user?.companyName && (
+            <div className="mb-3 px-2 py-1.5 bg-white/5 border border-white/10 rounded-lg">
+              <p className="text-[10px] text-white/40 uppercase tracking-wider font-semibold">Company</p>
+              <p className="text-[11px] text-white/80 font-medium truncate">{user.companyName}</p>
+              {user.branchName && (
+                <p className="text-[10px] text-cyan-400/70 truncate mt-0.5">{user.branchName}</p>
+              )}
+            </div>
+          )}
           <button
             onClick={handleLogout}
             className="w-full flex items-center gap-2 px-3 py-2 text-white/70 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-all duration-200"
@@ -308,11 +319,11 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
             {/* Mobile logo */}
             <div className="lg:hidden flex items-center gap-2 cursor-pointer" onClick={() => navigate('/home')}>
-              <img src={tradenxtLogo} alt="TradeNXT" className="h-6 w-auto" />
+              <img src={tradenxtLogo} alt="TradeNXT ™" className="h-6 w-auto" />
             </div>
 
             {/* Center: Full-width Search */}
-            <div ref={searchRef} className={`hidden md:flex flex-1 relative items-center gap-3 px-5 py-3 rounded-full border transition-all duration-200 ${
+            <div ref={searchRef} className={`hidden md:flex relative items-center gap-3 px-5 py-2 rounded-full border transition-all duration-200 max-w-sm ml-auto ${
               searchFocused ? 'bg-white border-primary/40 shadow-lg ring-2 ring-primary/10' : 'bg-slate-100 border-transparent hover:bg-slate-50 hover:border-slate-200'
             }`}>
               <Search className="w-5 h-5 text-slate-400 flex-shrink-0" />
@@ -466,6 +477,20 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               {/* Divider */}
               <div className="w-px h-6 bg-slate-200 mx-1 hidden sm:block" />
 
+              {/* Company Tag for Branch Admin */}
+              {isBranchAdmin() && user?.companyName && (
+                <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 bg-cyan-50 border border-cyan-200 rounded-lg">
+                  <Building2 className="w-3 h-3 text-cyan-600" />
+                  <span className="text-[11px] font-semibold text-cyan-700 truncate max-w-[120px]">{user.companyName}</span>
+                  {user.branchName && (
+                    <>
+                      <span className="text-[10px] text-cyan-400">→</span>
+                      <span className="text-[10px] text-cyan-600 truncate max-w-[100px]">{user.branchName}</span>
+                    </>
+                  )}
+                </div>
+              )}
+
               {/* User with Dropdown */}
               <div className="relative hidden sm:block" ref={userDropdownRef}>
                 <button
@@ -557,9 +582,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               © 2026 ProcurAI Technologies Pvt. Ltd.
             </span>
             <div className="flex items-center gap-4">
-              <a href="/help-support" className="text-[11px] text-slate-400 hover:text-primary transition-colors">
+              <button onClick={() => setShowHelpModal(true)} className="text-[11px] text-slate-400 hover:text-primary transition-colors">
                 Help & Support
-              </a>
+              </button>
               <a href="/privacy-policy.pdf" target="_blank" rel="noopener noreferrer" className="text-[11px] text-slate-400 hover:text-primary transition-colors">
                 Privacy Policy
               </a>
@@ -576,6 +601,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           </div>
         </footer>
       </div>
+      <HelpSupportModal open={showHelpModal} onClose={() => setShowHelpModal(false)} />
     </div>
   );
 }

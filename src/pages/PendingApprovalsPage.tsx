@@ -470,7 +470,7 @@ export default function PendingApprovalsPage() {
                   <div className="flex items-start gap-1.5 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2">
                     <Info className="w-3.5 h-3.5 text-blue-500 flex-shrink-0 mt-0.5" />
                     <p className="text-xs text-blue-600">
-                      This is your budget expectation. It will be forwarded to TradeNXT for final pricing.
+                      This is your budget expectation. It will be forwarded to TradeNXT ™ for final pricing.
                     </p>
                   </div>
                 </div>

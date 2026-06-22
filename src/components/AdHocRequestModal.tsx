@@ -250,7 +250,7 @@ export default function AdHocRequestModal({ onClose, onSuccess }: Props) {
               <div className="flex items-start gap-1.5 mt-2 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2">
                 <Info className="w-3.5 h-3.5 text-blue-500 flex-shrink-0 mt-0.5" />
                 <p className="text-xs text-blue-600">
-                  This is your budget expectation. Final price will be confirmed by TradeNXT.
+                  This is your budget expectation. Final price will be confirmed by TradeNXT ™.
                 </p>
               </div>
             </div>

@@ -16,7 +16,7 @@ export default function Layout() {
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
           <Link to="/catalog" className="flex items-center space-x-2">
             <Package className="w-8 h-8 text-blue-600" />
-            <span className="text-xl font-bold text-gray-900">TradeNXT</span>
+            <span className="text-xl font-bold text-gray-900">TradeNXT ™</span>
           </Link>
           <div className="flex items-center space-x-4">
             <span className="text-sm text-gray-700">{user?.firstName}</span>

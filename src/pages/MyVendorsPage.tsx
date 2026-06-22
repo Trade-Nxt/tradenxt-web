@@ -265,7 +265,7 @@ export default function MyVendorsPage() {
             <div className="text-center p-8 bg-white rounded-2xl border border-slate-100 shadow-md max-w-md">
               <Building2 className="w-12 h-12 text-slate-300 mx-auto mb-3" />
               <h2 className="text-lg font-semibold text-slate-700 mb-2">BYV Not Enabled</h2>
-              <p className="text-sm text-slate-500">The Bring Your Own Vendor feature is not enabled for your account. Contact your TradeNXT admin.</p>
+              <p className="text-sm text-slate-500">The Bring Your Own Vendor feature is not enabled for your account. Contact your TradeNXT ™ admin.</p>
             </div>
           </div>
         </div>

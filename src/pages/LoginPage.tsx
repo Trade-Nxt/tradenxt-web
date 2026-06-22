@@ -57,25 +57,25 @@ export default function LoginPage() {
         <div className="absolute bottom-0 right-0 w-96 h-96 bg-white/5 rounded-full blur-3xl translate-x-1/3 translate-y-1/3" />
         
         <div className="relative z-10 text-center max-w-lg">
-          <h1 className="text-white text-4xl lg:text-5xl font-semibold mb-4">
-            Welcome to TradeNXT 🚀
+          <h1 className="text-white text-3xl lg:text-4xl font-semibold mb-3">
+            Welcome to TradeNXT ™ 🚀
           </h1>
-          <p className="text-white text-lg lg:text-xl mb-8">
+          <p className="text-white text-base lg:text-lg mb-6">
             India's Omnichannel B2B Procurement
             <br />
             Aggregator Platform
           </p>
 
           {/* Feature Card */}
-          <div className="bg-white/95 backdrop-blur-sm rounded-2xl p-6 text-left">
-            <div className="flex items-start gap-3 mb-3">
-              <span className="text-2xl">💡</span>
-              <h3 className="text-gray-900 font-semibold text-lg">
+          <div className="bg-white/95 backdrop-blur-sm rounded-2xl p-5 text-left">
+            <div className="flex items-start gap-3 mb-2">
+              <span className="text-xl">💡</span>
+              <h3 className="text-gray-900 font-semibold text-base">
                 Zero Inventory. Back-to-Back Fulfillment. Zero Leakage 😊
               </h3>
             </div>
-            <p className="text-gray-700 text-sm leading-relaxed">
-              TradeNXT transforms enterprise procurement by eliminating fragmented vendor management, budget overruns, and manual order chaos. Our platform aggregates verified vendors, consolidates orders daily, and delivers unified monthly billing—all through seamless Web + Mobile channels.
+            <p className="text-gray-700 text-xs leading-relaxed">
+              TradeNXT ™ transforms enterprise procurement by eliminating fragmented vendor management, budget overruns, and manual order chaos. Our platform aggregates verified vendors, consolidates orders daily, and delivers unified monthly billing—all through seamless Web + Mobile channels.
             </p>
           </div>
 
@@ -89,7 +89,7 @@ export default function LoginPage() {
 
         {/* Footer */}
         <div className="absolute bottom-8 left-0 right-0 text-center text-white/80 text-sm">
-          TradeNXT | A ProcurAI Technologies Initiative
+          TradeNXT ™ | A ProcurAI Technologies Initiative
         </div>
       </div>
 
@@ -97,22 +97,22 @@ export default function LoginPage() {
       <div className="flex-1 bg-white flex flex-col">
         {/* Login Form Container - Centered */}
         <div className="flex-1 flex items-center justify-center px-8 lg:px-16">
-          <div className="w-full max-w-[400px] text-center">
+          <div className="w-full max-w-[340px] text-center">
             {/* Logo */}
-            <div className="mb-8">
+            <div className="mb-6">
               <img 
                 src={tradenxtLogo} 
-                alt="TradeNXT Logo" 
-                className="h-16 mx-auto"
+                alt="TradeNXT ™ Logo" 
+                className="h-20 mx-auto"
               />
             </div>
 
             {/* Welcome Text */}
-            <div className="mb-8">
-              <h2 className="text-[#181D27] text-[28px] font-semibold leading-8 tracking-[-0.56px] mb-3">
+            <div className="mb-6">
+              <h2 className="text-[#181D27] text-[23px] font-semibold leading-7 tracking-[-0.46px] mb-2">
                 Welcome 👋
               </h2>
-              <p className="text-sm leading-[21px]">
+              <p className="text-xs leading-[18px]">
                 <span className="text-[#535862] font-normal">Log in to the system as </span>
                 <span className="text-[#313131] font-semibold">
                   {loginType === 'branch' ? 'Branch Admin' : 'Central Admin'}
@@ -122,20 +122,20 @@ export default function LoginPage() {
 
             {/* Error Message */}
             {error && (
-              <div className="mb-6 p-4 rounded-lg border border-red-200 bg-red-50 text-left">
-                <p className="text-sm text-red-600">{error}</p>
+              <div className="mb-5 p-3 rounded-lg border border-red-200 bg-red-50 text-left">
+                <p className="text-xs text-red-600">{error}</p>
               </div>
             )}
 
             {/* Form */}
-            <form onSubmit={handleSubmit} className="space-y-6 mb-8">
+            <form onSubmit={handleSubmit} className="space-y-5 mb-6">
               {/* Email Field */}
               <div className="relative">
                 <input
                   type="email"
                   value={formData.email}
                   onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
-                  className="w-full h-[44px] px-3 rounded-lg border-2 border-primary-400 bg-white text-foreground text-sm font-normal outline-none focus:border-primary-500 transition-colors text-left"
+                  className="w-full h-[37px] px-3 rounded-lg border-2 border-primary-400 bg-white text-foreground text-xs font-normal outline-none focus:border-primary-500 transition-colors text-left"
                   placeholder="Enter your email"
                   required
                 />
@@ -148,7 +148,7 @@ export default function LoginPage() {
                     type={showPassword ? "text" : "password"}
                     value={formData.password}
                     onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
-                    className="w-full h-[44px] px-3 pr-10 rounded-lg border-2 border-border bg-white text-foreground text-sm font-normal outline-none focus:border-primary-400 transition-colors text-left"
+                    className="w-full h-[37px] px-3 pr-10 rounded-lg border-2 border-border bg-white text-foreground text-xs font-normal outline-none focus:border-primary-400 transition-colors text-left"
                     placeholder="Enter your password"
                     required
                   />
@@ -165,7 +165,7 @@ export default function LoginPage() {
                   </button>
                 </div>
                 <div className="text-right">
-                  <button type="button" className="text-[#535862] text-sm font-normal leading-[21px] hover:underline">
+                  <button type="button" className="text-[#535862] text-xs font-normal leading-[18px] hover:underline">
                     Forgot Password?
                   </button>
                 </div>
@@ -175,7 +175,7 @@ export default function LoginPage() {
               <button 
                 type="submit"
                 disabled={loading}
-                className="w-full py-[10px] px-[18px] rounded-lg gradient-brand text-white text-sm font-semibold leading-6 shadow-brand hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                className="w-full py-[8px] px-[15px] rounded-lg gradient-brand text-white text-xs font-semibold leading-5 shadow-brand hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {loading ? (
                   <>
@@ -190,7 +190,7 @@ export default function LoginPage() {
               {/* OR Divider */}
               <div className="flex items-center gap-2">
                 <div className="flex-1 h-[1px] bg-[#E4E4E4]" />
-                <span className="text-[#9E9E9E] text-xs font-medium leading-4">OR</span>
+                <span className="text-[#9E9E9E] text-[10px] font-medium leading-4">OR</span>
                 <div className="flex-1 h-[1px] bg-[#E4E4E4]" />
               </div>
 
@@ -199,7 +199,7 @@ export default function LoginPage() {
                 <button 
                   type="button"
                   onClick={handleCentralAdminClick}
-                  className="w-full py-[10px] px-4 rounded-lg border border-[#E5E5E5] text-[#414651] text-sm font-medium leading-6 hover:bg-gray-50 transition-colors cursor-pointer"
+                  className="w-full py-[8px] px-3 rounded-lg border border-[#E5E5E5] text-[#414651] text-xs font-medium leading-5 hover:bg-gray-50 transition-colors cursor-pointer"
                 >
                   Login as Central Admin
                 </button>
@@ -207,7 +207,7 @@ export default function LoginPage() {
                 <button 
                   type="button"
                   onClick={handleBranchAdminClick}
-                  className="w-full py-[10px] px-4 rounded-lg border border-[#E5E5E5] text-[#414651] text-sm font-medium leading-6 hover:bg-gray-50 transition-colors cursor-pointer"
+                  className="w-full py-[8px] px-3 rounded-lg border border-[#E5E5E5] text-[#414651] text-xs font-medium leading-5 hover:bg-gray-50 transition-colors cursor-pointer"
                 >
                   Login as Branch Admin
                 </button>
@@ -215,13 +215,13 @@ export default function LoginPage() {
             </form>
 
             {/* Demo credentials */}
-            <p className="text-xs text-[#9E9E9E] mb-4">
+            <p className="text-[10px] text-[#9E9E9E] mb-3">
               Demo: central1@techcorp.com / password123
             </p>
 
             {/* Sign Up Link */}
-            <p className="text-sm leading-[21px]">
-              <span className="text-[#1A1A1A] font-normal">New to TradeNXT? </span>
+            <p className="text-xs leading-[18px]">
+              <span className="text-[#1A1A1A] font-normal">New to TradeNXT ™? </span>
               <button className="text-primary font-semibold hover:underline">Sign up</button>
             </p>
           </div>

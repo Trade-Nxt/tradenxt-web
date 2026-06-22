@@ -69,7 +69,7 @@ export default function HelpSupportPage() {
       <header className="border-b border-white/10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate('/home')}>
-            <img src={tradenxtLogo} alt="TradeNXT" className="h-7 w-auto object-contain" />
+            <img src={tradenxtLogo} alt="TradeNXT ™" className="h-7 w-auto object-contain" />
             <div className="hidden sm:block h-4 w-px bg-white/20" />
             <span className="hidden sm:block text-[11px] font-semibold text-white/40 uppercase tracking-widest">Help & Support</span>
           </div>

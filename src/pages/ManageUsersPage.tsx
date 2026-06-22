@@ -89,7 +89,7 @@ export default function ManageUsersPage() {
   const handleSaveUser = async () => {
     try {
       const response = await userService.updateUser(selectedUser._id, editForm);
-      if (response.success) {
+      if (response.user) {
         const { updateUser } = useUserStore.getState();
         updateUser(selectedUser._id, editForm);
         setShowModal(false);

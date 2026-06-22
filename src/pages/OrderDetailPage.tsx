@@ -959,7 +959,7 @@ export default function OrderDetailPage() {
                           <DollarSign className="w-5 h-5 text-emerald-600" />
                         </div>
                         <div className="flex-1">
-                          <p className="text-xs font-semibold text-emerald-600 uppercase tracking-wide">Final Quoted Price (by TradeNXT)</p>
+                          <p className="text-xs font-semibold text-emerald-600 uppercase tracking-wide">Final Quoted Price (by TradeNXT ™)</p>
                           <p className="text-xl font-extrabold text-emerald-700">
                             ₹{ad.quotedPrice.toLocaleString('en-IN')} / {ad.unit}
                           </p>
@@ -973,7 +973,7 @@ export default function OrderDetailPage() {
                         <Clock className="w-5 h-5 text-slate-400 flex-shrink-0" />
                         <div>
                           <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Final Price</p>
-                          <p className="text-sm font-semibold text-slate-500">Pending — awaiting TradeNXT quote</p>
+                          <p className="text-sm font-semibold text-slate-500">Pending — awaiting TradeNXT ™ quote</p>
                         </div>
                       </div>
                     )}
@@ -1188,7 +1188,7 @@ export default function OrderDetailPage() {
                       <div className="text-center py-4">
                         <Clock className="w-8 h-8 text-slate-300 mx-auto mb-2" />
                         <p className="text-sm font-semibold text-slate-500">Price Pending</p>
-                        <p className="text-xs text-slate-400 mt-1">Awaiting TradeNXT quote</p>
+                        <p className="text-xs text-slate-400 mt-1">Awaiting TradeNXT ™ quote</p>
                       </div>
                     )}
                   </div>

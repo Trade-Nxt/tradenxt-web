@@ -157,7 +157,7 @@ export default function CreateUserPage() {
       
       {/* Page Header */}
       <div className="bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-4 lg:px-4 py-8">
           <div className="flex items-center gap-4">
             <button
               onClick={() => navigate('/manage-users')}
@@ -180,7 +180,7 @@ export default function CreateUserPage() {
         </div>
       </div>
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-4 lg:px-4 py-8">
         <form onSubmit={handleSubmit} className="space-y-8">
           {/* User Information */}
           <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">

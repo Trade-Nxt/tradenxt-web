@@ -16,6 +16,8 @@ interface User {
   canApproveOrders?: boolean
   canCreateBranches?: boolean
   byvEnabled?: boolean
+  companyName?: string
+  branchName?: string
 }
 
 interface AuthState {
@@ -55,7 +57,9 @@ export const useAuthStore = create<AuthState>()(
               branchId: user.branchId || null,
               canApproveOrders: user.canApproveOrders || false,
               canCreateBranches: user.canCreateBranches || false,
-              byvEnabled: user.byvEnabled || false
+              byvEnabled: user.byvEnabled || false,
+              companyName: user.companyName || null,
+              branchName: user.branchName || null
             },
             token,
             isAuthenticated: true
@@ -79,7 +83,12 @@ export const useAuthStore = create<AuthState>()(
           const freshUser = res.data.user
           if (freshUser) {
             set(state => ({
-              user: state.user ? { ...state.user, byvEnabled: freshUser.byvEnabled || false } : null
+              user: state.user ? {
+                ...state.user,
+                byvEnabled: freshUser.byvEnabled || false,
+                companyName: freshUser.companyName || state.user.companyName || null,
+                branchName: freshUser.branchName || state.user.branchName || null
+              } : null
             }))
           }
         } catch { /* silent — don't log out on failure */ }

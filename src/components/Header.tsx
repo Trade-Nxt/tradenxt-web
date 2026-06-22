@@ -196,7 +196,7 @@ export default function Header() {
               className="flex items-center gap-3 cursor-pointer flex-shrink-0"
               onClick={() => navigate('/home')}
             >
-              <img src={tradenxtLogo} alt="TradeNXT" className="h-8 w-auto object-contain" />
+              <img src={tradenxtLogo} alt="TradeNXT ™" className="h-8 w-auto object-contain" />
               <div className="hidden sm:block h-5 w-px bg-white/20" />
               <span className="hidden sm:block text-[11px] font-semibold text-white/40 uppercase tracking-widest">
                 Enterprise
@@ -205,7 +205,7 @@ export default function Header() {
 
             {/* Search */}
             <div ref={searchRef} className={`hidden md:flex relative items-center gap-2 px-3 py-1.5 rounded-lg border transition-all duration-200 flex-shrink-0 ${
-              searchFocused ? 'bg-white/12 border-white/25 w-96' : 'bg-white/6 border-white/10 w-72'
+              searchFocused ? 'bg-white/12 border-white/25 w-56' : 'bg-white/6 border-white/10 w-40'
             }`}>
               <Search className="w-3.5 h-3.5 text-white/35 flex-shrink-0" />
               <input
