@@ -5,7 +5,7 @@ import {
   Home, ShoppingBag, ClipboardList, FileText, TrendingUp,
   Building2, Users, CheckCircle, Wallet, Store, IndianRupee,
   ShoppingCart, Bell, LogOut, Menu, X, ChevronDown,
-  Search, Package
+  Search, Package, CreditCard, History
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 import { useCartStore } from '@/stores/cartStore';
@@ -45,6 +45,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     { name: 'Cart', href: '/cart', icon: ShoppingCart },
     { name: 'Orders', href: '/orders', icon: ClipboardList },
     { name: 'Invoices', href: '/invoices', icon: FileText },
+    { name: 'Payments', href: '/payments', icon: CreditCard },
+    { name: 'Wallet', href: '/wallet', icon: Wallet },
+    { name: 'Transactions', href: '/transactions', icon: History },
     { name: 'Analytics', href: '/analytics', icon: TrendingUp },
   ];
 

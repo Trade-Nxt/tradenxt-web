@@ -18,6 +18,9 @@ import ManageBranchBudgetPage from '@/pages/ManageBranchBudgetPage'
 import BranchUsersPage from '@/pages/BranchUsersPage'
 import InvoicesPage from '@/pages/InvoicesPage'
 import InvoiceDetailPage from '@/pages/InvoiceDetailPage'
+import PaymentsPage from '@/pages/PaymentsPage'
+import WalletPage from '@/pages/WalletPage'
+import TransactionsPage from '@/pages/TransactionsPage'
 import ManageUsersPage from '@/pages/ManageUsersPage'
 import CreateUserPage from '@/pages/CreateUserPage'
 import AnalyticsPage from '@/pages/AnalyticsPage'
@@ -126,6 +129,15 @@ function App() {
         } />
         <Route path="/invoices/:id" element={
           <ProtectedRoute><AppLayout><InvoiceDetailPage /></AppLayout></ProtectedRoute>
+        } />
+        <Route path="/payments" element={
+          <ProtectedRoute><AppLayout><PaymentsPage /></AppLayout></ProtectedRoute>
+        } />
+        <Route path="/wallet" element={
+          <ProtectedRoute><AppLayout><WalletPage /></AppLayout></ProtectedRoute>
+        } />
+        <Route path="/transactions" element={
+          <ProtectedRoute><AppLayout><TransactionsPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/analytics" element={
           <ProtectedRoute><AppLayout><AnalyticsPage /></AppLayout></ProtectedRoute>
