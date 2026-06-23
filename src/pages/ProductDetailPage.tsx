@@ -111,7 +111,7 @@ export default function ProductDetailPage() {
     .slice(0, 12);
 
   return (
-    <div>
+    <div style={{ zoom: 0.9 }}>
       {NotificationBanner}
       {/* Breadcrumb */}
       <div className="border-b border-slate-100 bg-white">
