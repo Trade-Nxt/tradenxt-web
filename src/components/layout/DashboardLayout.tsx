@@ -5,7 +5,7 @@ import {
   Home, ShoppingBag, ClipboardList, FileText, TrendingUp,
   Building2, Users, CheckCircle, Wallet, Store, IndianRupee,
   ShoppingCart, Bell, LogOut, Menu, X, ChevronDown,
-  Search, Package, CreditCard, History
+  Search, Package, CreditCard, History, Sparkles
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 import { useCartStore } from '@/stores/cartStore';
@@ -15,6 +15,7 @@ import awsLogo from '@/assets/aws-logo.webp';
 import api from '@/services/api';
 import { orderService } from '@/services/orderService';
 import HelpSupportModal from '@/components/HelpSupportModal';
+import ChatWidget from '@/components/ChatWidget';
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -52,6 +53,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     { name: 'Wallet', href: '/wallet', icon: Wallet },
     { name: 'Transactions', href: '/transactions', icon: History },
     { name: 'Analytics', href: '/analytics', icon: TrendingUp },
+    { name: 'ProcurAI', href: '/chat', icon: Sparkles },
   ];
 
   const adminNavigation = isCentralAdmin() ? [
@@ -168,6 +170,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   useEffect(() => {
     setSidebarOpen(false);
   }, [location.pathname]);
+
+  const chatPageActive = location.pathname === '/chat';
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -603,6 +607,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         </footer>
       </div>
       <HelpSupportModal open={showHelpModal} onClose={() => setShowHelpModal(false)} />
+      {!chatPageActive && <ChatWidget />}
     </div>
   );
 }

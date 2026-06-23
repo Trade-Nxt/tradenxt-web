@@ -24,6 +24,7 @@ import TransactionsPage from '@/pages/TransactionsPage'
 import ManageUsersPage from '@/pages/ManageUsersPage'
 import CreateUserPage from '@/pages/CreateUserPage'
 import AnalyticsPage from '@/pages/AnalyticsPage'
+import ChatPage from '@/pages/ChatPage'
 import BulkUploadPage from '@/pages/BulkUploadPage'
 import DeliveryChallanPage from '@/pages/DeliveryChallanPage'
 import HelpSupportPage from '@/pages/HelpSupportPage'
@@ -141,6 +142,9 @@ function App() {
         } />
         <Route path="/analytics" element={
           <ProtectedRoute><AppLayout><AnalyticsPage /></AppLayout></ProtectedRoute>
+        } />
+        <Route path="/chat" element={
+          <ProtectedRoute><AppLayout><ChatPage /></AppLayout></ProtectedRoute>
         } />
         
         {/* Central Admin Only Routes */}

@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ShoppingCart, Package, Wallet, BarChart3, ChevronRight, TrendingUp,
-  Users, Zap, Target, Award, Building2, CheckCircle2, Clock,
-  ArrowRight, Truck, AlertCircle
+  Users, Target, Award, Building2, CheckCircle2, Clock,
+  Truck, AlertCircle
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 import { orderService } from '@/services/orderService';
 import { budgetService } from '@/services/budgetService';
 import { branchService } from '@/services/branchService';
+import MiniAnalytics from '@/components/MiniAnalytics';
 
 export default function HomePage() {
   const navigate = useNavigate();
@@ -269,6 +270,9 @@ export default function HomePage() {
           )}
         </div>
       </div>
+
+      {/* Mini Analytics */}
+      <MiniAnalytics />
 
       {/* Main content grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
