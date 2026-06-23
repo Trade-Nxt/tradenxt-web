@@ -111,8 +111,10 @@ export default function ChatPage() {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ message: text, conversation_id: activeConvId })
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed');
+      const rawText = await res.text();
+      if (!rawText) throw new Error('Empty response from server. Please try again.');
+      const data = JSON.parse(rawText);
+      if (!res.ok) throw new Error(data.error || data.detail || 'Request failed');
 
       if (!activeConvId) {
         setActiveConvId(data.conversation_id);

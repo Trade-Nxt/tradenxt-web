@@ -45,8 +45,10 @@ export default function ChatWidget() {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ message: text, conversation_id: conversationId })
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed');
+      const text2 = await res.text();
+      if (!text2) throw new Error('Empty response from server. Please try again.');
+      const data = JSON.parse(text2);
+      if (!res.ok) throw new Error(data.error || data.detail || 'Request failed');
       setConversationId(data.conversation_id);
       setMessages(prev => [...prev, { id: (Date.now() + 1).toString(), role: 'assistant', content: data.reply, timestamp: new Date() }]);
     } catch (err: any) {
