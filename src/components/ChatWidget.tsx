@@ -21,7 +21,7 @@ export default function ChatWidget() {
   const { token } = useAuthStore();
   const navigate = useNavigate();
 
-  const chatbotUrl = import.meta.env.VITE_CHATBOT_URL || '/api/v1/chatbot';
+  const chatbotUrl = import.meta.env.VITE_CHATBOT_URL || `${import.meta.env.VITE_API_BASE_URL || ''}/chatbot` || '/api/v1/chatbot';
 
   const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
