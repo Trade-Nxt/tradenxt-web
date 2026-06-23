@@ -27,7 +27,7 @@ import AnalyticsPage from '@/pages/AnalyticsPage'
 import ChatPage from '@/pages/ChatPage'
 import BulkUploadPage from '@/pages/BulkUploadPage'
 import DeliveryChallanPage from '@/pages/DeliveryChallanPage'
-import HelpSupportPage from '@/pages/HelpSupportPage'
+
 import MyRateCardsPage from '@/pages/MyRateCardsPage'
 import MyVendorsPage from '@/pages/MyVendorsPage'
 import MyVendorMappingPage from '@/pages/MyVendorMappingPage'
@@ -211,7 +211,6 @@ function App() {
         } />
 
         {/* Default Route */}
-        <Route path="/help-support" element={<HelpSupportPage />} />
         <Route path="/" element={<Navigate to={isAuthenticated ? "/home" : "/login"} replace />} />
       </Routes>
     </div>

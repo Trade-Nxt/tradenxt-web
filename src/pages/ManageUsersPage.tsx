@@ -233,22 +233,34 @@ export default function ManageUsersPage() {
                   )}
                 </div>
 
+                {/* Role & Branch Badges */}
+                <div className="flex flex-wrap gap-2 mb-3">
+                  {user.role === 'central_admin' ? (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-lg">
+                      <Shield className="w-3 h-3" /> Central Admin
+                    </span>
+                  ) : user.role === 'branch_admin' ? (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200 px-2.5 py-1 rounded-lg">
+                      <Building2 className="w-3 h-3" /> Branch Admin
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-slate-50 text-slate-600 border border-slate-200 px-2.5 py-1 rounded-lg">
+                      <Shield className="w-3 h-3" /> {user.role?.replace('_', ' ') || 'User'}
+                    </span>
+                  )}
+                  {user.branchId && (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-1 rounded-lg">
+                      <Building2 className="w-3 h-3" /> {user.branchId.branchName}
+                    </span>
+                  )}
+                </div>
+
                 {/* Details */}
                 <div className="space-y-2 text-xs mb-4">
                   {(user as any).phone && (
                     <div className="flex items-center gap-2 text-slate-600">
                       <Phone className="w-3.5 h-3.5 text-slate-400" />
                       <span>{(user as any).phone}</span>
-                    </div>
-                  )}
-                  <div className="flex items-center gap-2 text-slate-600">
-                    <Shield className="w-3.5 h-3.5 text-slate-400" />
-                    <span className="capitalize">{user.role?.replace('_', ' ') || 'User'}</span>
-                  </div>
-                  {user.branchId && (
-                    <div className="flex items-center gap-2 text-slate-600">
-                      <Building2 className="w-3.5 h-3.5 text-slate-400" />
-                      <span>{user.branchId.branchName} <span className="text-slate-400">({user.branchId.branchCode})</span></span>
                     </div>
                   )}
                   <div className="flex items-center gap-2 text-slate-400">

@@ -27,7 +27,7 @@ export interface UpdateUserData {
 export const userService = {
   // Get all users directly
   getAllUsers: async () => {
-    const response = await api.get('/users');
+    const response = await api.get('/users', { params: { limit: 500 } });
     return response.data;
   },
 

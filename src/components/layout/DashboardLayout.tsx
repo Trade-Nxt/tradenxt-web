@@ -5,7 +5,7 @@ import {
   Home, ShoppingBag, ClipboardList, FileText, TrendingUp,
   Building2, Users, CheckCircle, Wallet, Store, IndianRupee,
   ShoppingCart, Bell, LogOut, Menu, X, ChevronDown,
-  Search, Package, CreditCard, History, Sparkles
+  Search, Package, CreditCard, History, Sparkles, HelpCircle, Shield
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 import { useCartStore } from '@/stores/cartStore';
@@ -559,6 +559,24 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                           <div className="my-1 border-t border-slate-100" />
                         </>
                       )}
+                      <button
+                        onClick={() => { setShowHelpModal(true); setShowUserDropdown(false); }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-colors"
+                      >
+                        <HelpCircle className="w-4 h-4 text-slate-400" />
+                        Help & Support
+                      </button>
+                      <a
+                        href="/privacy-policy.pdf"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setShowUserDropdown(false)}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-colors"
+                      >
+                        <Shield className="w-4 h-4 text-slate-400" />
+                        Privacy Policy
+                      </a>
+                      <div className="my-1 border-t border-slate-100" />
                       <button
                         onClick={handleLogout}
                         className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-rose-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
