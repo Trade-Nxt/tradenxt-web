@@ -1,15 +1,8 @@
 import axios from 'axios';
 
-// Environment-based API URL configuration
 const getApiUrl = () => {
-  if (import.meta.env.VITE_API_BASE_URL) {
-    return import.meta.env.VITE_API_BASE_URL;
-  }
-  if (import.meta.env.DEV) {
-    return '/api/v1';
-  }
-  // Production fallback
-  return 'https://tradenxt-server.azurewebsites.net/api/v1';
+  if (import.meta.env.VITE_API_BASE_URL) return import.meta.env.VITE_API_BASE_URL;
+  return '/api/v1';
 };
 
 const API_URL = getApiUrl();

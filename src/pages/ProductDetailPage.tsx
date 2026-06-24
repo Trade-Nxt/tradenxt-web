@@ -51,8 +51,7 @@ export default function ProductDetailPage() {
 
   const getApiUrl = () => {
     if (import.meta.env.VITE_API_BASE_URL) return import.meta.env.VITE_API_BASE_URL;
-    if (import.meta.env.DEV) return '/api/v1';
-    return 'https://tradenxt-server.azurewebsites.net/api/v1';
+    return '/api/v1';
   };
 
   const fetchProduct = async () => {
