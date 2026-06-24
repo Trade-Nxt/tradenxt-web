@@ -241,7 +241,7 @@ export default function ManageUsersPage() {
                     </span>
                   ) : user.role === 'branch_admin' ? (
                     <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200 px-2.5 py-1 rounded-lg">
-                      <Building2 className="w-3 h-3" /> Branch Admin
+                      <Building2 className="w-3 h-3" /> Branch Admin{user.customerId?.customerType === 'main_admin' && !user.branchId ? ' - Headquarters' : ''}
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-slate-50 text-slate-600 border border-slate-200 px-2.5 py-1 rounded-lg">
