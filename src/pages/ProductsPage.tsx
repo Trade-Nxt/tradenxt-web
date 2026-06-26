@@ -565,12 +565,12 @@ export default function ProductsPage() {
                   <div
                     key={p._id}
                     onClick={() => navigate(`/product/${p._id}`)}
-                    className="group bg-white rounded-2xl border border-slate-100 overflow-hidden hover:border-primary/40 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col"
+                    className="group bg-white rounded-2xl border border-slate-100 overflow-hidden hover:border-primary/40 hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col shadow-md"
                   >
                     {/* top accent */}
                     <div className="h-0.5 w-full gradient-brand" />
                     {/* Image */}
-                    <div className="relative overflow-hidden" style={{ height: '180px', background: 'linear-gradient(135deg, hsl(210,30%,96%) 0%, hsl(267,20%,94%) 100%)' }}>
+                    <div className="relative overflow-hidden bg-white" style={{ height: '180px' }}>
                       {p.images?.[0]?.url ? (
                         <img
                           src={p.images[0].url}
@@ -578,7 +578,7 @@ export default function ProductsPage() {
                           className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-300"
                         />
                       ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center text-slate-400" style={{ background: 'linear-gradient(135deg, hsl(210,30%,96%) 0%, hsl(267,20%,94%) 100%)' }}>
+                        <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 bg-slate-50">
                           <Package className="w-8 h-8 mb-1" />
                           <span className="text-[10px]">No image</span>
                         </div>
