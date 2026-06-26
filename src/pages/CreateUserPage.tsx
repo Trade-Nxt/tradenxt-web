@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Save, CheckCircle, AlertCircle } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 import { useUserStore } from '@/stores/userStore';
 import { userService } from '@/services/userService';
+import { branchService } from '@/services/branchService';
 import { useNotification } from '@/hooks/useNotification';
 
 interface CreateUserForm {
@@ -13,6 +14,7 @@ interface CreateUserForm {
   contactNo: string;
   departmentName: string;
   designation: string;
+  branchId: string;
   branchName: string;
   branchLocation: string;
 }
@@ -30,11 +32,23 @@ export default function CreateUserPage() {
   const [loading, setLoading] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [error, setError] = useState('');
+  const [branches, setBranches] = useState<any[]>([]);
   const [formData, setFormData] = useState<CreateUserForm>({
     firstName: '', lastName: '', email: '', contactNo: '',
-    departmentName: '', designation: '', branchName: '', branchLocation: ''
+    departmentName: '', designation: '', branchId: '', branchName: '', branchLocation: ''
   });
   const [errors, setErrors] = useState<Partial<CreateUserForm>>({});
+
+  useEffect(() => {
+    const fetchBranches = async () => {
+      try {
+        const customerId = useAuthStore.getState().user?.customerId || '';
+        const data = await branchService.getBranches(customerId);
+        setBranches(data.branches || []);
+      } catch { /* silent */ }
+    };
+    fetchBranches();
+  }, []);
 
   if (!isMainAdmin()) {
     navigate('/home');
@@ -51,8 +65,7 @@ export default function CreateUserPage() {
     else if (!/^\d{10}$/.test(formData.contactNo.replace(/\D/g, ''))) newErrors.contactNo = 'Enter a valid 10-digit number';
     if (!formData.departmentName.trim()) newErrors.departmentName = 'Department is required';
     if (!formData.designation.trim()) newErrors.designation = 'Designation is required';
-    if (!formData.branchName.trim()) newErrors.branchName = 'Branch name is required';
-    if (!formData.branchLocation.trim()) newErrors.branchLocation = 'Branch location is required';
+    if (!formData.branchId) newErrors.branchName = 'Branch selection is required';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -64,7 +77,18 @@ export default function CreateUserPage() {
 
     setLoading(true);
     try {
-      await userService.createUser(formData);
+      const payload: any = {
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        email: formData.email,
+        contactNo: formData.contactNo,
+        departmentName: formData.departmentName,
+        designation: formData.designation,
+        role: 'branch_admin',
+        userType: 'branch_admin',
+        branchId: formData.branchId || undefined,
+      };
+      await userService.createUser(payload as any);
       addUser({
         userName: `${formData.firstName} ${formData.lastName}`,
         contactNo: formData.contactNo,
@@ -216,27 +240,39 @@ export default function CreateUserPage() {
         {/* Branch Details */}
         <div className={sectionClass}>
           <div>
-            <h2 className={sectionTitle}>Branch Details</h2>
-            <p className={sectionSub}>Branch assignment and location</p>
+            <h2 className={sectionTitle}>Branch Assignment</h2>
+            <p className={sectionSub}>Select the branch this user belongs to</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
+            <div className="md:col-span-2">
               <label className="block text-sm font-medium text-slate-700 mb-1">
-                Branch Name <span className="text-red-500">*</span>
+                Branch <span className="text-red-500">*</span>
               </label>
-              <input type="text" value={formData.branchName}
-                onChange={e => handleInputChange('branchName', e.target.value)}
-                placeholder="e.g. Mumbai Branch" className={inputClass(errors.branchName)} />
+              <select
+                value={formData.branchId}
+                onChange={e => {
+                  const selected = branches.find(b => b._id === e.target.value);
+                  setFormData(prev => ({
+                    ...prev,
+                    branchId: e.target.value,
+                    branchName: selected?.branchName || '',
+                    branchLocation: selected?.billToAddress?.city || selected?.addresses?.billing?.city || ''
+                  }));
+                  if (errors.branchName) setErrors(prev => ({ ...prev, branchName: undefined }));
+                }}
+                className={inputClass(errors.branchName)}
+              >
+                <option value="">Select a branch...</option>
+                {branches.map(b => (
+                  <option key={b._id} value={b._id}>
+                    {b.branchName} {b.billToAddress?.city ? `— ${b.billToAddress.city}` : ''}
+                  </option>
+                ))}
+              </select>
               {errors.branchName && <p className="text-xs text-red-500 mt-1">{errors.branchName}</p>}
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                Branch Location <span className="text-red-500">*</span>
-              </label>
-              <input type="text" value={formData.branchLocation}
-                onChange={e => handleInputChange('branchLocation', e.target.value)}
-                placeholder="e.g. Andheri West" className={inputClass(errors.branchLocation)} />
-              {errors.branchLocation && <p className="text-xs text-red-500 mt-1">{errors.branchLocation}</p>}
+              {branches.length === 0 && (
+                <p className="text-xs text-amber-600 mt-1">No branches found. Please create a branch first.</p>
+              )}
             </div>
           </div>
         </div>

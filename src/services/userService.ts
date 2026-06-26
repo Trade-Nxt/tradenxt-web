@@ -5,10 +5,13 @@ export interface CreateUserData {
   lastName: string;
   email: string;
   contactNo: string;
-  departmentName: string;
-  designation: string;
-  branchName: string;
-  branchLocation: string;
+  departmentName?: string;
+  designation?: string;
+  branchId?: string;
+  branchName?: string;
+  branchLocation?: string;
+  role?: string;
+  userType?: string;
 }
 
 export interface UpdateUserData {
