@@ -5,7 +5,7 @@ import {
   Home, ShoppingBag, ClipboardList, FileText, TrendingUp,
   Building2, Users, CheckCircle, Wallet, Store, IndianRupee,
   ShoppingCart, Bell, LogOut, Menu, X, ChevronDown,
-  Search, Package, CreditCard, History, Sparkles, HelpCircle, Shield
+  Search, Package, CreditCard, History, Sparkles, HelpCircle, Shield, Zap
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 import { useCartStore } from '@/stores/cartStore';
@@ -15,16 +15,22 @@ import awsLogo from '@/assets/aws-logo.webp';
 import api from '@/services/api';
 import { orderService } from '@/services/orderService';
 import HelpSupportModal from '@/components/HelpSupportModal';
-import ChatWidget from '@/components/ChatWidget';
+// import ChatWidget from '@/components/ChatWidget';
 
 interface DashboardLayoutProps {
   children: ReactNode;
 }
 
+const UPCOMING_FEATURES = [
+  'AI Chatbot',
+  'AI Document Verification',
+];
+
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
+  const [showUpcoming, setShowUpcoming] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<{ products: any[]; orders: any[] }>({ products: [], orders: [] });
@@ -39,6 +45,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const notificationRef = useRef<HTMLDivElement>(null);
   const userDropdownRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
+  const upcomingRef = useRef<HTMLDivElement>(null);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const refreshBYVStatusRef = useRef(refreshBYVStatus);
   refreshBYVStatusRef.current = refreshBYVStatus;
@@ -53,7 +60,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     { name: 'Wallet', href: '/wallet', icon: Wallet },
     { name: 'Transactions', href: '/transactions', icon: History },
     { name: 'Analytics', href: '/analytics', icon: TrendingUp },
-    { name: 'ProcurAI', href: '/chat', icon: Sparkles },
+    // { name: 'ProcurAI', href: '/chat', icon: Sparkles },
   ];
 
   const adminNavigation = isCentralAdmin() ? [
@@ -105,6 +112,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       }
       if (userDropdownRef.current && !userDropdownRef.current.contains(e.target as Node)) {
         setShowUserDropdown(false);
+      }
+      if (upcomingRef.current && !upcomingRef.current.contains(e.target as Node)) {
+        setShowUpcoming(false);
       }
     };
     document.addEventListener('mousedown', handler);
@@ -171,7 +181,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     setSidebarOpen(false);
   }, [location.pathname]);
 
-  const chatPageActive = location.pathname === '/chat';
+  // const chatPageActive = location.pathname === '/chat';
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -418,6 +428,31 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
             {/* Right: actions */}
             <div className="flex items-center gap-1.5 flex-shrink-0">
+              {/* Upcoming Features */}
+              <div ref={upcomingRef} className="relative">
+                <button
+                  onClick={() => setShowUpcoming(v => !v)}
+                  className="relative flex items-center justify-center w-9 h-9 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-700 transition-all"
+                  title="Upcoming Features"
+                >
+                  <Zap className="w-[18px] h-[18px]" />
+                  <span className="absolute -top-1 -right-1 flex items-center justify-center w-3.5 h-3.5 bg-amber-500 text-white text-[9px] font-bold rounded-full">!</span>
+                </button>
+                {showUpcoming && (
+                  <div className="absolute right-0 mt-2 w-56 bg-white border border-slate-200 rounded-xl shadow-2xl z-50 p-3 animate-slide-down">
+                    <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide mb-2">Upcoming Features</p>
+                    <ul className="space-y-1.5">
+                      {UPCOMING_FEATURES.map(f => (
+                        <li key={f} className="flex items-center gap-2 text-sm text-slate-700">
+                          <span className="w-1.5 h-1.5 rounded-full bg-amber-400 flex-shrink-0" />
+                          {f}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+
               {/* Cart */}
               <button
                 onClick={() => navigate('/cart')}
@@ -625,7 +660,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         </footer>
       </div>
       <HelpSupportModal open={showHelpModal} onClose={() => setShowHelpModal(false)} />
-      {!chatPageActive && <ChatWidget />}
+      {/* {!chatPageActive && <ChatWidget />} */}
     </div>
   );
 }
