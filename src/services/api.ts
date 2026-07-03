@@ -40,7 +40,7 @@ api.interceptors.response.use(
       // if the token was just set and hasn't propagated yet
       if (!url.includes('/auth/login') && !url.includes('/auth/me')) {
         useAuthStore.getState().logout()
-        window.location.href = '/login'
+        window.location.href = import.meta.env.VITE_LOGIN_URL || 'http://localhost:5175'
       }
     }
     return Promise.reject(error)

@@ -1,17 +1,4 @@
-import axios from 'axios';
-
-const getApiUrl = () => {
-  if (import.meta.env.VITE_API_BASE_URL) return import.meta.env.VITE_API_BASE_URL;
-  return '/api/v1';
-};
-
-const API_URL = getApiUrl();
-
-const getAuthHeader = () => {
-  const storage = localStorage.getItem('auth-storage');
-  const token = storage ? JSON.parse(storage).state?.token : '';
-  return { Authorization: `Bearer ${token}` };
-};
+import api from './api';
 
 export interface Address {
   addressLine1: string;
@@ -37,45 +24,62 @@ export interface Branch {
   createdAt: string;
 }
 
+const getApiUrl = () => {
+  if (import.meta.env.VITE_API_BASE_URL) return import.meta.env.VITE_API_BASE_URL;
+  return '/api/v1';
+};
+
+const API_URL = getApiUrl();
+
 export const branchService = {
   getBranches: async (customerId: string, params?: { page?: number; limit?: number; search?: string }) => {
     const endpoint = customerId
-      ? `${API_URL}/customers/${customerId}/branches`
-      : `${API_URL}/branches`;
-    const response = await axios.get(endpoint, { headers: getAuthHeader(), params });
+      ? `/customers/${customerId}/branches`
+      : `/branches`;
+    const response = await api.get(endpoint, { params });
     return response.data;
   },
 
   getBranchById: async (branchId: string) => {
-    const response = await axios.get(`${API_URL}/branches/${branchId}`, { headers: getAuthHeader() });
+    const response = await api.get(`/branches/${branchId}`);
     return response.data;
   },
 
   createBranch: async (customerId: string, branchData: any) => {
     const endpoint = customerId
-      ? `${API_URL}/customers/${customerId}/branches`
-      : `${API_URL}/branches`;
-    const response = await axios.post(endpoint, branchData, { headers: getAuthHeader() });
+      ? `/customers/${customerId}/branches`
+      : `/branches`;
+    const response = await api.post(endpoint, branchData);
     return response.data;
   },
 
   updateBranch: async (branchId: string, branchData: any) => {
-    const response = await axios.patch(`${API_URL}/branches/${branchId}`, branchData, { headers: getAuthHeader() });
+    const response = await api.patch(`/branches/${branchId}`, branchData);
     return response.data;
   },
 
   deleteBranch: async (branchId: string) => {
-    const response = await axios.delete(`${API_URL}/branches/${branchId}`, { headers: getAuthHeader() });
+    const response = await api.delete(`/branches/${branchId}`);
     return response.data;
   },
 
   getBranchUsers: async (branchId: string) => {
-    const response = await axios.get(`${API_URL}/branches/${branchId}/users`, { headers: getAuthHeader() });
+    const response = await api.get(`/branches/${branchId}/users`);
     return response.data;
   },
 
   createBranchUser: async (branchId: string, userData: any) => {
-    const response = await axios.post(`${API_URL}/branches/${branchId}/users`, userData, { headers: getAuthHeader() });
+    const response = await api.post(`/branches/${branchId}/users`, userData);
+    return response.data;
+  },
+
+  updateBranchUser: async (branchId: string, userId: string, userData: any) => {
+    const response = await api.put(`/branches/${branchId}/users/${userId}`, userData);
+    return response.data;
+  },
+
+  deleteBranchUser: async (branchId: string, userId: string) => {
+    const response = await api.delete(`/branches/${branchId}/users/${userId}`);
     return response.data;
   }
 };

@@ -4,7 +4,6 @@ import { ArrowLeft, Save, CheckCircle, AlertCircle } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 import { useUserStore } from '@/stores/userStore';
 import { userService } from '@/services/userService';
-import { branchService } from '@/services/branchService';
 import { useNotification } from '@/hooks/useNotification';
 
 interface CreateUserForm {
@@ -14,9 +13,6 @@ interface CreateUserForm {
   contactNo: string;
   departmentName: string;
   designation: string;
-  branchId: string;
-  branchName: string;
-  branchLocation: string;
 }
 
 const inputClass = (err?: string) =>
@@ -32,28 +28,15 @@ export default function CreateUserPage() {
   const [loading, setLoading] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [error, setError] = useState('');
-  const [branches, setBranches] = useState<any[]>([]);
   const [formData, setFormData] = useState<CreateUserForm>({
     firstName: '', lastName: '', email: '', contactNo: '',
-    departmentName: '', designation: '', branchId: '', branchName: '', branchLocation: ''
+    departmentName: '', designation: ''
   });
   const [errors, setErrors] = useState<Partial<CreateUserForm>>({});
 
   useEffect(() => {
-    const fetchBranches = async () => {
-      try {
-        const customerId = useAuthStore.getState().user?.customerId || '';
-        const data = await branchService.getBranches(customerId);
-        setBranches(data.branches || []);
-      } catch { /* silent */ }
-    };
-    fetchBranches();
+    if (!isMainAdmin()) { navigate('/home'); }
   }, []);
-
-  if (!isMainAdmin()) {
-    navigate('/home');
-    return null;
-  }
 
   const validateForm = (): boolean => {
     const newErrors: Partial<CreateUserForm> = {};
@@ -65,7 +48,6 @@ export default function CreateUserPage() {
     else if (!/^\d{10}$/.test(formData.contactNo.replace(/\D/g, ''))) newErrors.contactNo = 'Enter a valid 10-digit number';
     if (!formData.departmentName.trim()) newErrors.departmentName = 'Department is required';
     if (!formData.designation.trim()) newErrors.designation = 'Designation is required';
-    if (!formData.branchId) newErrors.branchName = 'Branch selection is required';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -84,9 +66,8 @@ export default function CreateUserPage() {
         contactNo: formData.contactNo,
         departmentName: formData.departmentName,
         designation: formData.designation,
-        role: 'branch_admin',
-        userType: 'branch_admin',
-        branchId: formData.branchId || undefined,
+        role: 'central_admin',
+        userType: 'central_admin',
       };
       await userService.createUser(payload as any);
       addUser({
@@ -94,8 +75,6 @@ export default function CreateUserPage() {
         contactNo: formData.contactNo,
         departmentName: formData.departmentName,
         designation: formData.designation,
-        branchName: formData.branchName,
-        branchLocation: formData.branchLocation
       });
       setShowSuccess(true);
     } catch (err: any) {
@@ -133,7 +112,6 @@ export default function CreateUserPage() {
               <p><span className="font-medium text-slate-700">Name:</span> {formData.firstName} {formData.lastName}</p>
               <p><span className="font-medium text-slate-700">Email:</span> {formData.email}</p>
               <p><span className="font-medium text-slate-700">Department:</span> {formData.departmentName}</p>
-              <p><span className="font-medium text-slate-700">Branch:</span> {formData.branchName}</p>
             </div>
             <button onClick={() => navigate('/manage-users')}
               className="w-full bg-slate-800 hover:bg-white hover:text-slate-800 border-2 border-slate-800 text-white font-semibold py-3 rounded-xl text-sm transition-all hover:shadow-lg">
@@ -150,7 +128,7 @@ export default function CreateUserPage() {
         </button>
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Create New User</h1>
-          <p className="text-sm text-slate-500 mt-0.5">Add a new user with all required details</p>
+          <p className="text-sm text-slate-500 mt-0.5">Add a new headquarters user</p>
         </div>
       </div>
 
@@ -237,45 +215,8 @@ export default function CreateUserPage() {
           </div>
         </div>
 
-        {/* Branch Details */}
-        <div className={sectionClass}>
-          <div>
-            <h2 className={sectionTitle}>Branch Assignment</h2>
-            <p className={sectionSub}>Select the branch this user belongs to</p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                Branch <span className="text-red-500">*</span>
-              </label>
-              <select
-                value={formData.branchId}
-                onChange={e => {
-                  const selected = branches.find(b => b._id === e.target.value);
-                  setFormData(prev => ({
-                    ...prev,
-                    branchId: e.target.value,
-                    branchName: selected?.branchName || '',
-                    branchLocation: selected?.billToAddress?.city || selected?.addresses?.billing?.city || ''
-                  }));
-                  if (errors.branchName) setErrors(prev => ({ ...prev, branchName: undefined }));
-                }}
-                className={inputClass(errors.branchName)}
-              >
-                <option value="">Select a branch...</option>
-                {branches.map(b => (
-                  <option key={b._id} value={b._id}>
-                    {b.branchName} {b.billToAddress?.city ? `— ${b.billToAddress.city}` : ''}
-                  </option>
-                ))}
-              </select>
-              {errors.branchName && <p className="text-xs text-red-500 mt-1">{errors.branchName}</p>}
-              {branches.length === 0 && (
-                <p className="text-xs text-amber-600 mt-1">No branches found. Please create a branch first.</p>
-              )}
-            </div>
-          </div>
-        </div>
+        {/* Branch Details section removed — HQ users have no branch assignment.
+            Branch users are created from the branch's own Users page. */}
 
         {/* Actions */}
         <div className="flex gap-3 pt-2">

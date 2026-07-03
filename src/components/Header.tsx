@@ -159,7 +159,8 @@ export default function Header() {
     setShowSearchResults(false);
   };
 
-  const handleLogout = () => { logout(); navigate('/login'); };
+  const LOGIN_URL = import.meta.env.VITE_LOGIN_URL || 'http://localhost:5175';
+  const handleLogout = () => { logout(); window.location.href = LOGIN_URL; };
   const isActive = (path: string) => location.pathname === path;
 
   const adminNavItems = isCentralAdmin() ? [

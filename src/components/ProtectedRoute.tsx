@@ -30,8 +30,10 @@ export function ProtectedRoute({
   })
 
   if (!hasToken) {
-    console.log('[ProtectedRoute] ❌ REDIRECTING TO /login — no token found')
-    return <Navigate to="/login" replace />
+    console.log('[ProtectedRoute] ❌ REDIRECTING TO LOGIN — no token found')
+    const loginUrl = import.meta.env.VITE_LOGIN_URL || 'http://localhost:5175'
+    window.location.href = `${loginUrl}?tab=client`
+    return null
   }
 
   // Check role-based access

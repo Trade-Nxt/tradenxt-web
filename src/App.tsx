@@ -49,6 +49,26 @@ function App() {
   const { isAuthenticated, user } = useAuthStore()
   const [hydrated, setHydrated] = useState(false)
 
+  // Ingest token from URL when arriving from tradenxt-login
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const tokenFromUrl = params.get('token')
+    if (tokenFromUrl) {
+      const userParam = params.get('user')
+      let userData: any = null
+      if (userParam) {
+        try { userData = JSON.parse(atob(userParam)) } catch {}
+      }
+      localStorage.setItem('authToken', tokenFromUrl)
+      useAuthStore.setState({
+        token: tokenFromUrl,
+        isAuthenticated: true,
+        ...(userData ? { user: userData } : {})
+      })
+      window.history.replaceState({}, document.title, window.location.pathname)
+    }
+  }, [])
+
   // Wait for zustand to hydrate from localStorage
   useEffect(() => {
     const unsub = useAuthStore.persist.onFinishHydration(() => {
@@ -100,8 +120,8 @@ function App() {
     <div className="min-h-screen bg-slate-50">
       <NavigationProgress />
       <Routes>
-        {/* Public Routes */}
-        <Route path="/login" element={isAuthenticated ? <Navigate to="/home" replace /> : <LoginPage />} />
+        {/* Public Routes — redirect to tradenxt-login */}
+        <Route path="/login" element={<Navigate to={isAuthenticated ? "/home" : (import.meta.env.VITE_LOGIN_URL || 'http://localhost:5175') + '?tab=client'} replace />} />
         
         {/* Common Routes - All authenticated users */}
         <Route path="/home" element={

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Users, Plus, Search, Eye, Trash2, UserCheck, UserX, X, Save, User, Phone, Building2, Briefcase, AlertTriangle, Shield, Mail, Calendar, Filter } from 'lucide-react';
+import { Users, Plus, Search, Pencil, Trash2, UserCheck, X, Save, Building2, AlertTriangle, Shield, Filter } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 import { useUserStore } from '@/stores/userStore';
 import { userService } from '@/services/userService';
@@ -9,20 +9,15 @@ import { useNotification } from '@/hooks/useNotification';
 interface EditUserForm {
   firstName: string;
   lastName: string;
-  email: string;
-  contactNo: string;
-  departmentName: string;
-  designation: string;
-  branchName: string;
-  branchLocation: string;
-  role: string;
-  status: 'active' | 'inactive';
+  phone: string;
+  password: string;
+  changePassword: boolean;
 }
 
 export default function ManageUsersPage() {
   const { notify, NotificationBanner } = useNotification();
   const navigate = useNavigate();
-  const { isMainAdmin } = useAuthStore();
+  const { isCentralAdmin } = useAuthStore();
   const { users } = useUserStore();
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -31,14 +26,13 @@ export default function ManageUsersPage() {
   const [showModal, setShowModal] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [userToDelete, setUserToDelete] = useState<any>(null);
-  const [editMode, setEditMode] = useState(false);
   const [editForm, setEditForm] = useState<EditUserForm>({
-    firstName: '', lastName: '', email: '', contactNo: '',
-    departmentName: '', designation: '', branchName: '', branchLocation: '', role: '', status: 'active'
+    firstName: '', lastName: '', phone: '', password: '', changePassword: false,
   });
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!isMainAdmin()) { navigate('/home'); return; }
+    if (!isCentralAdmin()) { navigate('/home'); return; }
     fetchUsers();
   }, []);
 
@@ -61,15 +55,9 @@ export default function ManageUsersPage() {
     return matchesSearch && matchesRole;
   });
 
-  const handleViewUser = (user: any) => {
+  const handleEditUser = (user: any) => {
     setSelectedUser(user);
-    setEditForm({
-      firstName: user.firstName, lastName: user.lastName, email: user.email,
-      contactNo: user.contactNo || '', departmentName: user.departmentName || '',
-      designation: user.designation || '', branchName: user.branchId?.branchName || '',
-      branchLocation: user.branchLocation || '', role: user.role, status: user.isActive ? 'active' : (user.status || 'active')
-    });
-    setEditMode(false);
+    setEditForm({ firstName: user.firstName, lastName: user.lastName, phone: user.phone || '', password: '', changePassword: false });
     setShowModal(true);
   };
 
@@ -87,17 +75,24 @@ export default function ManageUsersPage() {
   };
 
   const handleSaveUser = async () => {
+    setSaving(true);
     try {
-      const response = await userService.updateUser(selectedUser._id, editForm);
+      const payload: any = {
+        firstName: editForm.firstName,
+        lastName: editForm.lastName,
+        contactNo: editForm.phone,
+      };
+      if (editForm.changePassword && editForm.password.length >= 8) {
+        payload.password = editForm.password;
+      }
+      const response = await userService.updateUser(selectedUser._id, payload);
       if (response.user) {
         const { updateUser } = useUserStore.getState();
-        updateUser(selectedUser._id, editForm);
+        updateUser(selectedUser._id, { firstName: editForm.firstName, lastName: editForm.lastName });
         setShowModal(false);
-        setEditMode(false);
-      } else {
-        notify.error('Failed to update user');
-      }
+      } else notify.error('Failed to update user');
     } catch { notify.error('Failed to update user.'); }
+    finally { setSaving(false); }
   };
 
   const activeUsers = users.filter(u => u.status === 'active' || (u as any).isActive).length;
@@ -198,95 +193,87 @@ export default function ManageUsersPage() {
         </div>
       </div>
 
-      {/* User Cards Grid */}
+      {/* User List */}
       {filteredUsers.length === 0 ? (
-        <div className="bg-white border border-slate-100 rounded-2xl shadow-md p-16 text-center">
-          <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-            <Users className="w-8 h-8 text-slate-300" />
-          </div>
-          <h3 className="text-lg font-bold text-slate-900 mb-2">No users found</h3>
-          <p className="text-slate-500 text-sm">Try adjusting your search or filter criteria</p>
+        <div className="bg-white border border-slate-100 rounded-2xl shadow-sm p-12 text-center">
+          <Users className="w-10 h-10 text-slate-200 mx-auto mb-3" />
+          <p className="text-sm font-medium text-slate-500">No users found</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredUsers.map((user) => (
-            <div key={user._id} className="bg-white border border-slate-100 rounded-2xl shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden group">
-              <div className="h-1 w-full bg-gradient-to-r from-cyan-500 to-purple-600" />
-              <div className="p-5">
-                {/* User header */}
-                <div className="flex items-start justify-between mb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 bg-gradient-to-br from-sky-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-md">
-                      <span className="text-white text-xs font-bold">
-                        {user.firstName?.charAt(0)}{user.lastName?.charAt(0)}
-                      </span>
+        <div className="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
+          {/* Table header */}
+          <div className="grid grid-cols-[2fr_2fr_1.5fr_1.5fr_1fr_0.8fr_auto] gap-4 px-4 py-2.5 bg-slate-50 border-b border-slate-100 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+            <span>User</span>
+            <span>Email</span>
+            <span>Role</span>
+            <span>Location</span>
+            <span>Phone</span>
+            <span>Status</span>
+            <span className="w-16">Actions</span>
+          </div>
+          <div className="divide-y divide-slate-50">
+            {filteredUsers.map((user) => {
+              const isActive = (user as any).isActive || user.status === 'active';
+              const branchDoc = user.branchId as any;
+              const locationLabel = branchDoc
+                ? (branchDoc.branchName || branchDoc.companyName)
+                : 'Headquarters';
+              const isBranch = !!branchDoc;
+              const initials = `${user.firstName?.charAt(0) || ''}${user.lastName?.charAt(0) || ''}`;
+              return (
+                <div key={user._id}
+                  className="grid grid-cols-[2fr_2fr_1.5fr_1.5fr_1fr_0.8fr_auto] gap-4 px-4 py-3 items-center hover:bg-slate-50/60 transition-colors group">
+                  {/* Name + avatar */}
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shrink-0">
+                      <span className="text-[10px] font-bold text-white">{initials}</span>
                     </div>
-                    <div>
-                      <h3 className="text-sm font-bold text-slate-900">{user.firstName} {user.lastName}</h3>
-                      <p className="text-xs text-slate-400">{user.email}</p>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-slate-900 truncate">{user.firstName} {user.lastName}</p>
+                      <p className="text-[10px] text-slate-400">
+                        Joined {new Date(user.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      </p>
                     </div>
                   </div>
-                  {(user.status === 'active' || (user as any).isActive) ? (
-                    <span className="text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">Active</span>
-                  ) : (
-                    <span className="text-[10px] font-bold bg-slate-100 text-slate-500 border border-slate-200 px-2 py-0.5 rounded-full">Inactive</span>
-                  )}
-                </div>
-
-                {/* Role & Branch Badges */}
-                <div className="flex flex-wrap gap-2 mb-3">
-                  {user.role === 'central_admin' ? (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-lg">
-                      <Shield className="w-3 h-3" /> Central Admin
-                    </span>
-                  ) : user.role === 'branch_admin' ? (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200 px-2.5 py-1 rounded-lg">
-                      <Building2 className="w-3 h-3" /> Branch Admin{user.customerId?.customerType === 'main_admin' && !user.branchId ? ' - Headquarters' : ''}
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-slate-50 text-slate-600 border border-slate-200 px-2.5 py-1 rounded-lg">
-                      <Shield className="w-3 h-3" /> {user.role?.replace('_', ' ') || 'User'}
-                    </span>
-                  )}
-                  {user.branchId && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-1 rounded-lg">
-                      <Building2 className="w-3 h-3" /> {user.branchId.branchName}
-                    </span>
-                  )}
-                </div>
-
-                {/* Details */}
-                <div className="space-y-2 text-xs mb-4">
-                  {(user as any).phone && (
-                    <div className="flex items-center gap-2 text-slate-600">
-                      <Phone className="w-3.5 h-3.5 text-slate-400" />
-                      <span>{(user as any).phone}</span>
-                    </div>
-                  )}
-                  <div className="flex items-center gap-2 text-slate-400">
-                    <Calendar className="w-3.5 h-3.5" />
-                    <span>Joined {new Date(user.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                  {/* Email */}
+                  <p className="text-xs text-slate-500 truncate">{user.email}</p>
+                  {/* Role */}
+                  <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md w-fit ${
+                    user.role === 'central_admin' ? 'bg-indigo-50 text-indigo-700' : 'bg-violet-50 text-violet-700'
+                  }`}>
+                    <Shield className="w-2.5 h-2.5" />
+                    {user.role === 'central_admin' ? 'Central Admin' : 'Branch Admin'}
+                  </span>
+                  {/* Location */}
+                  <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md w-fit ${
+                    isBranch ? 'bg-amber-50 text-amber-700' : 'bg-green-50 text-green-700'
+                  }`}>
+                    <Building2 className="w-2.5 h-2.5 shrink-0" />
+                    <span className="truncate max-w-[100px]">{locationLabel}</span>
+                  </span>
+                  {/* Phone */}
+                  <p className="text-xs text-slate-500">{(user as any).phone || '—'}</p>
+                  {/* Status */}
+                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-md w-fit ${
+                    isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-400'
+                  }`}>
+                    {isActive ? 'Active' : 'Inactive'}
+                  </span>
+                  {/* Actions */}
+                  <div className="flex gap-1 w-16 justify-end">
+                    <button onClick={() => handleEditUser(user)}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" title="Edit">
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button onClick={() => handleDeleteUser(user)}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="Delete">
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
-
-                {/* Actions */}
-                <div className="pt-3 border-t border-slate-100 flex gap-2">
-                  <button
-                    onClick={() => handleViewUser(user)}
-                    className="flex-1 text-xs font-semibold text-slate-600 hover:text-blue-700 hover:bg-blue-50 py-2 rounded-xl flex items-center justify-center gap-1.5 transition-colors"
-                  >
-                    <Eye className="w-3.5 h-3.5" /> View / Edit
-                  </button>
-                  <button
-                    onClick={() => handleDeleteUser(user)}
-                    className="flex-1 text-xs font-semibold text-slate-600 hover:text-rose-600 hover:bg-rose-50 py-2 rounded-xl flex items-center justify-center gap-1.5 transition-colors"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" /> Delete
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
+              );
+            })}
+          </div>
         </div>
       )}
 
@@ -325,108 +312,103 @@ export default function ManageUsersPage() {
         </div>
       )}
 
-      {/* View/Edit Modal */}
+      {/* Edit Modal */}
       {showModal && selectedUser && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-gradient-to-br from-sky-500 to-indigo-600 rounded-xl flex items-center justify-center">
-                  <span className="text-white text-xs font-bold">{selectedUser.firstName?.charAt(0)}{selectedUser.lastName?.charAt(0)}</span>
+                <div className="w-9 h-9 bg-gradient-to-br from-indigo-500 to-violet-600 rounded-lg flex items-center justify-center">
+                  <span className="text-white text-xs font-bold">
+                    {selectedUser.firstName?.charAt(0)}{selectedUser.lastName?.charAt(0)}
+                  </span>
                 </div>
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900">{editMode ? 'Edit User' : 'User Details'}</h2>
+                  <p className="text-sm font-bold text-slate-900">{selectedUser.firstName} {selectedUser.lastName}</p>
                   <p className="text-xs text-slate-400">{selectedUser.email}</p>
                 </div>
               </div>
-              <button onClick={() => setShowModal(false)} className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-600">
+              <button onClick={() => setShowModal(false)} className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-6 space-y-5">
-              {/* Personal Info */}
-              <div className="bg-slate-50 rounded-xl p-4">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-1.5"><User className="w-3 h-3" /> Personal</p>
-                <div className="grid grid-cols-2 gap-3">
-                  {['firstName', 'lastName', 'email', 'contactNo'].map(field => (
-                    <div key={field}>
-                      <label className="block text-[11px] text-slate-500 mb-1 capitalize">{field.replace(/([A-Z])/g, ' $1')}</label>
-                      {editMode ? (
-                        <input type={field === 'email' ? 'email' : 'text'} value={(editForm as any)[field]}
-                          onChange={(e) => setEditForm({...editForm, [field]: e.target.value})}
-                          className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-0 focus:border-primary" />
-                      ) : (
-                        <p className="text-sm font-medium text-slate-900">{(selectedUser as any)[field] || '—'}</p>
-                      )}
-                    </div>
-                  ))}
+            <div className="px-6 py-5 space-y-4">
+              {/* Read-only info */}
+              <div className="flex items-center gap-3 px-3 py-2.5 bg-slate-50 rounded-lg">
+                <Shield className="w-4 h-4 text-slate-400 shrink-0" />
+                <div>
+                  <p className="text-[10px] text-slate-400 uppercase tracking-wide">Role</p>
+                  <p className="text-sm font-semibold text-slate-700 capitalize">
+                    {selectedUser.role?.replace('_', ' ')}
+                  </p>
+                </div>
+                <div className="ml-auto">
+                  <p className="text-[10px] text-slate-400 uppercase tracking-wide">Location</p>
+                  <p className="text-sm font-semibold text-slate-700">
+                    {selectedUser.branchId
+                      ? (selectedUser.branchId.branchName || selectedUser.branchId.companyName)
+                      : 'Headquarters'}
+                  </p>
                 </div>
               </div>
 
-              {/* Work Info */}
-              <div className="bg-slate-50 rounded-xl p-4">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-1.5"><Briefcase className="w-3 h-3" /> Work</p>
-                <div className="grid grid-cols-2 gap-3">
-                  {[{k:'role',l:'Role'},{k:'status',l:'Status'},{k:'departmentName',l:'Department'},{k:'designation',l:'Designation'}].map(({k,l}) => (
-                    <div key={k}>
-                      <label className="block text-[11px] text-slate-500 mb-1">{l}</label>
-                      {editMode && (k === 'role' || k === 'status') ? (
-                        <select value={(editForm as any)[k]} onChange={(e) => setEditForm({...editForm, [k]: e.target.value})}
-                          className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-0 focus:border-primary">
-                          {k === 'role' ? <><option value="branch_admin">Branch Admin</option><option value="central_admin">Central Admin</option></> :
-                            <><option value="active">Active</option><option value="inactive">Inactive</option></>}
-                        </select>
-                      ) : editMode ? (
-                        <input type="text" value={(editForm as any)[k]} onChange={(e) => setEditForm({...editForm, [k]: e.target.value})}
-                          className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-0 focus:border-primary" />
-                      ) : (
-                        <p className="text-sm font-medium text-slate-900 capitalize">{(selectedUser as any)[k]?.replace('_', ' ') || '—'}</p>
-                      )}
-                    </div>
-                  ))}
+              {/* Editable fields */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">First Name</label>
+                  <input value={editForm.firstName} onChange={e => setEditForm(f => ({...f, firstName: e.target.value}))}
+                    className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Last Name</label>
+                  <input value={editForm.lastName} onChange={e => setEditForm(f => ({...f, lastName: e.target.value}))}
+                    className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300" />
                 </div>
               </div>
 
-              {/* Branch Info */}
-              <div className="bg-slate-50 rounded-xl p-4">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-1.5"><Building2 className="w-3 h-3" /> Branch</p>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] text-slate-500 mb-1">Branch Name</label>
-                    {editMode ? (
-                      <input type="text" value={editForm.branchName} onChange={(e) => setEditForm({...editForm, branchName: e.target.value})}
-                        className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-0 focus:border-primary" />
-                    ) : (
-                      <p className="text-sm font-medium text-slate-900">{selectedUser.branchId?.branchName || '—'}</p>
-                    )}
-                  </div>
-                  <div>
-                    <label className="block text-[11px] text-slate-500 mb-1">Branch Code</label>
-                    <p className="text-sm font-medium text-slate-900">{selectedUser.branchId?.branchCode || '—'}</p>
-                  </div>
-                </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Phone</label>
+                <input type="tel" inputMode="numeric" maxLength={10} value={editForm.phone}
+                  onChange={e => setEditForm(f => ({...f, phone: e.target.value.replace(/\D/g, '').slice(0, 10)}))}
+                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300" />
               </div>
+
+              {/* Password */}
+              {!editForm.changePassword ? (
+                <div className="flex items-center justify-between px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg">
+                  <div>
+                    <p className="text-sm font-medium text-slate-700">Password</p>
+                    <p className="text-xs text-slate-400">Already set</p>
+                  </div>
+                  <button type="button" onClick={() => setEditForm(f => ({...f, changePassword: true}))}
+                    className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 border border-indigo-200 bg-white px-3 py-1.5 rounded-lg transition-colors">
+                    Change Password
+                  </button>
+                </div>
+              ) : (
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-xs font-medium text-slate-600">New Password</label>
+                    <button type="button" onClick={() => setEditForm(f => ({...f, changePassword: false, password: ''}))}
+                      className="text-xs text-slate-400 hover:text-slate-600">Cancel</button>
+                  </div>
+                  <input type="password" autoComplete="new-password" value={editForm.password}
+                    onChange={e => setEditForm(f => ({...f, password: e.target.value}))}
+                    placeholder="Min 8 characters"
+                    className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300" />
+                </div>
+              )}
             </div>
 
-            <div className="px-6 py-4 border-t border-slate-100 flex justify-end gap-3 sticky bottom-0 bg-white">
+            <div className="px-6 py-4 border-t border-slate-100 flex justify-end gap-3">
               <button onClick={() => setShowModal(false)}
-                className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm transition-colors">Close</button>
-              {editMode ? (
-                <>
-                  <button onClick={() => setEditMode(false)}
-                    className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm transition-colors">Cancel</button>
-                  <button onClick={handleSaveUser}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-slate-800 hover:bg-white hover:text-slate-800 border-2 border-slate-800 text-white font-semibold rounded-xl text-sm transition-all hover:shadow-lg">
-                    <Save className="w-4 h-4" /> Save
-                  </button>
-                </>
-              ) : (
-                <button onClick={() => setEditMode(true)}
-                  className="px-5 py-2.5 bg-slate-800 hover:bg-white hover:text-slate-800 border-2 border-slate-800 text-white font-semibold rounded-xl text-sm transition-all hover:shadow-lg">
-                  Modify
-                </button>
-              )}
+                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-sm transition-colors">Cancel</button>
+              <button onClick={handleSaveUser} disabled={saving}
+                className="flex items-center gap-2 px-5 py-2 bg-slate-800 hover:bg-slate-700 text-white font-semibold rounded-lg text-sm transition-colors disabled:opacity-50">
+                <Save className="w-3.5 h-3.5" /> {saving ? 'Saving...' : 'Save Changes'}
+              </button>
             </div>
           </div>
         </div>
