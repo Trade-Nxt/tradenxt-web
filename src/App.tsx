@@ -120,8 +120,8 @@ function App() {
     <div className="min-h-screen bg-slate-50">
       <NavigationProgress />
       <Routes>
-        {/* Public Routes — redirect to tradenxt-login */}
-        <Route path="/login" element={<Navigate to={isAuthenticated ? "/home" : (import.meta.env.VITE_LOGIN_URL || 'http://localhost:5175') + '?tab=client'} replace />} />
+        {/* Public Routes */}
+        <Route path="/login" element={isAuthenticated ? <Navigate to="/home" replace /> : <LoginPage />} />
         
         {/* Common Routes - All authenticated users */}
         <Route path="/home" element={
