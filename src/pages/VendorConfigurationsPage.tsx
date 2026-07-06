@@ -61,7 +61,7 @@ export default function VendorConfigurationsPage() {
   if (error) return <div className="p-6 text-red-600">{error}</div>
 
   return (
-    <div className="max-w-lg mx-auto space-y-6 p-6">
+    <div className="space-y-6">
       <button onClick={() => navigate('/my-vendors')} className="flex items-center text-gray-600 hover:text-gray-900 text-sm">
         <ArrowLeft className="w-4 h-4 mr-1" /> Back to My Vendors
       </button>

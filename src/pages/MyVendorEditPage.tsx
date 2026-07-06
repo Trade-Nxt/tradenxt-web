@@ -93,7 +93,7 @@ export default function MyVendorEditPage() {
 
   return (
     <>
-<div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
+<div className="space-y-6">
         <button onClick={() => navigate('/my-vendors')} className="flex items-center text-slate-600 hover:text-slate-900 text-sm">
           <ArrowLeft className="w-4 h-4 mr-1" /> Back to My Vendors
         </button>

@@ -88,7 +88,7 @@ export default function BulkUploadPage() {
 
   return (
     <div>
-<main className="max-w-6xl mx-auto px-4 py-6">
+<main>
         <button onClick={() => navigate(-1)} className="flex items-center text-gray-600 hover:text-gray-900 mb-4 text-sm">
           <ArrowLeft className="w-4 h-4 mr-1" /> Back
         </button>

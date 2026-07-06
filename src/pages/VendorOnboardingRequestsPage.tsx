@@ -72,7 +72,7 @@ export default function VendorOnboardingRequestsPage() {
   if (!isBYVEnabled()) {
     return (
       <>
-<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+<div className="py-6">
           <div className="flex items-center justify-center min-h-[60vh]">
             <div className="text-center p-8 bg-white rounded-xl border border-slate-200 max-w-md">
               <Users className="w-12 h-12 text-slate-300 mx-auto mb-3" />
@@ -87,7 +87,7 @@ export default function VendorOnboardingRequestsPage() {
 
   return (
     <>
-<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+<div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Vendor Onboarding Requests</h1>
           <p className="text-sm text-slate-500 mt-1">Review and approve vendor onboarding requests submitted for your company</p>

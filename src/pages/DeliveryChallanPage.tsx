@@ -71,7 +71,7 @@ export default function DeliveryChallanPage() {
 </div>
 
       {/* Action bar — hidden on print */}
-      <div className="print:hidden max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div className="print:hidden px-4 py-4 flex items-center justify-between">
         <button
           onClick={() => navigate(-1)}
           className="flex items-center gap-2 text-sm text-slate-600 hover:text-slate-900 font-medium"
@@ -90,7 +90,7 @@ export default function DeliveryChallanPage() {
       {/* ── CHALLAN DOCUMENT ── */}
       <div
         id="challan-print"
-        className="max-w-4xl mx-auto bg-white shadow-xl print:shadow-none print:max-w-none print:mx-0 mb-10 print:mb-0"
+        className="bg-white shadow-xl print:shadow-none print:max-w-none print:mx-0 mb-10 print:mb-0"
         style={{ fontFamily: 'Arial, sans-serif', fontSize: '13px' }}
       >
         {/* ── HEADER ROW ── */}
