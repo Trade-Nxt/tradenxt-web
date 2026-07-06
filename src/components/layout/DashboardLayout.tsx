@@ -4,12 +4,11 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home, ShoppingBag, ClipboardList, FileText, TrendingUp,
   Building2, Users, CheckCircle, Wallet, Store, IndianRupee,
-  ShoppingCart, Bell, LogOut, Menu, X, ChevronDown,
+  ShoppingCart, Bell, LogOut, Menu, X, ChevronDown, ChevronsLeft,
   Search, Package, CreditCard, History, Sparkles, HelpCircle, Shield, Zap
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 import { useCartStore } from '@/stores/cartStore';
-import tradenxtLogo from '@/assets/tradenxt-logo.svg';
 import tradenxtLogoWhite from '@/assets/tradenxt-logo-white.svg';
 import awsLogo from '@/assets/aws-logo.webp';
 import api from '@/services/api';
@@ -27,7 +26,7 @@ const UPCOMING_FEATURES = [
 ];
 
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
   const [showUpcoming, setShowUpcoming] = useState(false);
@@ -176,43 +175,36 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     navigate(path);
   };
 
-  // Close sidebar on route change (mobile)
+  // Close sidebar on route change only on small screens
   useEffect(() => {
-    setSidebarOpen(false);
+    if (window.innerWidth < 1024) setSidebarOpen(false);
   }, [location.pathname]);
 
   // const chatPageActive = location.pathname === '/chat';
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Mobile Sidebar Overlay */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden animate-fade-in"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
+    <div className="min-h-screen bg-slate-50 flex">
 
       {/* ═══════════════ SIDEBAR ═══════════════ */}
       <aside
-        className={`fixed top-0 left-0 z-50 h-full w-[250px] flex flex-col gradient-sidebar transform transition-transform duration-300 ease-in-out lg:translate-x-0 ${
+        className={`fixed top-0 left-0 z-50 h-full w-[250px] flex flex-col gradient-sidebar transform transition-transform duration-300 ease-in-out ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         {/* Logo */}
         <div className="flex items-center justify-center px-5 py-4 border-b border-white/10 relative">
+          <button
+            onClick={() => setSidebarOpen(false)}
+            className="absolute left-4 text-white/40 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors"
+          >
+            <ChevronsLeft className="w-5 h-5" />
+          </button>
           <div className="flex flex-col items-center gap-1 cursor-pointer" onClick={() => navigate('/home')}>
             <img src={tradenxtLogoWhite} alt="TradeNXT ™" className="h-9 w-auto object-contain" />
             <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gradient-brand">
               Enterprise Portal
             </span>
           </div>
-          <button
-            onClick={() => setSidebarOpen(false)}
-            className="lg:hidden absolute right-4 text-white/40 hover:text-white transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
         </div>
 
         {/* Navigation */}
@@ -313,28 +305,23 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       </aside>
 
       {/* ═══════════════ MAIN CONTENT ═══════════════ */}
-      <div className="lg:pl-[250px] min-h-screen flex flex-col">
+      <div className={`flex-1 min-h-screen flex flex-col transition-all duration-300 ease-in-out ${sidebarOpen ? 'ml-[250px]' : 'ml-0'}`}>
         {/* Top Bar */}
         <header className="bg-white border-b border-slate-200/80 sticky top-0 z-30 shadow-sm">
           <div className="flex items-center gap-4 px-4 lg:px-6 py-3">
-            {/* Mobile hamburger */}
+            {/* Hamburger */}
             <button
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-all"
+              className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-all"
             >
               <Menu className="w-5 h-5" />
             </button>
 
             {/* Left: Welcome text */}
-            <div className="hidden lg:block flex-shrink-0">
+            <div className="hidden sm:block flex-shrink-0">
               <h2 className="text-xl font-extrabold text-slate-900">
                 Welcome back, {user?.firstName}! 👋
               </h2>
-            </div>
-
-            {/* Mobile logo */}
-            <div className="lg:hidden flex items-center gap-2 cursor-pointer" onClick={() => navigate('/home')}>
-              <img src={tradenxtLogo} alt="TradeNXT ™" className="h-6 w-auto" />
             </div>
 
             {/* Center: Full-width Search */}
