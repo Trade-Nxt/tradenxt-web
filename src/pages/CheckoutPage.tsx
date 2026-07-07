@@ -9,6 +9,16 @@ import { savedAddressService, SavedAddress } from '../services/savedAddressServi
 
 const PINCODE_REGEX = /^[1-9][0-9]{5}$/;
 
+const INDIAN_STATES = [
+  'Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat',
+  'Haryana','Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh',
+  'Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab',
+  'Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh',
+  'Uttarakhand','West Bengal','Andaman and Nicobar Islands','Chandigarh',
+  'Dadra and Nagar Haveli and Daman and Diu','Delhi','Jammu and Kashmir',
+  'Ladakh','Lakshadweep','Puducherry',
+];
+
 interface NewAddressForm {
   label: string;
   addressLine1: string;
@@ -304,7 +314,10 @@ export default function CheckoutPage() {
                         </div>
                         <div>
                           <label className="block text-xs font-semibold text-slate-600 mb-1">State <span className="text-red-400">*</span></label>
-                          <input type="text" value={newForm.state} onChange={e => { setNewForm(p => ({ ...p, state: e.target.value })); setNewFormErrors(p => ({ ...p, state: undefined })); }} className={inputCls(newFormErrors.state)} />
+                          <select value={newForm.state} onChange={e => { setNewForm(p => ({ ...p, state: e.target.value })); setNewFormErrors(p => ({ ...p, state: undefined })); }} className={inputCls(newFormErrors.state)}>
+                            <option value="">Select state</option>
+                            {INDIAN_STATES.map(s => <option key={s} value={s}>{s}</option>)}
+                          </select>
                           {newFormErrors.state && <p className="text-xs text-red-500 mt-1">{newFormErrors.state}</p>}
                         </div>
                       </div>

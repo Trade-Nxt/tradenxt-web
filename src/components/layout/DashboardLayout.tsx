@@ -5,7 +5,7 @@ import {
   Home, ShoppingBag, ClipboardList, FileText, TrendingUp,
   Building2, Users, CheckCircle, Wallet, Store, IndianRupee,
   ShoppingCart, Bell, LogOut, Menu, X, ChevronDown, ChevronsLeft,
-  Search, Package, CreditCard, History, Sparkles, HelpCircle, Shield, Zap
+  Search, Package, CreditCard, History, Sparkles, HelpCircle, Shield, Zap, UserCircle
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 import { useCartStore } from '@/stores/cartStore';
@@ -41,6 +41,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const navigate = useNavigate();
   const { user, logout, isCentralAdmin, isBranchAdmin, isBYVEnabled, refreshBYVStatus } = useAuthStore();
   const { getTotalItems } = useCartStore();
+
+  const userAvatar = (user as any)?.profileImage || null;
   const notificationRef = useRef<HTMLDivElement>(null);
   const userDropdownRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
@@ -271,10 +273,14 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         {/* User Info */}
         <div className="px-4 py-4 border-t border-white/10">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
-              <span className="text-white text-xs font-bold">
-                {user?.firstName?.charAt(0)}{user?.lastName?.charAt(0)}
-              </span>
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 overflow-hidden">
+              {userAvatar ? (
+                <img src={userAvatar} alt="" className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-white text-xs font-bold">
+                  {user?.firstName?.charAt(0)}{user?.lastName?.charAt(0)}
+                </span>
+              )}
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-white font-medium text-xs truncate">
@@ -286,6 +292,15 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             </div>
           </div>
           {isBranchAdmin() && user?.companyName && (
+            <div className="mb-3 px-2 py-1.5 bg-white/5 border border-white/10 rounded-lg">
+              <p className="text-[10px] text-white/40 uppercase tracking-wider font-semibold">Company</p>
+              <p className="text-[11px] text-white/80 font-medium truncate">{user.companyName}</p>
+              {user.branchName && (
+                <p className="text-[10px] text-cyan-400/70 truncate mt-0.5">{user.branchName}</p>
+              )}
+            </div>
+          )}
+          {isCentralAdmin() && user?.branchId && user?.companyName && (
             <div className="mb-3 px-2 py-1.5 bg-white/5 border border-white/10 rounded-lg">
               <p className="text-[10px] text-white/40 uppercase tracking-wider font-semibold">Company</p>
               <p className="text-[11px] text-white/80 font-medium truncate">{user.companyName}</p>
@@ -504,8 +519,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               {/* Divider */}
               <div className="w-px h-6 bg-slate-200 mx-1 hidden sm:block" />
 
-              {/* Company Tag for Branch Admin */}
-              {isBranchAdmin() && user?.companyName && (
+              {/* Company Tag for Branch Admin or Branch-level Central Admin */}
+              {((isBranchAdmin() || (isCentralAdmin() && user?.branchId)) && user?.companyName) && (
                 <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 bg-cyan-50 border border-cyan-200 rounded-lg">
                   <Building2 className="w-3 h-3 text-cyan-600" />
                   <span className="text-[11px] font-semibold text-cyan-700 truncate max-w-[120px]">{user.companyName}</span>
@@ -524,10 +539,14 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   onClick={() => setShowUserDropdown(!showUserDropdown)}
                   className="flex items-center gap-2.5 px-3 py-1.5 bg-slate-50 hover:bg-slate-100 rounded-xl transition-all cursor-pointer"
                 >
-                  <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center shadow-md">
-                    <span className="text-white text-[11px] font-bold">
-                      {user?.firstName?.charAt(0)}{user?.lastName?.charAt(0)}
-                    </span>
+                  <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center shadow-md overflow-hidden">
+                    {userAvatar ? (
+                      <img src={userAvatar} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-white text-[11px] font-bold">
+                        {user?.firstName?.charAt(0)}{user?.lastName?.charAt(0)}
+                      </span>
+                    )}
                   </div>
                   <div className="text-left">
                     <p className="text-xs font-semibold text-slate-900 leading-none">{user?.firstName}</p>
@@ -545,6 +564,13 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                       <p className="text-[11px] text-slate-500">{user?.email}</p>
                     </div>
                     <div className="p-1.5">
+                      <button
+                        onClick={() => { navigate('/profile'); setShowUserDropdown(false); }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-colors"
+                      >
+                        <UserCircle className="w-4 h-4 text-slate-400" />
+                        My Profile
+                      </button>
                       {isCentralAdmin() && (
                         <>
                           {[

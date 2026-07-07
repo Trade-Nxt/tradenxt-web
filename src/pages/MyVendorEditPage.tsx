@@ -3,6 +3,20 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Save } from 'lucide-react'
 import api from '@/services/api'
 
+const INDIAN_STATES = [
+  'Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat',
+  'Haryana','Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh',
+  'Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab',
+  'Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh',
+  'Uttarakhand','West Bengal','Andaman and Nicobar Islands','Chandigarh',
+  'Dadra and Nagar Haveli and Daman and Diu','Delhi','Jammu and Kashmir',
+  'Ladakh','Lakshadweep','Puducherry',
+];
+
+const GST_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
+const PINCODE_REGEX = /^[1-9][0-9]{5}$/;
+
 export default function MyVendorEditPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
@@ -72,6 +86,14 @@ export default function MyVendorEditPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     setSaving(true); setError(''); setSuccess('')
+    // Validations
+    if (form.gstNumber && !GST_REGEX.test(form.gstNumber.toUpperCase())) { setError('Invalid GST format (e.g. 22AAAAA0000A1Z5)'); setSaving(false); return }
+    if (form.panNumber && !PAN_REGEX.test(form.panNumber.toUpperCase())) { setError('Invalid PAN format (e.g. AAAAA0000A)'); setSaving(false); return }
+    if (form.contactDetails.phone && !/^[0-9]{10}$/.test(form.contactDetails.phone)) { setError('Phone must be exactly 10 digits'); setSaving(false); return }
+    if (form.contactDetails.alternatePhone && !/^[0-9]{10}$/.test(form.contactDetails.alternatePhone)) { setError('Alternate phone must be exactly 10 digits'); setSaving(false); return }
+    if (form.contactDetails.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contactDetails.email)) { setError('Invalid email format'); setSaving(false); return }
+    if (form.addresses.registered.pincode && !PINCODE_REGEX.test(form.addresses.registered.pincode)) { setError('Registered pincode must be a valid 6-digit number'); setSaving(false); return }
+    if (form.addresses.warehouse.pincode && !PINCODE_REGEX.test(form.addresses.warehouse.pincode)) { setError('Warehouse pincode must be a valid 6-digit number'); setSaving(false); return }
     try {
       await api.put(`/client-vendor/${id}`, form)
       setSuccess('Vendor updated successfully')
@@ -115,11 +137,11 @@ export default function MyVendorEditPage() {
               </div>
               <div>
                 <label className={labelCls}>GST Number</label>
-                <input value={form.gstNumber} onChange={e => set('gstNumber', e.target.value)} className={inputCls} placeholder="22AAAAA0000A1Z5" />
+                <input value={form.gstNumber} onChange={e => set('gstNumber', e.target.value.toUpperCase())} className={`${inputCls} uppercase`} placeholder="22AAAAA0000A1Z5" />
               </div>
               <div>
                 <label className={labelCls}>PAN Number</label>
-                <input value={form.panNumber} onChange={e => set('panNumber', e.target.value)} className={inputCls} placeholder="AAAAA0000A" />
+                <input value={form.panNumber} onChange={e => set('panNumber', e.target.value.toUpperCase())} className={`${inputCls} uppercase`} placeholder="AAAAA0000A" maxLength={10} />
               </div>
             </div>
           </div>
@@ -134,7 +156,9 @@ export default function MyVendorEditPage() {
               </div>
               <div>
                 <label className={labelCls}>Phone *</label>
-                <input required value={form.contactDetails.phone} onChange={e => set('contactDetails.phone', e.target.value)} className={inputCls} />
+                <input required value={form.contactDetails.phone}
+                  onChange={e => set('contactDetails.phone', e.target.value.replace(/\D/g, '').slice(0, 10))}
+                  maxLength={10} inputMode="numeric" className={inputCls} placeholder="10-digit number" />
               </div>
               <div>
                 <label className={labelCls}>Email</label>
@@ -142,7 +166,9 @@ export default function MyVendorEditPage() {
               </div>
               <div>
                 <label className={labelCls}>Alternate Phone</label>
-                <input value={form.contactDetails.alternatePhone} onChange={e => set('contactDetails.alternatePhone', e.target.value)} className={inputCls} />
+                <input value={form.contactDetails.alternatePhone}
+                  onChange={e => set('contactDetails.alternatePhone', e.target.value.replace(/\D/g, '').slice(0, 10))}
+                  maxLength={10} inputMode="numeric" className={inputCls} placeholder="10-digit number" />
               </div>
             </div>
           </div>
@@ -161,11 +187,16 @@ export default function MyVendorEditPage() {
               </div>
               <div>
                 <label className={labelCls}>State</label>
-                <input value={form.addresses.registered.state} onChange={e => set('addresses.registered.state', e.target.value)} className={inputCls} />
+                <select value={form.addresses.registered.state} onChange={e => set('addresses.registered.state', e.target.value)} className={inputCls}>
+                  <option value="">Select state</option>
+                  {INDIAN_STATES.map(s => <option key={s} value={s}>{s}</option>)}
+                </select>
               </div>
               <div>
                 <label className={labelCls}>Pincode</label>
-                <input value={form.addresses.registered.pincode} onChange={e => set('addresses.registered.pincode', e.target.value)} className={inputCls} />
+                <input value={form.addresses.registered.pincode}
+                  onChange={e => set('addresses.registered.pincode', e.target.value.replace(/\D/g, ''))}
+                  maxLength={6} inputMode="numeric" className={inputCls} placeholder="400001" />
               </div>
             </div>
           </div>
@@ -184,11 +215,16 @@ export default function MyVendorEditPage() {
               </div>
               <div>
                 <label className={labelCls}>State</label>
-                <input value={form.addresses.warehouse.state} onChange={e => set('addresses.warehouse.state', e.target.value)} className={inputCls} />
+                <select value={form.addresses.warehouse.state} onChange={e => set('addresses.warehouse.state', e.target.value)} className={inputCls}>
+                  <option value="">Select state</option>
+                  {INDIAN_STATES.map(s => <option key={s} value={s}>{s}</option>)}
+                </select>
               </div>
               <div>
                 <label className={labelCls}>Pincode</label>
-                <input value={form.addresses.warehouse.pincode} onChange={e => set('addresses.warehouse.pincode', e.target.value)} className={inputCls} />
+                <input value={form.addresses.warehouse.pincode}
+                  onChange={e => set('addresses.warehouse.pincode', e.target.value.replace(/\D/g, ''))}
+                  maxLength={6} inputMode="numeric" className={inputCls} placeholder="400001" />
               </div>
             </div>
           </div>

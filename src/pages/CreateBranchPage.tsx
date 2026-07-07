@@ -440,12 +440,12 @@ function StepLocation({
 
 interface UserEntry {
   firstName: string; lastName: string; email: string;
-  phone: string; password: string; role: 'branch_admin';
+  phone: string; password: string; role: 'central_admin' | 'branch_admin';
   locationAccess: string;
 }
 
 const emptyUser = (): UserEntry => ({
-  firstName: '', lastName: '', email: '', phone: '', password: '', role: 'branch_admin', locationAccess: '',
+  firstName: '', lastName: '', email: '', phone: '', password: '', role: 'central_admin', locationAccess: '',
 });
 
 function StepUsers({
@@ -546,7 +546,9 @@ function StepUsers({
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="font-medium text-gray-900 text-sm">{u.firstName} {u.lastName}</span>
-                    <span className="px-2 py-0.5 text-xs rounded-full font-medium bg-blue-100 text-blue-700">Branch Admin</span>
+                    <span className={`px-2 py-0.5 text-xs rounded-full font-medium ${u.role === 'central_admin' ? 'bg-indigo-100 text-indigo-700' : 'bg-violet-100 text-violet-700'}`}>
+                      {u.role === 'central_admin' ? 'Central Admin' : 'Branch Admin'}
+                    </span>
                   </div>
                   <p className="text-xs text-gray-500 mt-0.5">{u.email}{u.phone ? ` · ${u.phone}` : ''}</p>
                   {u.locationAccess && (
@@ -638,13 +640,17 @@ function StepUsers({
             </div>
           )}
 
-          {/* Role — fixed */}
+          {/* Role */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
-            <div className="flex items-center gap-2 px-3 py-2.5 border border-gray-200 rounded-lg bg-gray-50">
-              <svg className="h-4 w-4 text-violet-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
-              <span className="text-sm text-gray-700 font-medium">Branch Admin — View and place orders</span>
-            </div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Role *</label>
+            <select
+              value={form.role}
+              onChange={e => setF('role', e.target.value)}
+              className={inp()}
+            >
+              <option value="central_admin">Central Admin — Manage and place orders</option>
+              <option value="branch_admin">Branch Admin — View and place orders</option>
+            </select>
           </div>
 
           {/* Location access info */}

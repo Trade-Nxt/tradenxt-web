@@ -14,6 +14,8 @@ interface EditUserForm {
   changePassword: boolean;
 }
 
+const emptyAddForm = { firstName: '', lastName: '', email: '', contactNo: '', password: '', role: 'central_admin' };
+
 export default function ManageUsersPage() {
   const { notify, NotificationBanner } = useNotification();
   const navigate = useNavigate();
@@ -30,6 +32,13 @@ export default function ManageUsersPage() {
     firstName: '', lastName: '', phone: '', password: '', changePassword: false,
   });
   const [saving, setSaving] = useState(false);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [addForm, setAddForm] = useState(emptyAddForm);
+  const [addError, setAddError] = useState('');
+  const [adding, setAdding] = useState(false);
+
+  const { user } = useAuthStore();
+  const locationLabel = user?.branchId ? (user.branchName || 'Branch') : 'Headquarters';
 
   useEffect(() => {
     if (!isCentralAdmin()) { navigate('/home'); return; }
@@ -120,10 +129,10 @@ export default function ManageUsersPage() {
           <p className="text-sm text-slate-500 mt-0.5">{users.length} users · {activeUsers} active · {branchUsers} branch users</p>
         </div>
         <button
-          onClick={() => navigate('/create-user')}
+          onClick={() => { setAddForm(emptyAddForm); setAddError(''); setShowAddModal(true); }}
           className="flex items-center gap-2 bg-slate-800 hover:bg-white hover:text-slate-800 border-2 border-slate-800 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-all hover:shadow-lg"
         >
-          <Plus className="w-4 h-4" /> Create User
+          <Plus className="w-4 h-4" /> Add User
         </button>
       </div>
 
@@ -225,8 +234,12 @@ export default function ManageUsersPage() {
                   className="grid grid-cols-[2fr_2fr_1.5fr_1.5fr_1fr_0.8fr_auto] gap-4 px-4 py-3 items-center hover:bg-slate-50/60 transition-colors group">
                   {/* Name + avatar */}
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shrink-0">
-                      <span className="text-[10px] font-bold text-white">{initials}</span>
+                    <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shrink-0 overflow-hidden">
+                      {(user as any).profileImage ? (
+                        <img src={(user as any).profileImage} alt="" className="w-full h-full object-cover" />
+                      ) : (
+                        <span className="text-[10px] font-bold text-white">{initials}</span>
+                      )}
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-slate-900 truncate">{user.firstName} {user.lastName}</p>
@@ -312,6 +325,114 @@ export default function ManageUsersPage() {
         </div>
       )}
 
+      {/* Add User Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 bg-gradient-to-br from-cyan-500 to-purple-600 rounded-xl flex items-center justify-center">
+                  <Plus className="w-4 h-4 text-white" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900">Add User</h2>
+                  <p className="text-xs text-slate-400">{locationLabel}</p>
+                </div>
+              </div>
+              <button onClick={() => setShowAddModal(false)} className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-600 transition-colors">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={async (e) => {
+              e.preventDefault();
+              setAddError('');
+              if (addForm.contactNo.length !== 10) { setAddError('Phone must be exactly 10 digits'); return; }
+              if (addForm.password.length < 8) { setAddError('Password must be at least 8 characters'); return; }
+              setAdding(true);
+              try {
+                const payload: any = { ...addForm, userType: addForm.role };
+                if (user?.branchId) payload.branchId = user.branchId;
+                await userService.createUser(payload);
+                setShowAddModal(false);
+                fetchUsers();
+              } catch (err: any) {
+                setAddError(err.response?.data?.error || 'Failed to create user');
+              } finally { setAdding(false); }
+            }} className="p-6 space-y-4">
+              {addError && (
+                <div className="bg-rose-50 border border-rose-200 text-rose-700 px-3 py-2 rounded-lg text-xs">{addError}</div>
+              )}
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">First Name <span className="text-red-400">*</span></label>
+                  <input type="text" required value={addForm.firstName}
+                    onChange={(e) => setAddForm({ ...addForm, firstName: e.target.value })}
+                    className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary" placeholder="John" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">Last Name <span className="text-red-400">*</span></label>
+                  <input type="text" required value={addForm.lastName}
+                    onChange={(e) => setAddForm({ ...addForm, lastName: e.target.value })}
+                    className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary" placeholder="Doe" />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">Email <span className="text-red-400">*</span></label>
+                <input type="email" required value={addForm.email}
+                  onChange={(e) => setAddForm({ ...addForm, email: e.target.value })}
+                  className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary" placeholder="user@company.com" />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">Phone <span className="text-red-400">*</span></label>
+                <input type="tel" required value={addForm.contactNo}
+                  onChange={(e) => setAddForm({ ...addForm, contactNo: e.target.value.replace(/\D/g, '').slice(0, 10) })}
+                  maxLength={10} inputMode="numeric"
+                  className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary" placeholder="10-digit number" />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">Password <span className="text-red-400">*</span></label>
+                <input type="password" autoComplete="new-password" required value={addForm.password}
+                  onChange={(e) => setAddForm({ ...addForm, password: e.target.value })}
+                  className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary" placeholder="Min 8 characters" />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">Role <span className="text-red-400">*</span></label>
+                <select value={addForm.role}
+                  onChange={(e) => setAddForm({ ...addForm, role: e.target.value })}
+                  className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary">
+                  <option value="central_admin">Central Admin — Manage and place orders</option>
+                  <option value="branch_admin">Branch Admin — View and place orders</option>
+                </select>
+              </div>
+
+              {/* Location (read-only) */}
+              <div className="px-4 py-2.5 bg-blue-50 border border-blue-200 rounded-xl">
+                <p className="text-xs text-blue-800">
+                  <span className="font-semibold">Location:</span> {locationLabel}
+                </p>
+              </div>
+
+              <div className="flex gap-3 pt-1">
+                <button type="button" onClick={() => setShowAddModal(false)}
+                  className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3 rounded-xl text-sm transition-colors">
+                  Cancel
+                </button>
+                <button type="submit" disabled={adding}
+                  className="flex-1 bg-slate-800 hover:bg-white hover:text-slate-800 border-2 border-slate-800 text-white font-semibold py-3 rounded-xl text-sm transition-all hover:shadow-lg disabled:opacity-50">
+                  {adding ? 'Adding...' : 'Add User'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Edit Modal */}
       {showModal && selectedUser && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
@@ -319,10 +440,14 @@ export default function ManageUsersPage() {
             {/* Header */}
             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 bg-gradient-to-br from-indigo-500 to-violet-600 rounded-lg flex items-center justify-center">
-                  <span className="text-white text-xs font-bold">
-                    {selectedUser.firstName?.charAt(0)}{selectedUser.lastName?.charAt(0)}
-                  </span>
+                <div className="w-9 h-9 bg-gradient-to-br from-indigo-500 to-violet-600 rounded-lg flex items-center justify-center overflow-hidden">
+                  {(selectedUser as any).profileImage ? (
+                    <img src={(selectedUser as any).profileImage} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-white text-xs font-bold">
+                      {selectedUser.firstName?.charAt(0)}{selectedUser.lastName?.charAt(0)}
+                    </span>
+                  )}
                 </div>
                 <div>
                   <p className="text-sm font-bold text-slate-900">{selectedUser.firstName} {selectedUser.lastName}</p>

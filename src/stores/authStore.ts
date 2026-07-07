@@ -18,6 +18,7 @@ interface User {
   byvEnabled?: boolean
   companyName?: string
   branchName?: string
+  profileImage?: string | null
 }
 
 interface AuthState {
@@ -89,6 +90,9 @@ export const useAuthStore = create<AuthState>()(
             set(state => ({
               user: state.user ? {
                 ...state.user,
+                firstName: freshUser.firstName || state.user.firstName,
+                lastName: freshUser.lastName || state.user.lastName,
+                profileImage: freshUser.profileImage ?? state.user.profileImage ?? null,
                 byvEnabled: freshUser.byvEnabled || false,
                 companyName: freshUser.companyName || state.user.companyName || null,
                 branchName: freshUser.branchName || state.user.branchName || null

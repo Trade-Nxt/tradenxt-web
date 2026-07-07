@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useCartStore } from '@/stores/cartStore';
 import { useAuthStore } from '@/stores/authStore';
-import axios from 'axios';
+import api from '@/services/api';
 import { Plus, Minus, ShoppingCart, ChevronRight, ChevronLeft, Package } from 'lucide-react';
 import { useNotification } from '@/hooks/useNotification';
 
@@ -49,25 +49,26 @@ export default function ProductDetailPage() {
 
   useEffect(() => { fetchProduct(); setSelectedImageIndex(0); }, [id]);
 
-  const getApiUrl = () => {
-    if (import.meta.env.VITE_API_BASE_URL) return import.meta.env.VITE_API_BASE_URL;
-    return '/api/v1';
-  };
-
   const fetchProduct = async () => {
     try {
-      const storage = localStorage.getItem('auth-storage');
-      const token = storage ? JSON.parse(storage).state?.token : '';
-      const res = await axios.get(`${getApiUrl()}/catalog/products`, {
-        params: { limit: 1000 },
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      const products: Product[] = res.data.products || [];
-      setAllProducts(products);
-      const found = products.find(p => p._id === id);
-      if (found) { setProduct(found); setQuantity(found.minOrderQty); }
-    } catch (err) {
-      console.error('Failed to load product:', err);
+      // Fetch single product by ID
+      const productRes = await api.get(`/catalog/products/${id}`);
+      const found: Product = productRes.data.product;
+      if (found) { setProduct(found); setQuantity(found.minOrderQty || 1); }
+
+      // Fetch catalog in background for related products
+      api.get('/catalog/products', { params: { limit: 200 } })
+        .then(res => setAllProducts(res.data.products || [])).catch(() => {});
+    } catch (err: any) {
+      console.error('Failed to load product:', err?.response?.status, err?.response?.data || err.message);
+      // Fallback: try fetching from catalog list
+      try {
+        const res = await api.get('/catalog/products', { params: { limit: 1000 } });
+        const products: Product[] = res.data.products || [];
+        setAllProducts(products);
+        const found = products.find(p => p._id === id);
+        if (found) { setProduct(found); setQuantity(found.minOrderQty || 1); }
+      } catch {} 
     } finally {
       setLoading(false);
     }
@@ -271,13 +272,13 @@ export default function ProductDetailPage() {
                   {[
                     ['Brand', product.brand],
                     ['Description', product.description],
-                    ['Category', `${product.category.level1MainCategory} › ${product.category.level2SubCategory} › ${product.category.level3ProductType}`],
-                    ['Sub-Category', product.category.level2SubCategory],
-                    ['Product Type', product.category.level3ProductType],
+                    ['Category', product.category ? `${product.category.level1MainCategory} › ${product.category.level2SubCategory} › ${product.category.level3ProductType}` : ''],
+                    ['Sub-Category', product.category?.level2SubCategory],
+                    ['Product Type', product.category?.level3ProductType],
                     ['SKU', product.sku],
                     ['Unit', product.unit],
                     ['Min. Order Qty', `${product.minOrderQty} ${product.unit}`],
-                    ['HSN Code', product.category.hsnCode],
+                    ['HSN Code', product.category?.hsnCode || product.hsnCode],
                     ['GST Rate', `${product.gstRate}%`],
                     ['Stock Status', product.inStock ? 'In Stock' : 'Out of Stock'],
                   ].filter(([, v]) => v).map(([label, value]) => (

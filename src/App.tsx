@@ -22,8 +22,8 @@ import PaymentsPage from '@/pages/PaymentsPage'
 import WalletPage from '@/pages/WalletPage'
 import TransactionsPage from '@/pages/TransactionsPage'
 import ManageUsersPage from '@/pages/ManageUsersPage'
-import CreateUserPage from '@/pages/CreateUserPage'
 import AnalyticsPage from '@/pages/AnalyticsPage'
+import ProfilePage from '@/pages/ProfilePage'
 // import ChatPage from '@/pages/ChatPage'
 import BulkUploadPage from '@/pages/BulkUploadPage'
 import DeliveryChallanPage from '@/pages/DeliveryChallanPage'
@@ -163,6 +163,9 @@ function App() {
         <Route path="/analytics" element={
           <ProtectedRoute><AppLayout><AnalyticsPage /></AppLayout></ProtectedRoute>
         } />
+        <Route path="/profile" element={
+          <ProtectedRoute><AppLayout><ProfilePage /></AppLayout></ProtectedRoute>
+        } />
         {/* <Route path="/chat" element={
           <ProtectedRoute><AppLayout><ChatPage /></AppLayout></ProtectedRoute>
         } /> */}
@@ -185,9 +188,6 @@ function App() {
         } />
         <Route path="/manage-users" element={
           <ProtectedRoute centralAdminOnly><AppLayout><ManageUsersPage /></AppLayout></ProtectedRoute>
-        } />
-        <Route path="/create-user" element={
-          <ProtectedRoute centralAdminOnly><AppLayout><CreateUserPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/pending-approvals" element={
           <ProtectedRoute centralAdminOnly><AppLayout><PendingApprovalsPage /></AppLayout></ProtectedRoute>

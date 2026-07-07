@@ -25,7 +25,7 @@ interface Branch {
   addresses?: any;
 }
 
-const emptyForm = { firstName: '', lastName: '', email: '', contactNo: '', password: '', role: 'branch_admin' };
+const emptyForm = { firstName: '', lastName: '', email: '', contactNo: '', password: '', role: 'central_admin' };
 
 export default function BranchUsersPage() {
   const { id: branchId } = useParams<{ id: string }>();
@@ -78,7 +78,7 @@ export default function BranchUsersPage() {
       email: user.email,
       contactNo: user.phone || '',
       password: '',
-      role: 'branch_admin',
+      role: user.role || 'central_admin',
     });
     setShowChangePassword(false);
     setFormError('');
@@ -227,8 +227,10 @@ export default function BranchUsersPage() {
                     <span className="text-xs text-slate-600">{user.phone || '—'}</span>
                   </div>
                   <div className="col-span-2">
-                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-violet-700 bg-violet-50 border border-violet-200 px-2 py-0.5 rounded-full">
-                      <Shield className="w-2.5 h-2.5" /> Branch Admin
+                    <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                      user.role === 'central_admin' ? 'text-indigo-700 bg-indigo-50 border-indigo-200' : 'text-violet-700 bg-violet-50 border-violet-200'
+                    }`}>
+                      <Shield className="w-2.5 h-2.5" /> {user.role === 'central_admin' ? 'Central Admin' : 'Branch Admin'}
                     </span>
                   </div>
                   <div className="col-span-1">
@@ -347,14 +349,28 @@ export default function BranchUsersPage() {
                 </div>
               )}
 
-              {/* Role — fixed, display only */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1.5">Role</label>
-                <div className="flex items-center gap-2 px-4 py-2.5 border border-slate-200 rounded-xl bg-slate-50">
-                  <Shield className="w-4 h-4 text-violet-500" />
-                  <span className="text-sm text-slate-700 font-medium">Branch Admin — View and place orders</span>
+              {/* Role */}
+              {editingUser ? (
+                <div className="flex items-center gap-3 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl">
+                  <Shield className="w-4 h-4 text-slate-400 shrink-0" />
+                  <div>
+                    <p className="text-[10px] text-slate-400 uppercase tracking-wide">Role</p>
+                    <p className="text-sm font-semibold text-slate-700">
+                      {formData.role === 'central_admin' ? 'Central Admin' : 'Branch Admin'}
+                    </p>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">Role <span className="text-red-400">*</span></label>
+                  <select value={formData.role}
+                    onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                    className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary">
+                    <option value="central_admin">Central Admin — Manage and place orders</option>
+                    <option value="branch_admin">Branch Admin — View and place orders</option>
+                  </select>
+                </div>
+              )}
 
               {/* Location access */}
               {locationName && (
