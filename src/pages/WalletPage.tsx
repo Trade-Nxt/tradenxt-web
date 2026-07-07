@@ -255,7 +255,11 @@ function AddBankForm({ onClose, onSuccess }: { onClose: () => void; onSuccess: (
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async () => {
-    if (!form.accountName || !form.accountNumber || !form.ifscCode || !form.bankName) return alert('Fill all required fields');
+    if (!form.accountName.trim()) return alert('Account holder name is required');
+    if (!form.bankName.trim()) return alert('Bank name is required');
+    if (!/^[0-9]{9,18}$/.test(form.accountNumber)) return alert('Account number must be 9-18 digits');
+    if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(form.ifscCode)) return alert('Invalid IFSC format (e.g. SBIN0001234)');
+    if (!form.branch.trim()) return alert('Branch name is required');
     setSubmitting(true);
     try {
       await api.post('/wallet/bank-account', form);
@@ -286,7 +290,7 @@ function AddBankForm({ onClose, onSuccess }: { onClose: () => void; onSuccess: (
           <input type="text" value={form.bankName} onChange={e => setForm({ ...form, bankName: e.target.value })} className="w-full px-3 py-2 border rounded-lg text-sm" />
         </div>
         <div>
-          <label className="block text-xs font-medium text-slate-600 mb-1">Branch</label>
+          <label className="block text-xs font-medium text-slate-600 mb-1">Branch Name *</label>
           <input type="text" value={form.branch} onChange={e => setForm({ ...form, branch: e.target.value })} className="w-full px-3 py-2 border rounded-lg text-sm" />
         </div>
         <div>
