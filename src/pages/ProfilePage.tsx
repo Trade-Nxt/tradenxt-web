@@ -68,22 +68,15 @@ export default function ProfilePage() {
     try {
       const croppedBlob = await getCroppedImg(imageSrc, croppedAreaPixels)
 
-      // Use presigned URL to upload directly to S3 (bypasses Amplify payload limits)
-      const { data: urlData } = await api.get('/auth/profile/avatar-upload-url', {
-        params: { contentType: 'image/jpeg' }
-      })
-      await fetch(urlData.uploadUrl, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'image/jpeg', 'x-amz-acl': 'public-read' },
-        body: croppedBlob
-      })
-      const { data: confirmData } = await api.post('/auth/profile/avatar-confirm', {
-        imageUrl: urlData.publicUrl
+      const formData = new FormData()
+      formData.append('avatar', croppedBlob, 'avatar.jpg')
+      const { data } = await api.post('/auth/profile/avatar', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
       })
 
-      setProfile((p: any) => ({ ...p, profileImage: confirmData.profileImage }))
+      setProfile((p: any) => ({ ...p, profileImage: data.profileImage }))
       useAuthStore.setState((state: any) => ({
-        user: state.user ? { ...state.user, profileImage: confirmData.profileImage } : null
+        user: state.user ? { ...state.user, profileImage: data.profileImage } : null
       }))
       setCropModalOpen(false)
       setImageSrc(null)
