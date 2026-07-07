@@ -74,7 +74,7 @@ export default function ProfilePage() {
       })
       await fetch(urlData.uploadUrl, {
         method: 'PUT',
-        headers: { 'Content-Type': 'image/jpeg' },
+        headers: { 'Content-Type': 'image/jpeg', 'x-amz-acl': 'public-read' },
         body: croppedBlob
       })
       const { data: confirmData } = await api.post('/auth/profile/avatar-confirm', {
