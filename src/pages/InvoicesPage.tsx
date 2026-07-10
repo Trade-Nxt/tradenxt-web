@@ -13,7 +13,7 @@ interface Invoice {
   dueDate: string;
   status: string;
   amount: number;
-  orderId?: { _id: string; orderNumber: string };
+  orderId?: { _id: string; orderNumber: string; placedBy?: { firstName: string; lastName: string; userType: string } };
 }
 
 const STATUS_CONFIG: Record<string, {
@@ -181,10 +181,11 @@ export default function InvoicesPage() {
           <div className="bg-white rounded-2xl border border-slate-100 shadow-md overflow-hidden">
             {/* Column headers */}
             <div className="hidden sm:grid grid-cols-12 gap-4 px-6 py-3 border-b border-slate-100 bg-slate-50">
-              <div className="col-span-3 text-[11px] font-semibold text-slate-400 uppercase tracking-widest">Invoice</div>
+              <div className="col-span-2 text-[11px] font-semibold text-slate-400 uppercase tracking-widest">Invoice</div>
               <div className="col-span-2 text-[11px] font-semibold text-slate-400 uppercase tracking-widest">Order Ref</div>
+              <div className="col-span-2 text-[11px] font-semibold text-slate-400 uppercase tracking-widest">Placed By</div>
               <div className="col-span-2 text-[11px] font-semibold text-slate-400 uppercase tracking-widest">Invoice Date</div>
-              <div className="col-span-2 text-[11px] font-semibold text-slate-400 uppercase tracking-widest">Due Date</div>
+              <div className="col-span-1 text-[11px] font-semibold text-slate-400 uppercase tracking-widest">Due Date</div>
               <div className="col-span-2 text-[11px] font-semibold text-slate-400 uppercase tracking-widest">Amount</div>
               <div className="col-span-1 text-[11px] font-semibold text-slate-400 uppercase tracking-widest">Status</div>
             </div>
@@ -203,7 +204,7 @@ export default function InvoicesPage() {
                     <div className="flex items-center sm:grid sm:grid-cols-12 sm:gap-4 px-6 py-4">
 
                       {/* Invoice info */}
-                      <div className="flex items-center gap-3 sm:col-span-3 flex-1 min-w-0">
+                      <div className="flex items-center gap-3 sm:col-span-2 flex-1 min-w-0">
                         <div className={`w-1 h-10 rounded-full flex-shrink-0 ${cfg.bar}`} />
                         <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${
                           cfg.bar === 'bg-emerald-500' ? 'bg-emerald-50' :
@@ -236,6 +237,18 @@ export default function InvoicesPage() {
                         )}
                       </div>
 
+                      {/* Placed By */}
+                      <div className="hidden sm:block sm:col-span-2">
+                        {invoice.orderId?.placedBy ? (
+                          <div>
+                            <p className="text-sm text-slate-900 truncate">{invoice.orderId.placedBy.firstName} {invoice.orderId.placedBy.lastName}</p>
+                            <p className="text-[10px] text-slate-400 uppercase">{invoice.orderId.placedBy.userType?.replace('_', ' ')}</p>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-slate-400">—</span>
+                        )}
+                      </div>
+
                       {/* Invoice date */}
                       <div className="hidden sm:block sm:col-span-2">
                         <p className="text-sm text-slate-700">
@@ -244,9 +257,9 @@ export default function InvoicesPage() {
                       </div>
 
                       {/* Due date */}
-                      <div className="hidden sm:block sm:col-span-2">
-                        <p className={`text-sm ${isOverdue ? 'text-red-500 font-semibold' : 'text-slate-700'}`}>
-                          {new Date(invoice.dueDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      <div className="hidden sm:block sm:col-span-1">
+                        <p className={`text-xs ${isOverdue ? 'text-red-500 font-semibold' : 'text-slate-700'}`}>
+                          {new Date(invoice.dueDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
                         </p>
                       </div>
 

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { persist, createJSONStorage } from 'zustand/middleware'
+import { useAuthStore } from './authStore'
 
 interface CartItem {
   _id: string
@@ -27,6 +28,11 @@ interface CartState {
   getTax: () => number
   getGrandTotal: () => number
   getTotalItems: () => number
+}
+
+const getCartKey = () => {
+  const userId = useAuthStore.getState().user?.id
+  return `cart-storage-${userId || 'guest'}`
 }
 
 export const useCartStore = create<CartState>()(
@@ -101,6 +107,20 @@ export const useCartStore = create<CartState>()(
         return get().items.reduce((sum, item) => sum + item.quantity, 0)
       }
     }),
-    { name: 'cart-storage' }
+    {
+      name: 'cart-storage',
+      storage: createJSONStorage(() => ({
+        getItem: () => localStorage.getItem(getCartKey()),
+        setItem: (_name, value) => localStorage.setItem(getCartKey(), value),
+        removeItem: () => localStorage.removeItem(getCartKey())
+      }))
+    }
   )
 )
+
+// When user changes (login/logout), rehydrate cart from the new user's storage
+useAuthStore.subscribe((state, prevState) => {
+  if (state.user?.id !== prevState.user?.id) {
+    useCartStore.persist.rehydrate()
+  }
+})

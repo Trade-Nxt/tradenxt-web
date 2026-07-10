@@ -659,31 +659,46 @@ export default function OrderDetailPage() {
           <div className={`${order.totals ? 'lg:col-span-2' : ''} space-y-6`}>
             {/* Order Tracking - Horizontal */}
             <div className="bg-white rounded-xl p-5">
-              <h2 className="text-base font-bold text-slate-900 mb-4">Order Tracking</h2>
-              <div className="relative">
-                {/* Horizontal line */}
-                <div className="absolute top-5 left-0 right-0 h-0.5 bg-slate-200" />
-                <div className="absolute top-5 left-0 h-0.5 bg-emerald-500 transition-all duration-700" style={{ width: `${Math.max(0, (getOrderStatusSteps().findIndex(s => s.current) / (getOrderStatusSteps().length - 1)) * 100)}%` }} />
-                <div className="relative flex justify-between">
+              <p className="text-sm font-bold text-gray-900 uppercase tracking-widest mb-4">Order Tracking</p>
+              <div className="relative flex justify-between">
+                {/* Lines between steps */}
+                <div className="absolute top-[19px] left-[22px] right-[22px] flex items-center" style={{ zIndex: 0 }}>
                   {getOrderStatusSteps().map((step, index) => {
-                    const Icon = step.icon;
-                    return (
-                      <div key={step.key} className="flex flex-col items-center" style={{ width: `${100 / getOrderStatusSteps().length}%` }}>
-                        <div className={`relative z-10 w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all ${
-                          step.completed ? 'bg-emerald-500 border-emerald-500 text-white shadow-md shadow-emerald-200'
-                            : step.current ? 'bg-white border-primary text-primary shadow-md shadow-primary/20 ring-4 ring-primary/10'
-                            : 'bg-white border-slate-200 text-slate-400'
-                        }`}>
-                          <Icon className="w-4 h-4" />
+                    const steps = getOrderStatusSteps();
+                    if (index === steps.length - 1) return null;
+                    const nextCompleted = steps[index + 1].completed;
+                    if (step.current && !nextCompleted) {
+                      return (
+                        <div key={index} className="flex-1 flex items-center">
+                          <div className="w-1/2 h-[6px] bg-emerald-400 rounded-full" />
+                          <div className="w-1/2 border-t-[3px] border-dashed border-gray-300" />
                         </div>
-                        <p className={`text-[11px] font-semibold mt-2 text-center ${step.completed || step.current ? 'text-slate-900' : 'text-slate-400'}`}>
-                          {step.label}
-                        </p>
-                        {step.current && <p className="text-[9px] text-primary font-bold mt-0.5">Current</p>}
-                      </div>
+                      );
+                    }
+                    return (
+                      <div key={index} className={`flex-1 ${
+                        nextCompleted ? 'h-[6px] bg-emerald-400 rounded-full' : 'border-t-[3px] border-dashed border-gray-300'
+                      }`} />
                     );
                   })}
                 </div>
+                {getOrderStatusSteps().map((step) => {
+                  const Icon = step.icon;
+                  return (
+                    <div key={step.key} className="flex flex-col items-center relative z-10">
+                      <div className={`w-11 h-11 rounded-full flex items-center justify-center transition-all ${
+                        step.current ? 'bg-emerald-500 ring-[5px] ring-emerald-100'
+                          : step.completed ? 'bg-emerald-500'
+                          : 'bg-gray-100'
+                      }`}>
+                        <Icon className="w-[22px] h-[22px] text-black" strokeWidth={2.5} />
+                      </div>
+                      <p className={`text-[10px] font-semibold mt-1.5 text-center capitalize ${step.completed || step.current ? 'text-emerald-600' : 'text-gray-400'}`}>
+                        {step.label}
+                      </p>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
@@ -1129,8 +1144,8 @@ export default function OrderDetailPage() {
               </div>
             )}
 
-            {/* Delivery Challan card — shown when shipped or delivered */}
-            {order.deliveryChallanNumber && ['shipped', 'delivered'].includes(order.status) && (
+            {/* Delivery Challan card — shown when delivered */}
+            {order.deliveryChallanNumber && order.status === 'delivered' && (
               <div className="bg-white rounded-lg border border-indigo-200 p-6">
                 <div className="flex items-center gap-3 mb-4">
                   <div className="w-9 h-9 bg-indigo-50 rounded-xl flex items-center justify-center">

@@ -28,7 +28,7 @@ interface Order {
   approvals?: { approverRole: string; status: string }[];
   totals: { grandTotal: number };
   items: any[];
-  placedBy?: { firstName: string; lastName: string };
+  placedBy?: { firstName: string; lastName: string; role?: string };
   parentOrderId?: string | null;
 }
 
@@ -320,7 +320,18 @@ export default function OrdersPage() {
                         </div>
                         <div>
                           <p className="text-[10px] text-slate-400 uppercase font-semibold">Placed By</p>
-                          <p className="text-slate-700 font-medium">{order.placedBy ? `${order.placedBy.firstName} ${order.placedBy.lastName}` : '—'}</p>
+                          <p className="text-slate-700 font-medium flex items-center gap-1.5">
+                            {order.placedBy ? `${order.placedBy.firstName} ${order.placedBy.lastName}` : '—'}
+                            {order.placedBy?.role && (
+                              <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
+                                order.placedBy.role === 'branch_admin'
+                                  ? 'bg-violet-100 text-violet-700'
+                                  : 'bg-sky-100 text-sky-700'
+                              }`}>
+                                {order.placedBy.role === 'branch_admin' ? 'Branch Admin' : 'Central Admin'}
+                              </span>
+                            )}
+                          </p>
                         </div>
                         <div>
                           <p className="text-[10px] text-slate-400 uppercase font-semibold">Status</p>

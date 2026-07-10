@@ -15,6 +15,7 @@ import PendingApprovalsPage from '@/pages/PendingApprovalsPage'
 import BudgetOverviewPage from '@/pages/BudgetOverviewPage'
 import BranchBudgetPage from '@/pages/BranchBudgetPage'
 import ManageBranchBudgetPage from '@/pages/ManageBranchBudgetPage'
+import ManageHQBudgetPage from '@/pages/ManageHQBudgetPage'
 import BranchUsersPage from '@/pages/BranchUsersPage'
 import InvoicesPage from '@/pages/InvoicesPage'
 import InvoiceDetailPage from '@/pages/InvoiceDetailPage'
@@ -152,13 +153,13 @@ function App() {
           <ProtectedRoute><AppLayout><InvoiceDetailPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/payments" element={
-          <ProtectedRoute><AppLayout><PaymentsPage /></AppLayout></ProtectedRoute>
+          <ProtectedRoute centralAdminOnly><AppLayout><PaymentsPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/wallet" element={
-          <ProtectedRoute><AppLayout><WalletPage /></AppLayout></ProtectedRoute>
+          <ProtectedRoute centralAdminOnly><AppLayout><WalletPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/transactions" element={
-          <ProtectedRoute><AppLayout><TransactionsPage /></AppLayout></ProtectedRoute>
+          <ProtectedRoute centralAdminOnly><AppLayout><TransactionsPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/analytics" element={
           <ProtectedRoute><AppLayout><AnalyticsPage /></AppLayout></ProtectedRoute>
@@ -194,6 +195,9 @@ function App() {
         } />
         <Route path="/budget-overview" element={
           <ProtectedRoute centralAdminOnly><AppLayout><BudgetOverviewPage /></AppLayout></ProtectedRoute>
+        } />
+        <Route path="/hq-budget" element={
+          <ProtectedRoute centralAdminOnly><AppLayout><ManageHQBudgetPage /></AppLayout></ProtectedRoute>
         } />
         
         {/* Branch Admin Only Routes */}

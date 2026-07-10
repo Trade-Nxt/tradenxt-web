@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/stores/authStore';
 import { budgetService } from '@/services/budgetService';
-import { Wallet, TrendingUp, AlertCircle, Building2, IndianRupee, PieChart, ArrowRight } from 'lucide-react';
+import { Wallet, TrendingUp, AlertCircle, Building2, IndianRupee, PieChart, ArrowRight, Settings } from 'lucide-react';
 
 interface BudgetSummary {
   totalAllocated: number;
@@ -23,11 +23,19 @@ interface BranchBudget {
   availableAmount: number;
 }
 
+interface HQBudget {
+  _id: string;
+  allocatedAmount: number;
+  usedAmount: number;
+  availableAmount: number;
+}
+
 export default function BudgetOverviewPage() {
   const navigate = useNavigate();
   const { isMainAdmin } = useAuthStore();
   const [summary, setSummary] = useState<BudgetSummary | null>(null);
   const [branchBudgets, setBranchBudgets] = useState<BranchBudget[]>([]);
+  const [hqBudget, setHqBudget] = useState<HQBudget | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -44,6 +52,7 @@ export default function BudgetOverviewPage() {
       const data = await budgetService.getMainBudget();
       setSummary(data.summary);
       setBranchBudgets(data.branchBudgets || []);
+      setHqBudget(data.hqBudget || null);
     } catch (err: any) {
       setError(err.response?.data?.error || 'Failed to load budget data');
     } finally {
@@ -83,6 +92,14 @@ export default function BudgetOverviewPage() {
           <p className="text-sm text-slate-500 mt-0.5">
             {branchBudgets.length} branch{branchBudgets.length !== 1 ? 'es' : ''} · Organization-wide budget tracking
           </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => navigate('/hq-budget')}
+            className="flex items-center gap-2 bg-slate-800 hover:bg-white hover:text-slate-800 border-2 border-slate-800 text-white font-semibold px-4 py-2.5 rounded-xl text-sm transition-all hover:shadow-lg"
+          >
+            <Settings className="w-4 h-4" /> Configure HQ Budget
+          </button>
         </div>
       </div>
 
@@ -153,12 +170,12 @@ export default function BudgetOverviewPage() {
             </div>
             <div>
               <h2 className="text-sm font-bold text-slate-900">Branch-wise Budget Allocation</h2>
-              <p className="text-xs text-slate-400">{branchBudgets.length} branches with active budgets</p>
+              <p className="text-xs text-slate-400">{(hqBudget ? 1 : 0) + branchBudgets.length} {(hqBudget ? 1 : 0) + branchBudgets.length !== 1 ? 'entries' : 'entry'} with active budgets</p>
             </div>
           </div>
         </div>
 
-        {branchBudgets.length === 0 ? (
+        {!hqBudget && branchBudgets.length === 0 ? (
           <div className="p-16 text-center">
             <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
               <Wallet className="w-8 h-8 text-slate-300" />
@@ -168,6 +185,64 @@ export default function BudgetOverviewPage() {
           </div>
         ) : (
           <div className="divide-y divide-slate-100">
+            {/* HQ Budget Row */}
+            {hqBudget && (() => {
+              const utilization = hqBudget.allocatedAmount > 0
+                ? Math.round((hqBudget.usedAmount / hqBudget.allocatedAmount) * 100)
+                : 0;
+              return (
+                <div className="px-6 py-4 hover:bg-slate-50 transition-colors bg-amber-50/30">
+                  <div className="flex items-center gap-4">
+                    <div className="w-10 h-10 bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl flex items-center justify-center shadow-sm flex-shrink-0">
+                      <Building2 className="w-4 h-4 text-white" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="text-sm font-bold text-slate-900 truncate">Headquarters</p>
+                        <span className="text-[10px] font-bold bg-amber-100 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded">HQ</span>
+                      </div>
+                      <div className="flex items-center gap-3 mt-2">
+                        <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden max-w-[200px]">
+                          <div
+                            className={`h-full rounded-full bg-gradient-to-r ${getProgressColor(utilization)} transition-all duration-700`}
+                            style={{ width: `${Math.min(utilization, 100)}%` }}
+                          />
+                        </div>
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getProgressBg(utilization)}`}>
+                          {utilization}%
+                        </span>
+                      </div>
+                    </div>
+                    <div className="hidden sm:flex items-center gap-6 flex-shrink-0">
+                      <div className="text-right">
+                        <p className="text-[10px] text-slate-400 uppercase">Allocated</p>
+                        <p className="text-sm font-bold text-slate-900">₹{hqBudget.allocatedAmount.toLocaleString('en-IN')}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[10px] text-slate-400 uppercase">Used</p>
+                        <p className="text-sm font-bold text-rose-600">₹{hqBudget.usedAmount.toLocaleString('en-IN')}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[10px] text-slate-400 uppercase">Available</p>
+                        <p className="text-sm font-bold text-emerald-600">₹{hqBudget.availableAmount.toLocaleString('en-IN')}</p>
+                      </div>
+                    </div>
+                    <div className="sm:hidden text-right flex-shrink-0">
+                      <p className="text-sm font-bold text-slate-900">₹{hqBudget.allocatedAmount.toLocaleString('en-IN')}</p>
+                      <p className="text-xs text-emerald-600">₹{hqBudget.availableAmount.toLocaleString('en-IN')} left</p>
+                    </div>
+                    <button
+                      onClick={() => navigate('/hq-budget')}
+                      className="flex-shrink-0 flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary/80 transition-colors"
+                    >
+                      Manage <ArrowRight className="w-3 h-3" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Branch Budget Rows */}
             {branchBudgets.map((budget) => {
               const utilization = budget.allocatedAmount > 0
                 ? Math.round((budget.usedAmount / budget.allocatedAmount) * 100)
@@ -244,10 +319,10 @@ export default function BudgetOverviewPage() {
         )}
 
         {/* Footer summary */}
-        {branchBudgets.length > 0 && summary && (
+        {((hqBudget ? 1 : 0) + branchBudgets.length) > 0 && summary && (
           <div className="px-6 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
             <p className="text-xs text-slate-400">
-              <span className="font-semibold text-slate-600">{branchBudgets.length}</span> branches tracked
+              <span className="font-semibold text-slate-600">{(hqBudget ? 1 : 0) + branchBudgets.length}</span> entries tracked
             </p>
             <p className="text-xs text-slate-500">
               Total: <span className="font-bold text-slate-900">₹{summary.totalAllocated.toLocaleString('en-IN')}</span>

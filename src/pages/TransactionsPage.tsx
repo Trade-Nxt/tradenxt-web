@@ -61,7 +61,10 @@ export default function TransactionsPage() {
           <table className="min-w-full text-sm">
             <thead className="bg-slate-50">
               <tr>
+                <th className="px-4 py-3 text-left font-medium text-slate-500">Txn ID</th>
                 <th className="px-4 py-3 text-left font-medium text-slate-500">Date</th>
+                <th className="px-4 py-3 text-left font-medium text-slate-500">Order</th>
+                <th className="px-4 py-3 text-left font-medium text-slate-500">Placed By</th>
                 <th className="px-4 py-3 text-left font-medium text-slate-500">Description</th>
                 <th className="px-4 py-3 text-center font-medium text-slate-500">Type</th>
                 <th className="px-4 py-3 text-center font-medium text-slate-500">Status</th>
@@ -72,7 +75,17 @@ export default function TransactionsPage() {
             <tbody className="divide-y divide-slate-100">
               {filtered.map((txn: any) => (
                 <tr key={txn._id} className="hover:bg-slate-50">
+                  <td className="px-4 py-3 text-xs font-semibold text-primary whitespace-nowrap">{txn.transactionNumber || '—'}</td>
                   <td className="px-4 py-3 text-slate-600 text-xs whitespace-nowrap">{format(new Date(txn.createdAt), 'dd MMM yyyy, hh:mm a')}</td>
+                  <td className="px-4 py-3 text-xs font-medium text-slate-900">{txn.referenceId?.orderNumber || '—'}</td>
+                  <td className="px-4 py-3">
+                    {txn.referenceId?.placedBy ? (
+                      <div>
+                        <p className="text-xs text-slate-900">{txn.referenceId.placedBy.firstName} {txn.referenceId.placedBy.lastName}</p>
+                        <p className="text-[10px] text-slate-400 uppercase">{txn.referenceId.placedBy.userType?.replace('_', ' ')}</p>
+                      </div>
+                    ) : <span className="text-xs text-slate-400">—</span>}
+                  </td>
                   <td className="px-4 py-3 text-slate-700 text-xs">{txn.description}</td>
                   <td className="px-4 py-3 text-center">
                     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${txn.type === 'credit' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>

@@ -35,5 +35,20 @@ export const budgetService = {
   updateBranchBudget: async (branchId: string, budgetData: any) => {
     const response = await api.put(`/budgets/branch/${branchId}`, budgetData);
     return response.data;
+  },
+
+  getHQBudget: async () => {
+    const response = await api.get('/budgets/hq');
+    return response.data;
+  },
+
+  allocateHQBudget: async (budgetData: any) => {
+    const response = await api.post('/budgets/allocate-hq', budgetData);
+    return response.data;
+  },
+
+  recalculateBudgets: async () => {
+    const response = await api.post('/budgets/recalculate');
+    return response.data;
   }
 };

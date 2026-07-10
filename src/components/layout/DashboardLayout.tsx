@@ -57,9 +57,11 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     { name: 'Cart', href: '/cart', icon: ShoppingCart },
     { name: 'Orders', href: '/orders', icon: ClipboardList },
     { name: 'Invoices', href: '/invoices', icon: FileText },
-    { name: 'Payments', href: '/payments', icon: CreditCard },
-    { name: 'Wallet', href: '/wallet', icon: Wallet },
-    { name: 'Transactions', href: '/transactions', icon: History },
+    ...(!isBranchAdmin() ? [
+      { name: 'Payments', href: '/payments', icon: CreditCard },
+      { name: 'Wallet', href: '/wallet', icon: Wallet },
+      { name: 'Transactions', href: '/transactions', icon: History },
+    ] : []),
     { name: 'Analytics', href: '/analytics', icon: TrendingUp },
     // { name: 'ProcurAI', href: '/chat', icon: Sparkles },
   ];

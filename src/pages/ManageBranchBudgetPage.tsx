@@ -20,7 +20,7 @@ export default function ManageBranchBudgetPage() {
     allocatedAmount: '',
     period: 'monthly',
     startDate: new Date().toISOString().split('T')[0],
-    endDate: new Date(new Date().setMonth(new Date().getMonth() + 1)).toISOString().split('T')[0]
+    endDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
   });
   const [customDates, setCustomDates] = useState(false);
 
@@ -91,11 +91,11 @@ export default function ManageBranchBudgetPage() {
     const start = today.toISOString().split('T')[0];
     let end = '';
     if (period === 'monthly') {
-      end = new Date(today.getFullYear(), today.getMonth() + 1, today.getDate()).toISOString().split('T')[0];
+      end = new Date(today.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
     } else if (period === 'quarterly') {
-      end = new Date(today.getFullYear(), today.getMonth() + 3, today.getDate()).toISOString().split('T')[0];
+      end = new Date(today.getTime() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
     } else if (period === 'yearly') {
-      end = new Date(today.getFullYear() + 1, today.getMonth(), today.getDate()).toISOString().split('T')[0];
+      end = new Date(today.getTime() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
     }
     if (period !== 'custom') {
       setFormData(prev => ({ ...prev, period, startDate: start, endDate: end }));

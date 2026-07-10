@@ -100,7 +100,7 @@ export default function PaymentsPage() {
             <table className="min-w-full divide-y divide-slate-200">
               <thead className="bg-slate-50">
                 <tr>
-                  {['Order', 'Invoice', 'Amount', 'GST', 'Total Due', 'Due Date', 'Status', ''].map(h => (
+                  {['Payment ID', 'Order', 'Placed By', 'Invoice', 'Amount', 'GST', 'Total Due', 'Due Date', 'Status', ''].map(h => (
                     <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase">{h}</th>
                   ))}
                 </tr>
@@ -108,7 +108,16 @@ export default function PaymentsPage() {
               <tbody className="divide-y divide-slate-100">
                 {payments.map(p => (
                   <tr key={p._id} className="hover:bg-slate-50 transition-colors">
+                    <td className="px-4 py-3 text-sm font-semibold text-primary">{p.paymentNumber || '—'}</td>
                     <td className="px-4 py-3 text-sm font-medium text-slate-900">{p.orderId?.orderNumber || '—'}</td>
+                    <td className="px-4 py-3">
+                      {p.orderId?.placedBy ? (
+                        <div>
+                          <p className="text-sm text-slate-900">{p.orderId.placedBy.firstName} {p.orderId.placedBy.lastName}</p>
+                          <p className="text-[10px] text-slate-400 uppercase">{p.orderId.placedBy.userType?.replace('_', ' ')}</p>
+                        </div>
+                      ) : <span className="text-xs text-slate-400">—</span>}
+                    </td>
                     <td className="px-4 py-3 text-sm text-slate-600">{p.invoiceId?.invoiceNumber || '—'}</td>
                     <td className="px-4 py-3 text-sm text-slate-900">₹{p.tradeNxtPrice?.toLocaleString()}</td>
                     <td className="px-4 py-3 text-sm text-slate-600">₹{p.gstAmount?.toLocaleString() || '0'}</td>

@@ -4,7 +4,6 @@ import { AlertCircle, MapPin, Plus, Minus, Trash2, CheckCircle2, ChevronDown, Ch
 import { useCartStore } from '../stores/cartStore';
 import { useAuthStore } from '@/stores/authStore';
 import { orderService, ShippingAddressOverride } from '../services/orderService';
-import { branchService } from '../services/branchService';
 import { savedAddressService, SavedAddress } from '../services/savedAddressService';
 
 const PINCODE_REGEX = /^[1-9][0-9]{5}$/;
@@ -65,11 +64,10 @@ export default function CheckoutPage() {
       ? savedAddressService.getSavedAddresses(branchId)
       : savedAddressService.getSavedAddresses(customerId, true);
     Promise.all([
-      branchId ? branchService.getBranchById(branchId) : Promise.resolve(null),
+      import('../services/api').then(m => m.default.get('/customers/my-addresses')).then(r => r.data),
       addrEndpoint
-    ]).then(([branchRes, saved]) => {
-      const branch = branchRes ? (branchRes.branch || branchRes) : null;
-      const shipTo = branch?.shipToAddress || null;
+    ]).then(([addrRes, saved]) => {
+      const shipTo = addrRes?.shipToAddress || null;
       setBranchShipTo(shipTo);
       setSavedAddresses(saved);
       if (!shipTo?.addressLine1) {
@@ -250,7 +248,7 @@ export default function CheckoutPage() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1">
                           <Building2 className="w-3.5 h-3.5 text-slate-400" />
-                          <span className="text-xs font-bold text-slate-800">Branch Default</span>
+                          <span className="text-xs font-bold text-slate-800">{branchId ? 'Branch Default' : 'Default Address'}</span>
                           <span className="text-[10px] font-bold bg-primary/10 text-primary px-2 py-0.5 rounded-full">Default</span>
                         </div>
                         <p className="text-xs text-slate-600">{branchShipTo.addressLine1}</p>
