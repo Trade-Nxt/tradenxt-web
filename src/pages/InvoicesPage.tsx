@@ -9,10 +9,13 @@ import { invoiceService } from '@/services/invoiceService';
 interface Invoice {
   _id: string;
   invoiceNumber: string;
+  invoiceType?: string;
   invoiceDate: string;
   dueDate: string;
   status: string;
   amount: number;
+  orderIds?: string[];
+  billingPeriod?: { startDate: string; endDate: string };
   orderId?: { _id: string; orderNumber: string; placedBy?: { firstName: string; lastName: string; userType: string } };
 }
 
@@ -225,7 +228,11 @@ export default function InvoicesPage() {
 
                       {/* Order ref */}
                       <div className="hidden sm:block sm:col-span-2">
-                        {invoice.orderId ? (
+                        {invoice.invoiceType === 'consolidated' ? (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                            NET · {invoice.orderIds?.length || 0} orders
+                          </span>
+                        ) : invoice.orderId ? (
                           <button
                             onClick={e => { e.stopPropagation(); navigate(`/orders/${invoice.orderId!._id}`); }}
                             className="text-xs font-semibold text-primary hover:text-primary-700 hover:underline transition-colors"

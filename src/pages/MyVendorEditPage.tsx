@@ -35,7 +35,7 @@ export default function MyVendorEditPage() {
       registered: { street: '', city: '', state: '', pincode: '', country: 'India' },
       warehouse:  { street: '', city: '', state: '', pincode: '', country: 'India' },
     },
-    settings: { isActive: true, portalAccess: false, paymentTerms: 'net_30' },
+    settings: { isActive: true, portalAccess: false },
   })
 
   useEffect(() => {
@@ -60,7 +60,6 @@ export default function MyVendorEditPage() {
           settings: {
             isActive: v.isActive ?? true,
             portalAccess: v.portalAccess ?? false,
-            paymentTerms: v.paymentTerms || 'net_30',
           },
         })
       } catch (e: any) {
@@ -240,12 +239,7 @@ export default function MyVendorEditPage() {
               <input type="checkbox" checked={form.settings.portalAccess} onChange={e => set('settings.portalAccess', e.target.checked)} className="rounded border-slate-300" />
               <span className="text-sm text-slate-700">Enable vendor portal access</span>
             </label>
-            <div>
-              <label className={labelCls}>Payment Terms</label>
-              <select value={form.settings.paymentTerms} onChange={e => set('settings.paymentTerms', e.target.value)} className={inputCls}>
-                {['net_15', 'net_30', 'net_45', 'advance'].map(t => <option key={t} value={t}>{t.replace('_', ' ').toUpperCase()}</option>)}
-              </select>
-            </div>
+
           </div>
 
           <div className="flex justify-end gap-3">
