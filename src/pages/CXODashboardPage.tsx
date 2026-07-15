@@ -290,7 +290,7 @@ export default function CXODashboardPage() {
 
   // Sidebar gradient per brand
   const sidebarBg: Record<BUKey, string> = {
-    all:      'linear-gradient(180deg, #ffffff 0%, #f8f8f8 50%, #ffffff 100%)',
+    all:      'linear-gradient(180deg, #fecaca 0%, #ffffff 50%, #fecaca 100%)',
     ferrari:  'linear-gradient(180deg, #1a1400 0%, #3d2e00 30%, #1a0000 70%, #0a0a0a 100%)',
     rr:       'linear-gradient(180deg, #0a0a0a 0%, #1a1a1a 50%, #0a0a0a 100%)',
     maserati: 'linear-gradient(180deg, #0a0500 0%, #1C0F05 30%, #2a0000 70%, #0a0500 100%)',
