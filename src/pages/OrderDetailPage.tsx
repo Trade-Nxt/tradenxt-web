@@ -145,29 +145,29 @@ export default function OrderDetailPage() {
   }, [id]);
 
   useEffect(() => {
-    if (order && isSuperAdmin && order.approvalStatus === 'pending' && order.orderType !== 'adhoc' && order.items?.length > 0) {
+    if (order && isSuperAdmin && order.orderType !== 'adhoc' && order.approvalStatus === 'approved' && order.routingStatus !== 'assigned' && order.items?.length > 0) {
       setVendorLoading(true);
       orderService.getEligibleVendors(id!)
         .then(res => setEligibleVendors(res.data || []))
         .catch(() => {})
         .finally(() => setVendorLoading(false));
     }
-  }, [order?._id, order?.approvalStatus, isSuperAdmin]);
+  }, [order?._id, order?.routingStatus, order?.approvalStatus, isSuperAdmin]);
 
   const handleAutoAssign = async () => {
     setAssigning(true); setAssignError(''); setAssignSuccess('');
     try {
       const res = await orderService.autoAssignVendor(id!);
       if (res.success) {
-        const vendorName = res.data?.[0]?.vendorName || '';
-        setAssignSuccess(`Auto-assigned to ${vendorName || 'vendor'} successfully`);
-        await fetchOrder(true);
+        navigate('/orders');
       } else {
         setAssignError(res.error || res.message || 'Auto-assignment failed');
+        setAssigning(false);
       }
     } catch (e: any) {
       setAssignError(e.response?.data?.error || 'Auto-assignment failed');
-    } finally { setAssigning(false); }
+      setAssigning(false);
+    }
   };
 
   const handleConfirmAssignment = async () => {
@@ -190,7 +190,7 @@ export default function OrderDetailPage() {
         await orderService.splitOrder(id!, assignments);
       }
       setAssignSuccess('Vendor(s) assigned successfully');
-      await fetchOrder(true);
+      navigate('/orders');
     } catch (e: any) {
       setAssignError(e.response?.data?.error || 'Assignment failed');
     } finally { setAssigning(false); }
@@ -775,8 +775,8 @@ export default function OrderDetailPage() {
               </div>
             )}
 
-            {/* Vendor Assignment Panel — super_admin, catalogue orders pending approval */}
-            {isSuperAdmin && !isAdhoc && order.approvalStatus === 'pending' && order.routingStatus !== 'assigned' && (
+            {/* Vendor Assignment Panel — super_admin, catalogue orders approved but not yet assigned */}
+            {isSuperAdmin && !isAdhoc && order.approvalStatus === 'approved' && order.routingStatus !== 'assigned' && (
               <div className="bg-white rounded-xl overflow-hidden">
                 <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                   <div className="flex items-center gap-2">

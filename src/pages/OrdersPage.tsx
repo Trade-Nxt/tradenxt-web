@@ -88,18 +88,10 @@ export default function OrdersPage() {
 
   useEffect(() => { fetchOrders(); }, []);
 
-  // When navigating back from OrderDetailPage, re-fetch to get latest server state
+  // Always re-fetch when arriving at this page (catches back-navigation from detail page)
   useEffect(() => {
-    if (location.state?.orderPatch?.id) {
-      fetchOrders(true);
-    }
-  }, [location.state]);
-
-  useEffect(() => {
-    const onFocus = () => fetchOrders(true);
-    window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
-  }, []);
+    fetchOrders(true);
+  }, [location.key]);
 
   const canApproveOrder = (order: Order) =>
     isMainAdmin() && order.approvalStatus === 'pending' &&
