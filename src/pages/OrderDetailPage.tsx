@@ -85,6 +85,8 @@ interface Order {
   }>;
   parentOrderId?: { _id: string; orderNumber: string };
   assignedVendorName?: string;
+  vendors?: { vendorId: string; vendorName: string }[];
+  routingStatus?: string;
 }
 
 export default function OrderDetailPage() {
@@ -157,10 +159,11 @@ export default function OrderDetailPage() {
     try {
       const res = await orderService.autoAssignVendor(id!);
       if (res.success) {
-        setAssignSuccess(`Auto-assigned to ${res.data?.[0]?.vendorName || 'vendor'} successfully`);
-        fetchOrder();
+        const vendorName = res.data?.[0]?.vendorName || '';
+        setAssignSuccess(`Auto-assigned to ${vendorName || 'vendor'} successfully`);
+        await fetchOrder(true);
       } else {
-        setAssignError(res.error || 'Auto-assignment failed');
+        setAssignError(res.error || res.message || 'Auto-assignment failed');
       }
     } catch (e: any) {
       setAssignError(e.response?.data?.error || 'Auto-assignment failed');
@@ -179,19 +182,22 @@ export default function OrderDetailPage() {
         grouped[vendorId].push(itemId);
       }
       const assignments = Object.entries(grouped).map(([vendorId, itemIds]) => ({ vendorId, itemIds }));
+      let vendorName = '';
       if (assignments.length === 1) {
         await orderService.manualAssignVendor(id!, assignments[0].vendorId, assignments[0].itemIds);
+        vendorName = eligibleVendors.find(v => v.vendorId === assignments[0].vendorId)?.companyName || '';
       } else {
         await orderService.splitOrder(id!, assignments);
       }
       setAssignSuccess('Vendor(s) assigned successfully');
-      fetchOrder();
+      await fetchOrder(true);
     } catch (e: any) {
       setAssignError(e.response?.data?.error || 'Assignment failed');
     } finally { setAssigning(false); }
   };
 
-  const fetchOrder = async () => {
+  const fetchOrder = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const response = await orderService.getOrderById(id!);
       setOrder(response.order);
@@ -378,7 +384,17 @@ export default function OrderDetailPage() {
           </div>
         )}
 
-        <button onClick={() => navigate('/orders')} className="flex items-center gap-2 text-slate-500 hover:text-slate-700 mb-4 text-sm font-medium transition-colors">
+        <button onClick={() => navigate('/orders', {
+          state: order?.routingStatus === 'assigned' ? {
+            orderPatch: {
+              id: order._id,
+              status: order.status,
+              approvalStatus: order.approvalStatus,
+              routingStatus: order.routingStatus,
+              assignedVendorName: order.assignedVendorName || order.vendors?.[0]?.vendorName
+            }
+          } : undefined
+        })} className="flex items-center gap-2 text-slate-500 hover:text-slate-700 mb-4 text-sm font-medium transition-colors">
           ← Back to Orders
         </button>
 
@@ -760,7 +776,7 @@ export default function OrderDetailPage() {
             )}
 
             {/* Vendor Assignment Panel — super_admin, catalogue orders pending approval */}
-            {isSuperAdmin && !isAdhoc && order.approvalStatus === 'pending' && (
+            {isSuperAdmin && !isAdhoc && order.approvalStatus === 'pending' && order.routingStatus !== 'assigned' && (
               <div className="bg-white rounded-xl overflow-hidden">
                 <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -892,9 +908,9 @@ export default function OrderDetailPage() {
                   <p className="text-xs text-slate-500">This is a split from</p>
                   <p className="text-sm font-bold text-blue-700">{order.parentOrderId.orderNumber}</p>
                 </div>
-                {order.assignedVendorName && (
+                {(order.assignedVendorName || order.vendors?.[0]?.vendorName) && (
                   <span className="text-xs font-medium bg-blue-50 text-blue-700 px-2.5 py-1 rounded-full border border-blue-200">
-                    Vendor: {order.assignedVendorName}
+                    Vendor: {order.assignedVendorName || order.vendors?.[0]?.vendorName}
                   </span>
                 )}
                 <ChevronRight className="w-4 h-4 text-blue-400" />

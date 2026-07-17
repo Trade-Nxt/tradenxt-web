@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Package, ShoppingCart, ChevronRight, Search, X,
   TrendingUp, Clock, CheckCircle2, XCircle, Truck,
@@ -30,6 +30,8 @@ interface Order {
   items: any[];
   placedBy?: { firstName: string; lastName: string; role?: string };
   parentOrderId?: string | null;
+  assignedVendorName?: string;
+  vendors?: { vendorName: string }[];
 }
 
 const STATUS_CONFIG: Record<string, {
@@ -60,6 +62,7 @@ const FILTER_TABS = [
 export default function OrdersPage() {
   const { notify, NotificationBanner } = useNotification();
   const navigate = useNavigate();
+  const location = useLocation();
   const { isBranchUser, isMainAdmin } = useAuthStore();
   const user = useAuthStore(s => s.user);
   const isBranchAdmin = user?.role === 'branch_admin' || user?.userType === 'branch_admin';
@@ -72,11 +75,10 @@ export default function OrdersPage() {
   const [rejectionReason, setRejectionReason] = useState('');
   const [processing, setProcessing] = useState(false);
 
-  const fetchOrders = () => {
-    setLoading(true);
+  const fetchOrders = (silent = false) => {
+    if (!silent) setLoading(true);
     orderService.getOrders()
       .then(r => {
-        // Filter out child orders (split orders) — they show inside their parent
         const allOrders = r.orders || [];
         setOrders(allOrders.filter((o: Order) => !o.parentOrderId));
       })
@@ -85,6 +87,19 @@ export default function OrdersPage() {
   };
 
   useEffect(() => { fetchOrders(); }, []);
+
+  // When navigating back from OrderDetailPage, re-fetch to get latest server state
+  useEffect(() => {
+    if (location.state?.orderPatch?.id) {
+      fetchOrders(true);
+    }
+  }, [location.state]);
+
+  useEffect(() => {
+    const onFocus = () => fetchOrders(true);
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, []);
 
   const canApproveOrder = (order: Order) =>
     isMainAdmin() && order.approvalStatus === 'pending' &&
@@ -342,6 +357,11 @@ export default function OrdersPage() {
                         </div>
                         {order.orderType === 'adhoc' && (
                           <span className="text-[9px] font-bold bg-amber-100 text-amber-700 px-2 py-0.5 rounded">AD-HOC</span>
+                        )}
+                        {(order.assignedVendorName || order.vendors?.[0]?.vendorName) && (
+                          <span className="text-[9px] font-bold bg-blue-100 text-blue-700 px-2 py-0.5 rounded">
+                            {order.assignedVendorName || order.vendors?.[0]?.vendorName}
+                          </span>
                         )}
                       </div>
                       <div className="flex items-center gap-3 text-xs">
