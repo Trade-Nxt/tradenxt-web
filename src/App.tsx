@@ -20,6 +20,7 @@ import BranchUsersPage from '@/pages/BranchUsersPage'
 import InvoicesPage from '@/pages/InvoicesPage'
 import InvoiceDetailPage from '@/pages/InvoiceDetailPage'
 import PaymentsPage from '@/pages/PaymentsPage'
+import PaymentReceiptPage from '@/pages/PaymentReceiptPage'
 import WalletPage from '@/pages/WalletPage'
 import TransactionsPage from '@/pages/TransactionsPage'
 import ManageUsersPage from '@/pages/ManageUsersPage'
@@ -156,6 +157,9 @@ function App() {
         } />
         <Route path="/payments" element={
           <ProtectedRoute centralAdminOnly><AppLayout><PaymentsPage /></AppLayout></ProtectedRoute>
+        } />
+        <Route path="/payments/:id" element={
+          <ProtectedRoute centralAdminOnly><AppLayout><PaymentReceiptPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/wallet" element={
           <ProtectedRoute centralAdminOnly><AppLayout><WalletPage /></AppLayout></ProtectedRoute>

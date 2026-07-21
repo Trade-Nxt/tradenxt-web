@@ -1,9 +1,27 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Component } from 'react';
+import type { ReactNode } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Download, FileText, CheckCircle2, Clock, XCircle, Send } from 'lucide-react';
+import { ArrowLeft, Download, FileText, CheckCircle2, Clock, XCircle, Send, AlertCircle } from 'lucide-react';
 import { invoiceService } from '@/services/invoiceService';
 import InvoicePrintTemplate from '@/components/Invoice/InvoicePrintTemplate';
 import companyConfig from '@/constants/companyConfig';
+import { useAuthStore } from '@/stores/authStore';
+
+class ErrorBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
+  state = { error: null };
+  static getDerivedStateFromError(e: any) { return { error: e?.message || String(e) }; }
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="p-8 text-center">
+          <p className="text-sm font-semibold text-red-600 mb-2">Failed to render invoice</p>
+          <p className="text-xs text-slate-500 font-mono">{this.state.error}</p>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 interface Invoice {
   _id: string;
@@ -34,51 +52,55 @@ interface Invoice {
 const STATUS_CONFIG: Record<string, { label: string; badge: string; icon: any }> = {
   paid:      { label: 'Paid',      badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: CheckCircle2 },
   sent:      { label: 'Sent',      badge: 'bg-sky-50 text-sky-700 border-sky-200',             icon: Send },
+  overdue:   { label: 'Overdue',   badge: 'bg-red-50 text-red-700 border-red-200',             icon: AlertCircle },
   pending:   { label: 'Pending',   badge: 'bg-amber-50 text-amber-700 border-amber-200',       icon: Clock },
   cancelled: { label: 'Cancelled', badge: 'bg-slate-100 text-slate-600 border-slate-200',      icon: XCircle },
 };
 
+function fmt(d: string) {
+  return new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
 export default function InvoiceDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [invoice, setInvoice] = useState<Invoice | null>(null);
+  const { isBranchAdmin } = useAuthStore();
+  const showPrice = !isBranchAdmin();
+  const [invoice, setInvoice] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
 
   useEffect(() => {
     if (id) {
       invoiceService.getInvoiceById(id)
         .then(r => setInvoice(r.invoice))
-        .catch(console.error)
+        .catch(e => setFetchError(e?.message || 'Failed to load invoice'))
         .finally(() => setLoading(false));
     }
   }, [id]);
 
   if (loading) {
     return (
-      <div>
-<div className="flex items-center justify-center py-32">
-          <div className="text-center">
-            <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-            <p className="text-slate-500 font-medium">Loading invoice…</p>
-          </div>
+      <div className="flex items-center justify-center py-32">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-slate-500 font-medium">Loading invoice…</p>
         </div>
       </div>
     );
   }
 
-  if (!invoice) {
+  if (fetchError || !invoice) {
     return (
-      <div>
-<div className="flex items-center justify-center py-32">
-          <div className="text-center">
-            <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-              <FileText className="w-8 h-8 text-slate-400" />
-            </div>
-            <h2 className="font-bold text-slate-900 mb-2">Invoice not found</h2>
-            <button onClick={() => navigate('/invoices')} className="text-sm text-primary font-semibold hover:underline">
-              Back to Invoices
-            </button>
+      <div className="flex items-center justify-center py-32">
+        <div className="text-center">
+          <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <FileText className="w-8 h-8 text-slate-400" />
           </div>
+          <h2 className="font-bold text-slate-900 mb-2">{fetchError || 'Invoice not found'}</h2>
+          <button onClick={() => navigate('/invoices')} className="text-sm text-primary font-semibold hover:underline">
+            Back to Invoices
+          </button>
         </div>
       </div>
     );
@@ -86,66 +108,66 @@ export default function InvoiceDetailPage() {
 
   const cfg = STATUS_CONFIG[invoice.status] ?? STATUS_CONFIG['pending'];
   const StatusIcon = cfg.icon;
-  const items = invoice.items || [];
-  const subtotal = (invoice as any).totals?.subtotal ?? items.reduce((s, i) => s + (i.unitPrice * i.quantity), 0);
-  const totalGst = (invoice as any).totals?.gstTotal ?? items.reduce((s, i) => s + (i.gstAmount || 0), 0);
-  const grandTotal = (invoice as any).totals?.grandTotal ?? invoice.amount;
 
-  // Build billingAddress for print template
-  const rawBa = (invoice as any).billingAddress;
+  // ── All invoice types — print template ────────────────────────────
+  const items = invoice.items || [];
+  const subtotal   = invoice.totals?.subtotal   ?? items.reduce((s: number, i: any) => s + (i.unitPrice * i.quantity), 0);
+  const totalGst   = invoice.totals?.gstTotal   ?? items.reduce((s: number, i: any) => s + (i.gstAmount || 0), 0);
+  const grandTotal = invoice.totals?.grandTotal ?? invoice.amount;
+
+  const rawBa = invoice.billingAddress;
   const billToEntity = rawBa?.addressLine1 ? null : (invoice.branchId || invoice.customerId);
   const resolvedBillingAddress = rawBa?.addressLine1
     ? { name: rawBa.gstTradeName || rawBa.branchName, street: rawBa.addressLine1, city: rawBa.city, state: rawBa.state, pincode: rawBa.pincode, country: rawBa.country || 'India', gstin: rawBa.gstin }
     : {
-        name: (billToEntity as any)?.gstTradeName || (billToEntity as any)?.companyName || (billToEntity as any)?.name || '',
-        street: ((billToEntity as any)?.billToAddress || (invoice.customerId as any)?.addresses?.billing)?.addressLine1 || ((billToEntity as any)?.billToAddress || (invoice.customerId as any)?.addresses?.billing)?.street || '',
-        city: ((billToEntity as any)?.billToAddress || (invoice.customerId as any)?.addresses?.billing)?.city || '',
-        state: ((billToEntity as any)?.billToAddress || (invoice.customerId as any)?.addresses?.billing)?.state || '',
-        pincode: ((billToEntity as any)?.billToAddress || (invoice.customerId as any)?.addresses?.billing)?.pincode || '',
+        name: billToEntity?.gstTradeName || billToEntity?.companyName || billToEntity?.name || '',
+        street: (billToEntity?.billToAddress || invoice.customerId?.addresses?.billing)?.addressLine1 || (billToEntity?.billToAddress || invoice.customerId?.addresses?.billing)?.street || '',
+        city:    (billToEntity?.billToAddress || invoice.customerId?.addresses?.billing)?.city    || '',
+        state:   (billToEntity?.billToAddress || invoice.customerId?.addresses?.billing)?.state   || '',
+        pincode: (billToEntity?.billToAddress || invoice.customerId?.addresses?.billing)?.pincode || '',
         country: 'India',
-        gstin: (billToEntity as any)?.gstin || ''
+        gstin: billToEntity?.gstin || ''
       };
 
+  const rawSa = invoice.shippingAddress;
+  const resolvedShippingAddress = rawSa?.addressLine1
+    ? { name: '', street: rawSa.addressLine1, building: rawSa.addressLine2, city: rawSa.city, state: rawSa.state, pincode: rawSa.pincode, country: rawSa.country || 'India' }
+    : null;
+
+  const HIDDEN = '***';
+
   const printInvoice = {
-    ...(invoice as any),
-    subject: (invoice as any).subject || '',
-    placeOfSupply: (invoice as any).placeOfSupply || '',
-    challanIds: ((invoice as any).challans || []).map((c: any) => c.challanNumber).filter(Boolean),
+    ...invoice,
+    subject: invoice.subject || '',
+    placeOfSupply: invoice.placeOfSupply || '',
+    challanIds: (invoice.challans || []).map((c: any) => c.challanNumber).filter(Boolean),
     billingAddress: resolvedBillingAddress,
-    shippingAddress: null,
+    shippingAddress: resolvedShippingAddress,
     items: items.map((item: any) => ({
       ...item,
       description: item.name,
       itemCode: item.sku || item.itemCode,
       sac: item.hsnCode || item.sac || '',
-      rate: item.unitPrice ?? item.rate ?? 0,
-      cgstRate: item.cgstRate ?? (item.gstRate != null ? item.gstRate / 2 : 9),
-      cgstAmount: item.cgstAmount ?? ((item.unitPrice ?? 0) * item.quantity * ((item.gstRate ?? 18) / 2) / 100),
-      sgstRate: item.sgstRate ?? (item.gstRate != null ? item.gstRate / 2 : 9),
-      sgstAmount: item.sgstAmount ?? ((item.unitPrice ?? 0) * item.quantity * ((item.gstRate ?? 18) / 2) / 100),
-      amount: item.totalAmount ?? item.amount ?? 0,
+      rate:       showPrice ? (item.unitPrice ?? item.rate ?? 0) : HIDDEN,
+      cgstRate:   item.cgstRate   ?? (item.gstRate != null ? item.gstRate / 2 : 9),
+      cgstAmount: showPrice ? (item.cgstAmount ?? ((item.unitPrice ?? 0) * item.quantity * ((item.gstRate ?? 18) / 2) / 100)) : HIDDEN,
+      sgstRate:   item.sgstRate   ?? (item.gstRate != null ? item.gstRate / 2 : 9),
+      sgstAmount: showPrice ? (item.sgstAmount ?? ((item.unitPrice ?? 0) * item.quantity * ((item.gstRate ?? 18) / 2) / 100)) : HIDDEN,
+      amount:     showPrice ? (item.totalAmount ?? item.amount ?? 0) : HIDDEN,
     })),
-    subtotal,
-    cgstTotal: totalGst / 2,
-    sgstTotal: totalGst / 2,
-    total: grandTotal,
+    subtotal:   showPrice ? subtotal   : HIDDEN,
+    cgstTotal:  showPrice ? totalGst / 2 : HIDDEN,
+    sgstTotal:  showPrice ? totalGst / 2 : HIDDEN,
+    total:      showPrice ? grandTotal  : HIDDEN,
     amountPaid: 0,
-    rounding: 0,
+    rounding:   0,
   };
 
   return (
-    <div>
-      {/* Header — hidden on print */}
-      <div className="print:hidden">
-</div>
-
+    <ErrorBoundary>
       <div className="py-6 print:p-0">
-        {/* Action bar — hidden on print */}
         <div className="flex items-center justify-between mb-5 print:hidden">
-          <button
-            onClick={() => navigate('/invoices')}
-            className="flex items-center gap-2 text-sm text-slate-600 hover:text-slate-900 font-medium transition-colors"
-          >
+          <button onClick={() => navigate('/invoices')} className="flex items-center gap-2 text-sm text-slate-600 hover:text-slate-900 font-medium transition-colors">
             <ArrowLeft className="w-4 h-4" /> Back to Invoices
           </button>
           <div className="flex items-center gap-3">
@@ -154,7 +176,7 @@ export default function InvoiceDetailPage() {
             </span>
             {invoice.orderId && (
               <button
-                onClick={() => navigate(`/orders/${invoice.orderId!._id}`)}
+                onClick={() => navigate(`/orders/${invoice.orderId._id}`)}
                 className="flex items-center gap-2 bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-all shadow-sm"
               >
                 <FileText className="w-4 h-4" /> View Order
@@ -168,19 +190,16 @@ export default function InvoiceDetailPage() {
             </button>
           </div>
         </div>
-
-        {/* ── Invoice document — always visible on screen + print ── */}
         <div className="invoice-screen-preview shadow-xl rounded-2xl overflow-hidden border border-slate-200 print:shadow-none print:border-0 print:rounded-none">
           <InvoicePrintTemplate invoice={printInvoice} company={companyConfig} />
         </div>
       </div>
-
       <style>{`
         @media print {
           @page { size: A4; margin: 10mm 12mm; }
           body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         }
       `}</style>
-    </div>
+    </ErrorBoundary>
   );
 }

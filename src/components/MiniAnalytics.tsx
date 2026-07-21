@@ -9,6 +9,7 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
 import { orderService } from '@/services/orderService';
+import { useAuthStore } from '@/stores/authStore';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -43,6 +44,8 @@ function MiniTooltip({ active, payload, label }: any) {
 
 export default function MiniAnalytics() {
   const navigate = useNavigate();
+  const { isBranchAdmin } = useAuthStore();
+  const branchAdmin = isBranchAdmin();
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -71,12 +74,12 @@ export default function MiniAnalytics() {
 
   const stats = useMemo(() => {
     const total = filtered.length;
-    const spent = filtered.reduce((s, o) => s + (o.totals?.grandTotal || o.totalAmount || 0), 0);
+    const spent = filtered.reduce((s, o) => s + (o.totals?.grandTotal ?? 0), 0);
     const avg = total > 0 ? spent / total : 0;
     const done = filtered.filter(o => o.status === 'delivered' || o.status === 'completed').length;
     const rate = total > 0 ? (done / total) * 100 : 0;
     const prevTotal = prevFiltered.length;
-    const prevSpent = prevFiltered.reduce((s, o) => s + (o.totals?.grandTotal || o.totalAmount || 0), 0);
+    const prevSpent = prevFiltered.reduce((s, o) => s + (o.totals?.grandTotal ?? 0), 0);
     const orderGrowth = prevTotal > 0 ? ((total - prevTotal) / prevTotal) * 100 : null;
     const spentGrowth = prevSpent > 0 ? ((spent - prevSpent) / prevSpent) * 100 : null;
     return { total, spent, avg, rate, orderGrowth, spentGrowth };
@@ -84,7 +87,7 @@ export default function MiniAnalytics() {
 
   const monthly = useMemo(() => {
     const now = new Date();
-    const result: { name: string; Orders: number; Spent: number }[] = [];
+    const result: { name: string; Orders: number; Spent: number; Items: number }[] = [];
     for (let i = 2; i >= 0; i--) {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const monthOrders = filtered.filter(o => {
@@ -94,7 +97,8 @@ export default function MiniAnalytics() {
       result.push({
         name: MONTHS[d.getMonth()],
         Orders: monthOrders.length,
-        Spent: Math.round(monthOrders.reduce((s, o) => s + (o.totals?.grandTotal || o.totalAmount || 0), 0))
+        Spent: Math.round(monthOrders.reduce((s, o) => s + (o.totals?.grandTotal ?? 0), 0)),
+        Items: monthOrders.reduce((s, o) => s + (o.items || []).reduce((ss: number, it: any) => ss + (it.quantity || 1), 0), 0),
       });
     }
     return result;
@@ -113,8 +117,10 @@ export default function MiniAnalytics() {
   const catData = useMemo(() => {
     const m: Record<string, number> = {};
     filtered.forEach(o => (o.items || []).forEach((it: any) => {
-      const c = it.category || it.productId?.category || 'Other';
-      m[c] = (m[c] || 0) + (it.totalPrice || it.quantity * (it.unitPrice || 0));
+      const key = it.name || it.sku || 'Unknown';
+      m[key] = (m[key] || 0) + (branchAdmin
+        ? (it.quantity || 1)
+        : (it.totalAmount ?? (it.quantity * (it.unitPrice || 0))));
     }));
     const sorted = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 5);
     const tot = sorted.reduce((s, [, v]) => s + v, 0);
@@ -123,7 +129,7 @@ export default function MiniAnalytics() {
       pct: tot > 0 ? Math.round((value / tot) * 100) : 0,
       color: CATEGORY_COLORS[i % CATEGORY_COLORS.length]
     }));
-  }, [filtered]);
+  }, [filtered, branchAdmin]);
 
   const goAnalytics = () => navigate('/analytics');
 
@@ -140,11 +146,19 @@ export default function MiniAnalytics() {
     );
   }
 
-  const kpis = [
-    { label: 'Total Orders', value: stats.total, fmt: (v: any) => v, icon: ShoppingCart, color: '#0ea5e9', change: stats.orderGrowth },
-    { label: 'Total Spent', value: stats.spent, fmt: (v: any) => `₹${Number(v).toLocaleString('en-IN')}`, icon: IndianRupee, color: '#10b981', change: stats.spentGrowth },
-    { label: 'Avg Order Value', value: Math.round(stats.avg), fmt: (v: any) => `₹${Number(v).toLocaleString('en-IN')}`, icon: TrendingUp, color: '#f59e0b', change: null },
-    { label: 'Completion Rate', value: stats.rate, fmt: (v: any) => `${Number(v).toFixed(0)}%`, icon: Target, color: '#8b5cf6', change: null },
+  const totalItems = filtered.reduce((s, o) => s + (o.items || []).reduce((ss: number, it: any) => ss + (it.quantity || 1), 0), 0);
+  const pendingCount = filtered.filter(o => ['pending','pending_approval'].includes(o.status)).length;
+
+  const kpis = branchAdmin ? [
+    { label: 'Total Orders',    value: stats.total,   fmt: (v: any) => v,                           icon: ShoppingCart, color: '#0ea5e9', change: stats.orderGrowth },
+    { label: 'Items Ordered',   value: totalItems,    fmt: (v: any) => v,                           icon: Package,      color: '#10b981', change: null },
+    { label: 'Completion Rate', value: stats.rate,    fmt: (v: any) => `${Number(v).toFixed(0)}%`, icon: Target,       color: '#8b5cf6', change: null },
+    { label: 'Pending Action',  value: pendingCount,  fmt: (v: any) => v,                           icon: Activity,     color: '#f59e0b', change: null },
+  ] : [
+    { label: 'Total Orders',    value: stats.total,           fmt: (v: any) => v,                                       icon: ShoppingCart, color: '#0ea5e9', change: stats.orderGrowth },
+    { label: 'Total Spent',     value: stats.spent,           fmt: (v: any) => `₹${Number(v).toLocaleString('en-IN')}`, icon: IndianRupee,  color: '#10b981', change: stats.spentGrowth },
+    { label: 'Avg Order Value', value: Math.round(stats.avg), fmt: (v: any) => `₹${Number(v).toLocaleString('en-IN')}`, icon: TrendingUp,   color: '#f59e0b', change: null },
+    { label: 'Completion Rate', value: stats.rate,            fmt: (v: any) => `${Number(v).toFixed(0)}%`,              icon: Target,       color: '#8b5cf6', change: null },
   ];
 
   return (
@@ -197,14 +211,14 @@ export default function MiniAnalytics() {
 
         {/* Charts Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {/* Spending Trend - Area Chart */}
+          {/* Spending Trend / Items Trend */}
           <div className="lg:col-span-5 cursor-pointer rounded-xl border border-slate-100 p-4 hover:shadow-md transition-all" onClick={goAnalytics}>
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-md flex items-center justify-center" style={{ background: '#0ea5e912' }}>
-                  <TrendingUp className="w-3.5 h-3.5 text-sky-500" />
+                <div className="w-6 h-6 rounded-md flex items-center justify-center" style={{ background: branchAdmin ? '#10b98112' : '#0ea5e912' }}>
+                  <TrendingUp className="w-3.5 h-3.5" style={{ color: branchAdmin ? '#10b981' : '#0ea5e9' }} />
                 </div>
-                <p className="text-xs font-semibold text-slate-700">Spending Trend</p>
+                <p className="text-xs font-semibold text-slate-700">{branchAdmin ? 'Items Ordered Trend' : 'Spending Trend'}</p>
               </div>
               <p className="text-[10px] text-slate-400">3 months</p>
             </div>
@@ -212,19 +226,24 @@ export default function MiniAnalytics() {
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={monthly} margin={{ top: 4, right: 4, left: -10, bottom: 0 }}>
                   <defs>
-                    <linearGradient id="miniSpendGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#0ea5e9" stopOpacity={0.2} />
-                      <stop offset="100%" stopColor="#0ea5e9" stopOpacity={0.02} />
+                    <linearGradient id="miniTrendGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={branchAdmin ? '#10b981' : '#0ea5e9'} stopOpacity={0.2} />
+                      <stop offset="100%" stopColor={branchAdmin ? '#10b981' : '#0ea5e9'} stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
                   <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 9, fill: '#94a3b8' }} axisLine={false} tickLine={false}
-                    tickFormatter={v => v >= 1000 ? `₹${(v / 1000).toFixed(0)}k` : `₹${v}`} />
+                  <YAxis tick={{ fontSize: 9, fill: '#94a3b8' }} axisLine={false} tickLine={false} allowDecimals={false}
+                    tickFormatter={branchAdmin ? undefined : (v => v >= 1000 ? `₹${(v / 1000).toFixed(0)}k` : `₹${v}`)} />
                   <Tooltip content={<MiniTooltip />} />
-                  <Area type="monotone" dataKey="Spent" name="Amount Spent" stroke="#0ea5e9" strokeWidth={2.5}
-                    fill="url(#miniSpendGrad)" dot={{ r: 4, fill: '#0ea5e9', stroke: '#fff', strokeWidth: 2 }}
-                    activeDot={{ r: 5, fill: '#0ea5e9', stroke: '#fff', strokeWidth: 2 }} />
+                  {branchAdmin
+                    ? <Area type="monotone" dataKey="Items" name="Items Ordered" stroke="#10b981" strokeWidth={2.5}
+                        fill="url(#miniTrendGrad)" dot={{ r: 4, fill: '#10b981', stroke: '#fff', strokeWidth: 2 }}
+                        activeDot={{ r: 5, fill: '#10b981', stroke: '#fff', strokeWidth: 2 }} />
+                    : <Area type="monotone" dataKey="Spent" name="Amount Spent" stroke="#0ea5e9" strokeWidth={2.5}
+                        fill="url(#miniTrendGrad)" dot={{ r: 4, fill: '#0ea5e9', stroke: '#fff', strokeWidth: 2 }}
+                        activeDot={{ r: 5, fill: '#0ea5e9', stroke: '#fff', strokeWidth: 2 }} />
+                  }
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -304,7 +323,7 @@ export default function MiniAnalytics() {
 
         {/* Bottom Row: Category Breakdown + Quick Insights */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {/* Category Pie */}
+          {/* Top Products / Categories */}
           {catData.length > 0 && (
             <div className="cursor-pointer rounded-xl border border-slate-100 p-4 hover:shadow-md transition-all" onClick={goAnalytics}>
               <div className="flex items-center justify-between mb-3">
@@ -312,7 +331,7 @@ export default function MiniAnalytics() {
                   <div className="w-6 h-6 rounded-md flex items-center justify-center" style={{ background: '#10b98112' }}>
                     <Layers className="w-3.5 h-3.5 text-emerald-500" />
                   </div>
-                  <p className="text-xs font-semibold text-slate-700">Top Categories</p>
+                  <p className="text-xs font-semibold text-slate-700">{branchAdmin ? 'Top Products' : 'Top Categories'}</p>
                 </div>
               </div>
               <div className="flex items-center gap-4">

@@ -221,7 +221,7 @@ export default function HomePage() {
       {/* Quick Actions */}
       <div className="bg-white rounded-2xl shadow-md border border-slate-100 hover:shadow-lg transition-shadow duration-300 p-5">
         <h2 className="text-base font-bold text-slate-900 mb-3">Quick Actions</h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className={`grid gap-3 ${isBranchAdmin() ? 'grid-cols-3' : 'grid-cols-2 md:grid-cols-4'}`}>
           <button
             onClick={() => navigate('/products')}
             className="group relative overflow-hidden bg-gradient-to-br from-cyan-500 to-blue-600 rounded-2xl p-4 shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300 text-left"
@@ -317,7 +317,7 @@ export default function HomePage() {
                     <p className="text-xs text-slate-500">
                       {order.items?.length || 0} items
                       {order.createdAt && ` · ${new Date(order.createdAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}`}
-                      {' · '}₹{(order.totals?.grandTotal || order.totalAmount || 0).toLocaleString('en-IN')}
+                      {' · '}{isBranchAdmin() ? '***' : `₹${(order.totals?.grandTotal ?? 0).toLocaleString('en-IN')}`}
                     </p>
                   </div>
                   <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium ${getStatusBadge(order.status)}`}>

@@ -884,7 +884,7 @@ export default function OrderDetailPage() {
                         <span className={`inline-flex items-center text-xs font-semibold px-2.5 py-1 rounded-full border capitalize ${badgeClass}`}>
                           {childStatus}
                         </span>
-                        {child.totals?.grandTotal && (
+                        {child.totals?.grandTotal && !isBranchAdmin && (
                           <span className="text-sm font-bold text-slate-900">₹{child.totals.grandTotal.toLocaleString('en-IN')}</span>
                         )}
                         <ChevronRight className="w-4 h-4 text-slate-400" />
@@ -935,14 +935,14 @@ export default function OrderDetailPage() {
                         <p className="text-sm text-slate-600">Quantity: {item.quantity}</p>
                       </div>
                       <div className="text-right">
-                        {item.totalAmount != null ? (
+                        {isBranchAdmin ? (
+                          <p className="font-semibold text-slate-400">***</p>
+                        ) : item.totalAmount != null ? (
                           <>
                             <p className="font-semibold text-slate-900">₹{item.totalAmount.toFixed(2)}</p>
                             <p className="text-sm text-slate-600">₹{item.unitPrice?.toFixed(2)} / unit</p>
                           </>
-                        ) : (
-                          <p className="font-semibold text-slate-400">₹ ***</p>
-                        )}
+                        ) : null}
                       </div>
                     </div>
                   ))}
@@ -1194,7 +1194,7 @@ export default function OrderDetailPage() {
             )}
           </div>
 
-          {order.totals && (
+          {order.totals && !isBranchAdmin && (
             <div className="lg:col-span-1">
               <div className="bg-white rounded-xl p-5 sticky top-20">
                 <h2 className="text-base font-bold text-slate-900 mb-4">Order Summary</h2>
@@ -1408,7 +1408,7 @@ export default function OrderDetailPage() {
                     : <Package className="w-8 h-8 text-slate-300" />}
                 </div>
                 <p className="text-xs font-semibold text-slate-800 truncate">{item.name || item.productId?.name || 'Product'}</p>
-                <p className="text-sm font-bold text-slate-900 mt-0.5">{isBranchUser() ? '' : `\u20b9${(item.unitPrice || 0).toLocaleString('en-IN')}`}</p>
+                <p className="text-sm font-bold text-slate-900 mt-0.5">{isBranchAdmin ? '***' : `\u20b9${(item.unitPrice || 0).toLocaleString('en-IN')}`}</p>
               </div>
             ))}
           </div>
@@ -1433,7 +1433,7 @@ export default function OrderDetailPage() {
                 <div className="p-2.5">
                   <p className="text-xs font-semibold text-slate-800 truncate">{p.name}</p>
                   {p.brand && <p className="text-[10px] text-slate-400">{p.brand}</p>}
-                  <p className="text-sm font-bold text-slate-900 mt-1">{isBranchUser() ? '' : `\u20b9${(p.customPrice || 0).toLocaleString('en-IN')}`}</p>
+                  <p className="text-sm font-bold text-slate-900 mt-1">{isBranchAdmin ? '***' : `\u20b9${(p.customPrice || 0).toLocaleString('en-IN')}`}</p>
                   {p.inStock
                     ? <span className="text-[9px] font-bold text-emerald-600">In Stock</span>
                     : <span className="text-[9px] font-bold text-red-500">Out of Stock</span>}

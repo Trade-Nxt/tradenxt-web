@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import { orderService } from '@/services/orderService';
 import { predictNextMonth } from '@/utils/prediction';
+import { useAuthStore } from '@/stores/authStore';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -81,6 +82,8 @@ function ChartTooltip({ active, payload, label }: any) {
 /* ── page ── */
 export default function AnalyticsPage() {
   const navigate = useNavigate();
+  const { isBranchAdmin } = useAuthStore();
+  const branchAdmin = isBranchAdmin();
   const [loading, setLoading]       = useState(true);
   const [orders, setOrders]         = useState<any[]>([]);
   const [selectedYear, setYear]     = useState(new Date().getFullYear());
@@ -118,12 +121,12 @@ export default function AnalyticsPage() {
 
   const stats = useMemo(() => {
     const total      = filtered.length;
-    const spent      = filtered.reduce((s, o) => s + (o.totals?.grandTotal || o.totalAmount || 0), 0);
+    const spent      = filtered.reduce((s, o) => s + (o.totals?.grandTotal ?? 0), 0);
     const avg        = total > 0 ? spent / total : 0;
     const done       = filtered.filter(o => o.status === 'delivered' || o.status === 'completed').length;
     const rate       = total > 0 ? (done / total) * 100 : 0;
     const pTotal     = prevYear.length;
-    const pSpent     = prevYear.reduce((s, o) => s + (o.totals?.grandTotal || o.totalAmount || 0), 0);
+    const pSpent     = prevYear.reduce((s, o) => s + (o.totals?.grandTotal ?? 0), 0);
     return {
       total, spent, avg, rate,
       orderGrowth: pTotal > 0 ? ((total - pTotal) / pTotal) * 100 : null,
@@ -146,7 +149,7 @@ export default function AnalyticsPage() {
           return od.getMonth() === d.getMonth() && od.getFullYear() === d.getFullYear();
         });
         const orders = monthOrders.length;
-        const spent = Math.round(monthOrders.reduce((s, o) => s + (o.totals?.grandTotal || o.totalAmount || 0), 0));
+        const spent = Math.round(monthOrders.reduce((s, o) => s + (o.totals?.grandTotal ?? 0), 0));
         result.push({ name: label, Orders: orders, Spent: spent });
       }
       // Prediction: connect from last real data point into the predicted month
@@ -170,7 +173,7 @@ export default function AnalyticsPage() {
     // Year view
     const m: Record<number, { o: number; s: number }> = {};
     for (let i = 0; i < 12; i++) m[i] = { o: 0, s: 0 };
-    filtered.forEach(o => { const idx = new Date(o.createdAt).getMonth(); m[idx].o++; m[idx].s += o.totals?.grandTotal || o.totalAmount || 0; });
+    filtered.forEach(o => { const idx = new Date(o.createdAt).getMonth(); m[idx].o++; m[idx].s += o.totals?.grandTotal ?? 0; });
     const currentMonth = now.getMonth();
     const isCurrentYear = selectedYear === now.getFullYear();
     const maxMonth = isCurrentYear ? currentMonth : 11;
@@ -201,15 +204,28 @@ export default function AnalyticsPage() {
     return Object.entries(m).map(([s, v]) => ({ name: STATUS_CONFIG[s]?.label || s, value: v, color: STATUS_CONFIG[s]?.color || '#94a3b8' }));
   }, [filtered]);
 
+  // catData: spend by product name (category not available in list response — productId is unpopulated)
   const catData = useMemo(() => {
     const m: Record<string, number> = {};
     filtered.forEach(o => (o.items || []).forEach((it: any) => {
-      const c = it.category || it.productId?.category || 'Other';
-      m[c] = (m[c] || 0) + (it.totalPrice || it.quantity * (it.unitPrice || 0));
+      const key = it.name || it.sku || 'Unknown';
+      m[key] = (m[key] || 0) + (it.totalAmount ?? (it.quantity * (it.unitPrice || 0)));
     }));
     const sorted = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 6);
     const tot = sorted.reduce((s, [, v]) => s + v, 0);
     return sorted.map(([name, value], i) => ({ name, value: Math.round(value), pct: tot > 0 ? Math.round((value / tot) * 100) : 0, color: PALETTE[i % PALETTE.length] }));
+  }, [filtered]);
+
+  // catCountData: items ordered by product name — for branch admins
+  const catCountData = useMemo(() => {
+    const m: Record<string, number> = {};
+    filtered.forEach(o => (o.items || []).forEach((it: any) => {
+      const key = it.name || it.sku || 'Unknown';
+      m[key] = (m[key] || 0) + (it.quantity || 1);
+    }));
+    const sorted = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const tot = sorted.reduce((s, [, v]) => s + v, 0);
+    return sorted.map(([name, value], i) => ({ name, value, pct: tot > 0 ? Math.round((value / tot) * 100) : 0, color: PALETTE[i % PALETTE.length] }));
   }, [filtered]);
 
   const years = useMemo(() => {
@@ -217,15 +233,61 @@ export default function AnalyticsPage() {
     return [currentYear, currentYear - 1, currentYear - 2, currentYear - 3];
   }, []);
 
-  // Top ordered products
+  // Total items ordered
+  const totalItems = useMemo(() =>
+    filtered.reduce((s, o) => s + (o.items || []).reduce((ss: number, it: any) => ss + (it.quantity || 1), 0), 0)
+  , [filtered]);
+
+  // Monthly items ordered (for branch admin trend chart)
+  const monthlyItems = useMemo(() => {
+    const now = new Date();
+    const buildMonths = (count: number) => {
+      const result: { name: string; Items: number; PredictedItems?: number }[] = [];
+      for (let i = count - 1; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const label = count > 3 ? `${MONTHS[d.getMonth()]} ${String(d.getFullYear()).slice(2)}` : MONTHS[d.getMonth()];
+        const items = filtered
+          .filter(o => { const od = new Date(o.createdAt); return od.getMonth() === d.getMonth() && od.getFullYear() === d.getFullYear(); })
+          .reduce((s, o) => s + (o.items || []).reduce((ss: number, it: any) => ss + (it.quantity || 1), 0), 0);
+        result.push({ name: label, Items: items });
+      }
+      const pred = predictNextMonth(result.map(r => ({ ...r, Orders: r.Items, Spent: 0 })));
+      const last = result[result.length - 1];
+      if (last) last.PredictedItems = last.Items;
+      const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+      result.push({ name: `${MONTHS[nextMonth.getMonth()]} (P)`, Items: 0, PredictedItems: pred.Orders });
+      return result;
+    };
+    if (timePeriod === '1m') return buildMonths(1);
+    if (timePeriod === '3m') return buildMonths(3);
+    if (timePeriod === '6m') return buildMonths(6);
+    const m: Record<number, number> = {};
+    for (let i = 0; i < 12; i++) m[i] = 0;
+    filtered.forEach(o => {
+      const idx = new Date(o.createdAt).getMonth();
+      m[idx] += (o.items || []).reduce((s: number, it: any) => s + (it.quantity || 1), 0);
+    });
+    const currentMonth = now.getMonth();
+    const isCurrentYear = selectedYear === now.getFullYear();
+    const maxMonth = isCurrentYear ? currentMonth : 11;
+    const result = MONTHS.slice(0, maxMonth + 1).map((name, i) => ({ name, Items: m[i] })) as { name: string; Items: number; PredictedItems?: number }[];
+    if (isCurrentYear && currentMonth < 11) {
+      const pred = predictNextMonth(result.map(r => ({ ...r, Orders: r.Items, Spent: 0 })));
+      const last = result[result.length - 1];
+      if (last) last.PredictedItems = last.Items;
+      result.push({ name: `${MONTHS[currentMonth + 1]} (P)`, Items: 0, PredictedItems: pred.Orders });
+    }
+    return result;
+  }, [filtered, selectedYear, timePeriod]);
+
+  // Top ordered products — name/sku are stored directly on the item in the list response
   const topProducts = useMemo(() => {
     const m: Record<string, { name: string; qty: number; spend: number }> = {};
     filtered.forEach(o => (o.items || []).forEach((it: any) => {
-      const name = it.name || it.productId?.name || 'Unknown';
-      const key = name;
-      if (!m[key]) m[key] = { name, qty: 0, spend: 0 };
-      m[key].qty += it.quantity || 1;
-      m[key].spend += it.totalPrice || (it.quantity || 1) * (it.unitPrice || 0);
+      const name = it.name || it.sku || 'Unknown';
+      if (!m[name]) m[name] = { name, qty: 0, spend: 0 };
+      m[name].qty += it.quantity || 1;
+      m[name].spend += it.totalAmount ?? ((it.quantity || 1) * (it.unitPrice || 0));
     }));
     return Object.values(m).sort((a, b) => b.spend - a.spend).slice(0, 5);
   }, [filtered]);
@@ -259,7 +321,12 @@ export default function AnalyticsPage() {
       </div>
   );
 
-  const kpis = [
+  const kpis = branchAdmin ? [
+    { label: 'Total Orders',      value: stats.total,        fmt: (v: any) => v,                         icon: ShoppingCart, change: stats.orderGrowth, from: '#0ea5e9', to: '#0284c7' },
+    { label: 'Total Items Ordered', value: totalItems,       fmt: (v: any) => v,                         icon: Package,      change: null,              from: '#10b981', to: '#059669' },
+    { label: 'Avg Processing Time', value: avgProcessingDays, fmt: (v: any) => `${v}d`,                  icon: Clock,        change: null,              from: '#f59e0b', to: '#d97706' },
+    { label: 'Completion Rate',   value: stats.rate,         fmt: (v: any) => `${Number(v).toFixed(1)}%`, icon: Target,      change: null,              from: '#8b5cf6', to: '#7c3aed' },
+  ] : [
     { label: 'Total Orders',     value: stats.total,                              fmt: (v: any) => v,                                    icon: ShoppingCart, change: stats.orderGrowth, from: '#0ea5e9', to: '#0284c7' },
     { label: 'Total Spent',      value: stats.spent,                              fmt: (v: any) => `₹${Number(v).toLocaleString()}`,      icon: IndianRupee,   change: stats.spentGrowth, from: '#10b981', to: '#059669' },
     { label: 'Avg Order Value',  value: Math.round(stats.avg),                    fmt: (v: any) => `₹${Number(v).toLocaleString()}`,      icon: TrendingUp,   change: null,              from: '#f59e0b', to: '#d97706' },
@@ -389,76 +456,137 @@ export default function AnalyticsPage() {
           ))}
         </div>
 
-        {/* ── spending trend ── */}
-        <div className="rounded-2xl border border-slate-100 shadow-md overflow-hidden bg-white" >
-          {/* card header with gradient tint */}
-          <div className="px-6 pt-6 pb-4" style={{ background: 'linear-gradient(135deg,#f0f9ff 0%,#ffffff 60%)' }}>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: '#0ea5e915' }}>
-                  <BarChart3 className="w-[18px] h-[18px] text-sky-500" />
+        {/* ── spending trend / order volume trend ── */}
+        {branchAdmin ? (
+          <div className="rounded-2xl border border-slate-100 shadow-md overflow-hidden bg-white">
+            <div className="px-6 pt-6 pb-4" style={{ background: 'linear-gradient(135deg,#f0fdf4 0%,#ffffff 60%)' }}>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: '#10b98115' }}>
+                    <TrendingUp className="w-[18px] h-[18px] text-emerald-500" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-slate-800">Order Volume Trend</p>
+                    <p className="text-xs text-slate-400">Items ordered per month · <span className="text-violet-500 font-medium">includes prediction</span></p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-sm font-semibold text-slate-800">Monthly Spending Trend</p>
-                  <p className="text-xs text-slate-400">Total spend across all orders · <span className="text-violet-500 font-medium">includes prediction</span></p>
-                </div>
-              </div>
-              {/* summary pill */}
-              <div className="hidden sm:flex items-center gap-4">
-                <div className="text-right">
-                  <p className="text-xs text-slate-400">Peak Month</p>
-                  <p className="text-sm font-bold text-slate-800">
-                    {monthly.reduce((a, b) => b.Spent > a.Spent ? b : a, monthly[0])?.name ?? '—'}
-                  </p>
-                </div>
-                <div className="w-px h-8 bg-slate-200" />
-                <div className="text-right">
-                  <p className="text-xs text-slate-400">Total</p>
-                  <p className="text-sm font-bold text-sky-600">₹{stats.spent.toLocaleString()}</p>
+                <div className="hidden sm:flex items-center gap-4">
+                  <div className="text-right">
+                    <p className="text-xs text-slate-400">Peak Month</p>
+                    <p className="text-sm font-bold text-slate-800">
+                      {monthlyItems.reduce((a, b) => b.Items > a.Items ? b : a, monthlyItems[0])?.name ?? '—'}
+                    </p>
+                  </div>
+                  <div className="w-px h-8 bg-slate-200" />
+                  <div className="text-right">
+                    <p className="text-xs text-slate-400">Total Items</p>
+                    <p className="text-sm font-bold text-emerald-600">{totalItems.toLocaleString()}</p>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-          <div className="px-2 pb-5">
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={monthly} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="gSpent" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%"   stopColor="#0ea5e9" stopOpacity={0.25} />
-                      <stop offset="55%"  stopColor="#0ea5e9" stopOpacity={0.08} />
-                      <stop offset="100%" stopColor="#0ea5e9" stopOpacity={0} />
-                    </linearGradient>
-                    <linearGradient id="gSpentLine" x1="0" y1="0" x2="1" y2="0">
-                      <stop offset="0%"   stopColor="#38bdf8" />
-                      <stop offset="100%" stopColor="#0284c7" />
-                    </linearGradient>
-                    <linearGradient id="gPredicted" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%"   stopColor="#a78bfa" stopOpacity={0.2} />
-                      <stop offset="100%" stopColor="#a78bfa" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={true} />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} dy={6} />
-                  <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} width={52}
-                    tickFormatter={v => v >= 1000 ? `₹${(v / 1000).toFixed(0)}k` : `₹${v}`} />
-                  <Tooltip content={<ChartTooltip />} />
-                  <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
-                  <Area type="monotone" dataKey="Spent" name="Amount Spent"
-                    stroke="url(#gSpentLine)" strokeWidth={3}
-                    fill="url(#gSpent)"
-                    dot={false}
-                    activeDot={{ r: 6, fill: '#0ea5e9', stroke: '#fff', strokeWidth: 3 }} />
-                  <Area type="monotone" dataKey="PredictedSpent" name="Predicted Spend"
-                    stroke="#a78bfa" strokeWidth={2.5} strokeDasharray="6 4"
-                    fill="url(#gPredicted)"
-                    dot={{ r: 5, fill: '#a78bfa', stroke: '#fff', strokeWidth: 2 }}
-                    activeDot={{ r: 6, fill: '#a78bfa', stroke: '#fff', strokeWidth: 3 }} />
-                </AreaChart>
-              </ResponsiveContainer>
+            <div className="px-2 pb-5">
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={monthlyItems} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="gItems" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%"   stopColor="#10b981" stopOpacity={0.25} />
+                        <stop offset="55%"  stopColor="#10b981" stopOpacity={0.08} />
+                        <stop offset="100%" stopColor="#10b981" stopOpacity={0} />
+                      </linearGradient>
+                      <linearGradient id="gItemsLine" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%"   stopColor="#34d399" />
+                        <stop offset="100%" stopColor="#059669" />
+                      </linearGradient>
+                      <linearGradient id="gItemsPred" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%"   stopColor="#a78bfa" stopOpacity={0.2} />
+                        <stop offset="100%" stopColor="#a78bfa" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} dy={6} />
+                    <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} allowDecimals={false} />
+                    <Tooltip content={<ChartTooltip />} />
+                    <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
+                    <Area type="monotone" dataKey="Items" name="Items Ordered"
+                      stroke="url(#gItemsLine)" strokeWidth={3} fill="url(#gItems)"
+                      dot={false} activeDot={{ r: 6, fill: '#10b981', stroke: '#fff', strokeWidth: 3 }} />
+                    <Area type="monotone" dataKey="PredictedItems" name="Predicted Items"
+                      stroke="#a78bfa" strokeWidth={2.5} strokeDasharray="6 4" fill="url(#gItemsPred)"
+                      dot={{ r: 5, fill: '#a78bfa', stroke: '#fff', strokeWidth: 2 }}
+                      activeDot={{ r: 6, fill: '#a78bfa', stroke: '#fff', strokeWidth: 3 }} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="rounded-2xl border border-slate-100 shadow-md overflow-hidden bg-white" >
+            <div className="px-6 pt-6 pb-4" style={{ background: 'linear-gradient(135deg,#f0f9ff 0%,#ffffff 60%)' }}>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: '#0ea5e915' }}>
+                    <BarChart3 className="w-[18px] h-[18px] text-sky-500" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-slate-800">Monthly Spending Trend</p>
+                    <p className="text-xs text-slate-400">Total spend across all orders · <span className="text-violet-500 font-medium">includes prediction</span></p>
+                  </div>
+                </div>
+                <div className="hidden sm:flex items-center gap-4">
+                  <div className="text-right">
+                    <p className="text-xs text-slate-400">Peak Month</p>
+                    <p className="text-sm font-bold text-slate-800">
+                      {monthly.reduce((a, b) => b.Spent > a.Spent ? b : a, monthly[0])?.name ?? '—'}
+                    </p>
+                  </div>
+                  <div className="w-px h-8 bg-slate-200" />
+                  <div className="text-right">
+                    <p className="text-xs text-slate-400">Total</p>
+                    <p className="text-sm font-bold text-sky-600">₹{stats.spent.toLocaleString()}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="px-2 pb-5">
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={monthly} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="gSpent" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%"   stopColor="#0ea5e9" stopOpacity={0.25} />
+                        <stop offset="55%"  stopColor="#0ea5e9" stopOpacity={0.08} />
+                        <stop offset="100%" stopColor="#0ea5e9" stopOpacity={0} />
+                      </linearGradient>
+                      <linearGradient id="gSpentLine" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%"   stopColor="#38bdf8" />
+                        <stop offset="100%" stopColor="#0284c7" />
+                      </linearGradient>
+                      <linearGradient id="gPredicted" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%"   stopColor="#a78bfa" stopOpacity={0.2} />
+                        <stop offset="100%" stopColor="#a78bfa" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={true} />
+                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} dy={6} />
+                    <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} width={52}
+                      tickFormatter={v => v >= 1000 ? `₹${(v / 1000).toFixed(0)}k` : `₹${v}`} />
+                    <Tooltip content={<ChartTooltip />} />
+                    <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
+                    <Area type="monotone" dataKey="Spent" name="Amount Spent"
+                      stroke="url(#gSpentLine)" strokeWidth={3} fill="url(#gSpent)"
+                      dot={false} activeDot={{ r: 6, fill: '#0ea5e9', stroke: '#fff', strokeWidth: 3 }} />
+                    <Area type="monotone" dataKey="PredictedSpent" name="Predicted Spend"
+                      stroke="#a78bfa" strokeWidth={2.5} strokeDasharray="6 4" fill="url(#gPredicted)"
+                      dot={{ r: 5, fill: '#a78bfa', stroke: '#fff', strokeWidth: 2 }}
+                      activeDot={{ r: 6, fill: '#a78bfa', stroke: '#fff', strokeWidth: 3 }} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* ── bar + donut ── */}
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
@@ -576,11 +704,16 @@ export default function AnalyticsPage() {
         </div>
 
         {/* ── category breakdown ── */}
-        {catData.length > 0 && (
-          <div className="rounded-2xl border border-slate-100 shadow-md p-6 bg-white" >
-            <SectionTitle icon={Layers} title="Spending by Category" sub="Top categories by spend amount" color="#10b981" />
+        {(branchAdmin ? catCountData : catData).length > 0 && (
+          <div className="rounded-2xl border border-slate-100 shadow-md p-6 bg-white">
+            <SectionTitle
+              icon={Layers}
+              title={branchAdmin ? 'Top Products by Volume' : 'Top Products by Spend'}
+              sub={branchAdmin ? 'Most ordered items by quantity' : 'Top items by spend amount'}
+              color="#10b981"
+            />
             <div className="space-y-4">
-              {catData.map(cat => (
+              {(branchAdmin ? catCountData : catData).map(cat => (
                 <div key={cat.name}>
                   <div className="flex items-center justify-between mb-1.5">
                     <div className="flex items-center gap-2">
@@ -588,7 +721,9 @@ export default function AnalyticsPage() {
                       <span className="text-sm font-medium text-slate-700">{cat.name}</span>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="text-sm font-semibold text-slate-900">₹{cat.value.toLocaleString()}</span>
+                      <span className="text-sm font-semibold text-slate-900">
+                        {branchAdmin ? `${cat.value} items` : `₹${cat.value.toLocaleString()}`}
+                      </span>
                       <span className="text-xs font-medium text-slate-400 w-8 text-right">{cat.pct}%</span>
                     </div>
                   </div>
@@ -637,26 +772,40 @@ export default function AnalyticsPage() {
             </div>
           </div>
 
-          {/* Orders vs Spend Overlay Line Chart */}
+          {/* Orders vs Spend / Orders vs Items */}
           <div className="rounded-2xl border border-slate-100 shadow-md overflow-hidden bg-white">
             <div className="px-6 pt-6 pb-4">
-              <SectionTitle icon={TrendingUp} title="Orders vs Spend" sub="Monthly comparison overlay" color="#8b5cf6" />
+              <SectionTitle
+                icon={TrendingUp}
+                title={branchAdmin ? 'Orders vs Items' : 'Orders vs Spend'}
+                sub={branchAdmin ? 'Monthly orders · items ordered overlay' : 'Monthly comparison overlay'}
+                color="#8b5cf6"
+              />
             </div>
             <div className="px-2 pb-5">
               <div className="h-56">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={monthly} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+                  <LineChart data={branchAdmin ? monthlyItems : monthly} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                     <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
-                    <YAxis yAxisId="left" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
-                    <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false}
-                      tickFormatter={v => v >= 1000 ? `₹${(v / 1000).toFixed(0)}k` : `₹${v}`} />
+                    <YAxis yAxisId="left" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} allowDecimals={false} />
+                    <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} allowDecimals={false}
+                      tickFormatter={branchAdmin ? undefined : (v => v >= 1000 ? `₹${(v / 1000).toFixed(0)}k` : `₹${v}`)} />
                     <Tooltip content={<ChartTooltip />} />
                     <Legend wrapperStyle={{ fontSize: '11px' }} />
-                    <Line yAxisId="left" type="monotone" dataKey="Orders" stroke="#8b5cf6" strokeWidth={2.5} dot={{ r: 4, fill: '#8b5cf6' }} activeDot={{ r: 6 }} />
-                    <Line yAxisId="left" type="monotone" dataKey="PredictedOrders" name="Predicted Orders" stroke="#c4b5fd" strokeWidth={2} strokeDasharray="6 4" dot={{ r: 4, fill: '#c4b5fd', stroke: '#fff', strokeWidth: 2 }} />
-                    <Line yAxisId="right" type="monotone" dataKey="Spent" stroke="#0ea5e9" strokeWidth={2.5} dot={{ r: 4, fill: '#0ea5e9' }} activeDot={{ r: 6 }} strokeDasharray="5 5" />
-                    <Line yAxisId="right" type="monotone" dataKey="PredictedSpent" name="Predicted Spend" stroke="#7dd3fc" strokeWidth={2} strokeDasharray="6 4" dot={{ r: 4, fill: '#7dd3fc', stroke: '#fff', strokeWidth: 2 }} />
+                    {branchAdmin ? (
+                      <>
+                        <Line yAxisId="left" type="monotone" dataKey="Items" name="Items Ordered" stroke="#10b981" strokeWidth={2.5} dot={{ r: 4, fill: '#10b981' }} activeDot={{ r: 6 }} />
+                        <Line yAxisId="left" type="monotone" dataKey="PredictedItems" name="Predicted Items" stroke="#6ee7b7" strokeWidth={2} strokeDasharray="6 4" dot={{ r: 4, fill: '#6ee7b7', stroke: '#fff', strokeWidth: 2 }} />
+                      </>
+                    ) : (
+                      <>
+                        <Line yAxisId="left" type="monotone" dataKey="Orders" stroke="#8b5cf6" strokeWidth={2.5} dot={{ r: 4, fill: '#8b5cf6' }} activeDot={{ r: 6 }} />
+                        <Line yAxisId="left" type="monotone" dataKey="PredictedOrders" name="Predicted Orders" stroke="#c4b5fd" strokeWidth={2} strokeDasharray="6 4" dot={{ r: 4, fill: '#c4b5fd', stroke: '#fff', strokeWidth: 2 }} />
+                        <Line yAxisId="right" type="monotone" dataKey="Spent" stroke="#0ea5e9" strokeWidth={2.5} dot={{ r: 4, fill: '#0ea5e9' }} activeDot={{ r: 6 }} strokeDasharray="5 5" />
+                        <Line yAxisId="right" type="monotone" dataKey="PredictedSpent" name="Predicted Spend" stroke="#7dd3fc" strokeWidth={2} strokeDasharray="6 4" dot={{ r: 4, fill: '#7dd3fc', stroke: '#fff', strokeWidth: 2 }} />
+                      </>
+                    )}
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -668,12 +817,17 @@ export default function AnalyticsPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           {/* Top Products */}
           <div className="rounded-2xl border border-slate-100 shadow-md bg-white p-6">
-            <SectionTitle icon={ShoppingCart} title="Top Ordered Products" sub="Highest spend items this year" color="#06b6d4" />
+            <SectionTitle
+              icon={ShoppingCart}
+              title="Top Ordered Products"
+              sub={branchAdmin ? 'Most ordered items by quantity' : 'Highest spend items this year'}
+              color="#06b6d4"
+            />
             {topProducts.length === 0 ? (
               <p className="text-sm text-slate-400 text-center py-8">No product data available</p>
             ) : (
               <div className="space-y-3">
-                {topProducts.map((p, i) => (
+                {[...topProducts].sort((a, b) => branchAdmin ? b.qty - a.qty : b.spend - a.spend).map((p, i) => (
                   <div key={p.name} className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors">
                     <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
                       {i + 1}
@@ -682,7 +836,9 @@ export default function AnalyticsPage() {
                       <p className="text-sm font-semibold text-slate-800 truncate">{p.name}</p>
                       <p className="text-xs text-slate-400">{p.qty} units ordered</p>
                     </div>
-                    <p className="text-sm font-bold text-slate-900 flex-shrink-0">₹{p.spend.toLocaleString('en-IN')}</p>
+                    {!branchAdmin && (
+                      <p className="text-sm font-bold text-slate-900 flex-shrink-0">₹{p.spend.toLocaleString('en-IN')}</p>
+                    )}
                   </div>
                 ))}
               </div>
@@ -702,15 +858,27 @@ export default function AnalyticsPage() {
                   <p className="text-xs text-slate-500">Avg. order processing time</p>
                 </div>
               </div>
-              <div className="flex items-center gap-4 p-4 rounded-xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-100">
-                <div className="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center flex-shrink-0">
-                  <TrendingUp className="w-6 h-6 text-emerald-600" />
+              {branchAdmin ? (
+                <div className="flex items-center gap-4 p-4 rounded-xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-100">
+                  <div className="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center flex-shrink-0">
+                    <Package className="w-6 h-6 text-emerald-600" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-extrabold text-slate-900">{new Set(filtered.flatMap(o => (o.items || []).map((it: any) => it.name || it.productId?.name))).size}</p>
+                    <p className="text-xs text-slate-500">Unique products ordered</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-2xl font-extrabold text-slate-900">₹{Math.round(stats.avg).toLocaleString('en-IN')}</p>
-                  <p className="text-xs text-slate-500">Average order value</p>
+              ) : (
+                <div className="flex items-center gap-4 p-4 rounded-xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-100">
+                  <div className="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center flex-shrink-0">
+                    <TrendingUp className="w-6 h-6 text-emerald-600" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-extrabold text-slate-900">₹{Math.round(stats.avg).toLocaleString('en-IN')}</p>
+                    <p className="text-xs text-slate-500">Average order value</p>
+                  </div>
                 </div>
-              </div>
+              )}
               <div className="flex items-center gap-4 p-4 rounded-xl bg-gradient-to-r from-violet-50 to-purple-50 border border-violet-100">
                 <div className="w-12 h-12 rounded-xl bg-violet-100 flex items-center justify-center flex-shrink-0">
                   <Package className="w-6 h-6 text-violet-600" />

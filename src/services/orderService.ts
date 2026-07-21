@@ -62,7 +62,7 @@ export const orderService = {
   },
 
   getOrders: async () => {
-    const response = await api.get('/orders');
+    const response = await api.get('/orders?limit=10000');
     return response.data;
   },
 
