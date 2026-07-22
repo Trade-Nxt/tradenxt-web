@@ -60,7 +60,11 @@ function App() {
       const userParam = params.get('user')
       let userData: any = null
       if (userParam) {
-        try { userData = JSON.parse(atob(userParam)) } catch {}
+        try {
+          userData = JSON.parse(atob(userParam))
+        } catch {
+          // malformed base64 or JSON — proceed without user data
+        }
       }
       localStorage.setItem('authToken', tokenFromUrl)
       useAuthStore.setState({

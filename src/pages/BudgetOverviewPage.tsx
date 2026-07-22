@@ -32,7 +32,7 @@ interface HQBudget {
 
 export default function BudgetOverviewPage() {
   const navigate = useNavigate();
-  const { isMainAdmin } = useAuthStore();
+  const { isHQAdmin, isCentralAdmin, user } = useAuthStore();
   const [summary, setSummary] = useState<BudgetSummary | null>(null);
   const [branchBudgets, setBranchBudgets] = useState<BranchBudget[]>([]);
   const [hqBudget, setHqBudget] = useState<HQBudget | null>(null);
@@ -40,8 +40,13 @@ export default function BudgetOverviewPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!isMainAdmin()) {
+    if (!isCentralAdmin()) {
       navigate('/home');
+      return;
+    }
+    // Branch central admin: redirect to their own branch budget page
+    if (!isHQAdmin() && user?.branchId) {
+      navigate(`/branches/${user.branchId}/budget`);
       return;
     }
     fetchBudgetData();

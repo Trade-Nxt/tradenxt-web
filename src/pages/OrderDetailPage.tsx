@@ -53,7 +53,6 @@ interface Order {
     details?: string;
     rejectedAt?: string;
   }>;
-  routingStatus?: string;
   createdAt: string; status: string; approvalStatus?: string;
   approvals?: Array<{
     level: number; approverRole: string; status: string;
@@ -86,7 +85,6 @@ interface Order {
   parentOrderId?: { _id: string; orderNumber: string };
   assignedVendorName?: string;
   vendors?: { vendorId: string; vendorName: string }[];
-  routingStatus?: string;
 }
 
 export default function OrderDetailPage() {

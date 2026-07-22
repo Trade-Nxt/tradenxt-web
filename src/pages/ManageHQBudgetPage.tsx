@@ -8,7 +8,7 @@ import { useNotification } from '@/hooks/useNotification';
 export default function ManageHQBudgetPage() {
   const { notify, NotificationBanner } = useNotification();
   const navigate = useNavigate();
-  const { isMainAdmin } = useAuthStore();
+  const { isHQAdmin } = useAuthStore();
   const [budget, setBudget] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -21,7 +21,7 @@ export default function ManageHQBudgetPage() {
   const [customDates, setCustomDates] = useState(false);
 
   useEffect(() => {
-    if (!isMainAdmin()) { navigate('/home'); return; }
+    if (!isHQAdmin()) { navigate('/home'); return; }
     fetchHQBudget();
   }, []);
 

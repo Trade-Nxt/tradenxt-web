@@ -30,6 +30,7 @@ interface AuthState {
   refreshBYVStatus: () => Promise<void>
   isCentralAdmin: () => boolean
   isBranchAdmin: () => boolean
+  isHQAdmin: () => boolean
   canManageBranches: () => boolean
   canApprove: () => boolean
   isBYVEnabled: () => boolean
@@ -124,10 +125,16 @@ export const useAuthStore = create<AuthState>()(
                state.user?.role === 'central_admin'
       },
       
+      // HQ central admin = central_admin with no branchId
+      isHQAdmin: () => {
+        const state = useAuthStore.getState()
+        return state.user?.role === 'central_admin' && !state.user?.branchId
+      },
+
       // Legacy aliases for backward compatibility
       isMainAdmin: () => {
         const state = useAuthStore.getState()
-        return state.user?.role === 'central_admin'
+        return state.user?.role === 'central_admin' && !state.user?.branchId
       },
       
       isBranchUser: () => {

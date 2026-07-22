@@ -11,7 +11,7 @@ export default function ManageBranchBudgetPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const returnTo = searchParams.get('from') || '/branches';
-  const { isMainAdmin } = useAuthStore();
+  const { isHQAdmin, isCentralAdmin, user } = useAuthStore();
   const [branch, setBranch] = useState<any>(null);
   const [budget, setBudget] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -25,7 +25,12 @@ export default function ManageBranchBudgetPage() {
   const [customDates, setCustomDates] = useState(false);
 
   useEffect(() => {
-    if (!isMainAdmin()) {
+    if (!isCentralAdmin()) {
+      navigate('/home');
+      return;
+    }
+    // Branch central admin can only manage their own branch
+    if (!isHQAdmin() && user?.branchId && user.branchId !== id) {
       navigate('/home');
       return;
     }
