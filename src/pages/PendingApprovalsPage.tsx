@@ -35,7 +35,7 @@ const CARD_BORDER = 'hsl(220,20%,88%)';
 
 export default function PendingApprovalsPage() {
   const navigate = useNavigate();
-  const { isMainAdmin } = useAuthStore();
+  const { isMainAdmin, isCentralAdmin } = useAuthStore();
   const { notify, NotificationBanner } = useNotification();
   const [orders, setOrders]               = useState<Order[]>([]);
   const [loading, setLoading]             = useState(true);
@@ -50,7 +50,7 @@ export default function PendingApprovalsPage() {
   const [filterDate, setFilterDate]       = useState('all');
 
   useEffect(() => {
-    if (!isMainAdmin()) { navigate('/home'); return; }
+    if (!isCentralAdmin()) { navigate('/home'); return; }
     fetchOrders();
   }, []);
 

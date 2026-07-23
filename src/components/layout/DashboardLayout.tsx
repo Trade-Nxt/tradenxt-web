@@ -66,11 +66,13 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     // { name: 'ProcurAI', href: '/chat', icon: Sparkles },
   ];
 
+  const isBranchCentralAdmin = isCentralAdmin() && !!user?.branchId;
+
   const adminNavigation = isCentralAdmin() ? [
     { name: 'Branches', href: '/branches', icon: Building2 },
     { name: 'Users', href: '/manage-users', icon: Users },
     { name: 'Approvals', href: '/pending-approvals', icon: CheckCircle },
-    { name: 'Budget', href: '/budget-overview', icon: Wallet },
+    { name: 'Budget', href: isBranchCentralAdmin ? '/branch-central-budget' : '/budget-overview', icon: Wallet },
     ...(isBYVEnabled() ? [
       { name: 'My Vendors', href: '/my-vendors', icon: Store },
       { name: 'Vendor Approvals', href: '/vendor-approval-queue', icon: ClipboardList },
@@ -578,7 +580,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                           {[
                             { label: 'Manage Branches', path: '/branches', icon: Building2 },
                             { label: 'Pending Approvals', path: '/pending-approvals', icon: CheckCircle },
-                            { label: 'Budget Overview', path: '/budget-overview', icon: Wallet },
+                            { label: 'Budget', path: isBranchCentralAdmin ? '/branch-central-budget' : '/budget-overview', icon: Wallet },
                             ...(isBYVEnabled() ? [
                               { label: 'My Vendors', path: '/my-vendors', icon: Store },
                               { label: 'Vendor Approvals', path: '/vendor-approval-queue', icon: ClipboardList },

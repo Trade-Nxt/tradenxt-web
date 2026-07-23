@@ -16,6 +16,7 @@ import BudgetOverviewPage from '@/pages/BudgetOverviewPage'
 import BranchBudgetPage from '@/pages/BranchBudgetPage'
 import ManageBranchBudgetPage from '@/pages/ManageBranchBudgetPage'
 import ManageHQBudgetPage from '@/pages/ManageHQBudgetPage'
+import BranchCentralAdminBudgetPage from '@/pages/BranchCentralAdminBudgetPage'
 import BranchUsersPage from '@/pages/BranchUsersPage'
 import InvoicesPage from '@/pages/InvoicesPage'
 import InvoiceDetailPage from '@/pages/InvoiceDetailPage'
@@ -213,6 +214,9 @@ function App() {
         {/* Branch Admin Only Routes */}
         <Route path="/branch-budget" element={
           <ProtectedRoute branchAdminOnly><AppLayout><BranchBudgetPage /></AppLayout></ProtectedRoute>
+        } />
+        <Route path="/branch-central-budget" element={
+          <ProtectedRoute centralAdminOnly><AppLayout><BranchCentralAdminBudgetPage /></AppLayout></ProtectedRoute>
         } />
         <Route path="/challans/:id" element={
           <ProtectedRoute><AppLayout><DeliveryChallanPage /></AppLayout></ProtectedRoute>
