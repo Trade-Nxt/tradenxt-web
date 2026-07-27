@@ -1158,38 +1158,6 @@ export default function OrderDetailPage() {
               </div>
             )}
 
-            {/* Delivery Challan card — shown when delivered */}
-            {order.deliveryChallanNumber && order.status === 'delivered' && (
-              <div className="bg-white rounded-lg border border-indigo-200 p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-9 h-9 bg-indigo-50 rounded-xl flex items-center justify-center">
-                    <FileText className="w-5 h-5 text-indigo-600" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-slate-900">Delivery Challan</h3>
-                    <p className="text-xs text-slate-500">Generated on {new Date(order.createdAt).toLocaleDateString('en-IN')}</p>
-                  </div>
-                  <span className="ml-auto text-sm font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-full">
-                    {order.deliveryChallanNumber}
-                  </span>
-                </div>
-                <div className="flex gap-3">
-                  <button
-                    onClick={() => navigate(`/challans/${order.deliveryChallanId}`)}
-                    className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white hover:opacity-90 transition-all"
-                    style={{ background: 'linear-gradient(135deg,hsl(220,45%,10%),hsl(267,55%,22%))' }}
-                  >
-                    <FileText className="w-4 h-4" /> View Challan
-                  </button>
-                  <button
-                    onClick={() => { navigate(`/challans/${order.deliveryChallanId}`); setTimeout(() => window.print(), 800); }}
-                    className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-all"
-                  >
-                    🖨 Print Challan
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
 
           {order.totals && !isBranchAdmin && (

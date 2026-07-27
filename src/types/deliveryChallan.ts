@@ -46,6 +46,9 @@ export interface DeliveryChallan {
   totalItemsCount: number;
   authorizedSignatory: string;
   status: 'generated' | 'cancelled';
+  invoiceStatus: 'uninvoiced' | 'invoiced';
+  invoiceId?: string | any;
+  invoicedAt?: string;
   generatedBy: string;
   createdAt: string;
 }

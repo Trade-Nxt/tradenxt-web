@@ -29,7 +29,6 @@ import AnalyticsPage from '@/pages/AnalyticsPage'
 import ProfilePage from '@/pages/ProfilePage'
 // import ChatPage from '@/pages/ChatPage'
 import BulkUploadPage from '@/pages/BulkUploadPage'
-import DeliveryChallanPage from '@/pages/DeliveryChallanPage'
 
 import MyRateCardsPage from '@/pages/MyRateCardsPage'
 import MyVendorsPage from '@/pages/MyVendorsPage'
@@ -217,12 +216,6 @@ function App() {
         } />
         <Route path="/branch-central-budget" element={
           <ProtectedRoute centralAdminOnly><AppLayout><BranchCentralAdminBudgetPage /></AppLayout></ProtectedRoute>
-        } />
-        <Route path="/challans/:id" element={
-          <ProtectedRoute><AppLayout><DeliveryChallanPage /></AppLayout></ProtectedRoute>
-        } />
-        <Route path="/orders/:orderId/challan" element={
-          <ProtectedRoute><AppLayout><DeliveryChallanPage /></AppLayout></ProtectedRoute>
         } />
         
         {/* BYV Routes — Central Admin only */}

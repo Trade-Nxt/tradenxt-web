@@ -389,10 +389,11 @@ export default function BudgetOverviewPage() {
             </div>
           </div>
           {/* column labels — desktop */}
-          <div className="hidden lg:flex items-center gap-8 pr-24 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+          <div className="hidden lg:flex items-center gap-8 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
             <span className="w-24 text-right">Allocated</span>
             <span className="w-20 text-right">Used</span>
             <span className="w-20 text-right">Available</span>
+            <span className="w-[60px]"></span>
           </div>
         </div>
 
@@ -426,7 +427,7 @@ export default function BudgetOverviewPage() {
                         )}
                       </div>
                       <div className="flex items-center gap-3">
-                        <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden max-w-[180px]">
+                        <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
                           <div className={`h-full rounded-full bg-gradient-to-r ${gradientColor(u)} transition-all duration-700`}
                             style={{ width: `${Math.min(u, 100)}%` }} />
                         </div>
@@ -455,7 +456,7 @@ export default function BudgetOverviewPage() {
                     {isHQAdmin() && (
                       <button
                         onClick={() => setHqFormOpen(v => !v)}
-                        className="flex-shrink-0 flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary/80 transition-colors"
+                        className="w-[60px] flex-shrink-0 flex items-center justify-end gap-1 text-xs font-semibold text-primary hover:text-primary/80 transition-colors"
                       >
                         {hqFormOpen ? 'Close' : 'Edit'} <ArrowRight className="w-3 h-3" />
                       </button>
@@ -490,7 +491,7 @@ export default function BudgetOverviewPage() {
                         )}
                       </div>
                       <div className="flex items-center gap-3">
-                        <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden max-w-[180px]">
+                        <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
                           <div className={`h-full rounded-full bg-gradient-to-r ${gradientColor(u)} transition-all duration-700`}
                             style={{ width: `${Math.min(u, 100)}%` }} />
                         </div>
@@ -519,7 +520,7 @@ export default function BudgetOverviewPage() {
                     {budget.branchId && (
                       <button
                         onClick={() => navigate(`/branches/${budget.branchId!._id}/budget?from=/budget-overview`)}
-                        className="flex-shrink-0 flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary/80 transition-colors"
+                        className="w-[60px] flex-shrink-0 flex items-center justify-end gap-1 text-xs font-semibold text-primary hover:text-primary/80 transition-colors"
                       >
                         Manage <ArrowRight className="w-3 h-3" />
                       </button>

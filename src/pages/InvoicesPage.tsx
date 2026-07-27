@@ -1,12 +1,13 @@
-import { useEffect, useState, useMemo, useCallback } from 'react';
+﻿import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   FileText, Search, X, IndianRupee,
-  CheckCircle2, Clock, XCircle, Send, Layers, AlertCircle, ChevronDown, Hash, ExternalLink, CreditCard
+  CheckCircle2, Clock, XCircle, Send, Layers, AlertCircle, Hash, ExternalLink, CreditCard, Lock, Wallet
 } from 'lucide-react';
 import { invoiceService } from '@/services/invoiceService';
-import { branchService } from '@/services/branchService';
+import { paymentService } from '@/services/paymentService';
 import { useAuthStore } from '@/stores/authStore';
+import api from '@/services/api';
 
 interface Invoice {
   _id: string;
@@ -55,41 +56,42 @@ export default function InvoicesPage() {
   const navigate = useNavigate();
   const { user, isCentralAdmin, isBranchAdmin } = useAuthStore();
   const showPrice = !isBranchAdmin();
-  const [section, setSection] = useState<'invoices' | 'consolidated'>('consolidated');
+  const [section, setSection] = useState<'invoices' | 'consolidated'>(isBranchAdmin() ? 'invoices' : 'consolidated');
   const [allInvoices, setAllInvoices] = useState<Invoice[]>([]);
   const [consolidated, setConsolidated] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
+  const [consolidatedFilter, setConsolidatedFilter] = useState('all');
   const [search, setSearch] = useState('');
+  const [payments, setPayments] = useState<Record<string, any>>({});
+  const [payingId, setPayingId] = useState<string | null>(null);
+  const [payConfirm, setPayConfirm] = useState<{ pmtId: string; invoiceNumber: string; totalDue: number; invId: string } | null>(null);
+  const [walletBalance, setWalletBalance] = useState<number | null>(null);
 
-  // Branch filter (web portal: user's own customer branches)
-  const [branches, setBranches]         = useState<any[]>([]);
-  const [filterBranch, setFilterBranch] = useState('');
-
-  // Load branches for this customer
   useEffect(() => {
-    const custId = (user as any)?.customerId?._id || (user as any)?.customerId;
-    if (!custId) return;
-    branchService.getBranches(custId, { limit: 100 })
-      .then(r => setBranches(r.branches || r.data?.branches || []))
-      .catch(() => {});
-  }, [user]);
+    api.get('/wallet/my').then(r => setWalletBalance(r.data.data?.wallet?.balance ?? null)).catch(() => {});
+  }, []);
 
   const fetchAll = useCallback(() => {
     setLoading(true);
-    // 'hq' means no branchId (headquarters orders)
-    const params: any = filterBranch === 'hq' ? { branchId: 'none' } : filterBranch ? { branchId: filterBranch } : {};
     Promise.all([
-      invoiceService.getInvoices(params),
-      invoiceService.getConsolidatedInvoices(params)
+      invoiceService.getInvoices({}),
+      invoiceService.getConsolidatedInvoices({})
     ])
       .then(([r1, r2]) => {
         setAllInvoices(r1.invoices || []);
-        setConsolidated(r2.invoices || []);
+        const cons: any[] = r2.invoices || [];
+        setConsolidated(cons);
+        // Fetch payment status for each consolidated invoice
+        cons.forEach(inv => {
+          paymentService.getPaymentByInvoice(inv._id)
+            .then(r => setPayments(prev => ({ ...prev, [inv._id]: r.data })))
+            .catch(() => setPayments(prev => ({ ...prev, [inv._id]: null })));
+        });
       })
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, [filterBranch]);
+  }, []);
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
@@ -206,7 +208,23 @@ export default function InvoicesPage() {
       {section === 'invoices' && (
         <div className="space-y-4">
           {/* Toolbar */}
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex gap-3">
+            {/* Search — 60% */}
+            <div className="relative w-[60%]">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search invoice / order…"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                className="w-full pl-9 pr-8 py-2.5 bg-white border border-slate-200 rounded-2xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/30 shadow-sm"
+              />
+              {search && (
+                <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2">
+                  <X className="w-3.5 h-3.5 text-slate-400 hover:text-slate-600" />
+                </button>
+              )}
+            </div>
             {/* Status filter tabs */}
             <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide bg-white border border-slate-200 rounded-2xl px-3 py-2 shadow-sm flex-1">
               {FILTER_TABS.map(tab => (
@@ -227,41 +245,6 @@ export default function InvoicesPage() {
                   )}
                 </button>
               ))}
-            </div>
-            <div className="flex gap-2 flex-shrink-0">
-              {/* Branch filter */}
-              {branches.length > 0 && (
-                <div className="relative">
-                  <select
-                    value={filterBranch}
-                    onChange={e => setFilterBranch(e.target.value)}
-                    className="pl-3 pr-8 py-2.5 bg-white border border-slate-200 rounded-2xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30 shadow-sm appearance-none"
-                  >
-                    <option value="">All Branches</option>
-                    <option value="hq">Headquarters</option>
-                    {branches.map((b: any) => (
-                      <option key={b._id} value={b._id}>{b.branchName || b.companyName}</option>
-                    ))}
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-                </div>
-              )}
-              {/* Search */}
-              <div className="relative w-56">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="Search invoice / order…"
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  className="w-full pl-9 pr-8 py-2.5 bg-white border border-slate-200 rounded-2xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/30 shadow-sm"
-                />
-                {search && (
-                  <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2">
-                    <X className="w-3.5 h-3.5 text-slate-400 hover:text-slate-600" />
-                  </button>
-                )}
-              </div>
             </div>
           </div>
 
@@ -284,7 +267,7 @@ export default function InvoicesPage() {
                 <table className="min-w-full divide-y divide-slate-100">
                   <thead className="bg-slate-50">
                     <tr>
-                      {[['Invoice #','pl-6 pr-3'], ['Branch / Placed By','px-6'], ['Order','px-6'], ['Consolidated','px-6'], ['Amount','px-6'], ['Due Date','px-6'], ['Status','px-6'], ['Created','px-6']].map(([h, cls]) => (
+                      {[['Invoice #','pl-6 pr-3'], ['Branch / Placed By','px-6'], ['Order','px-6'], ...(!isBranchAdmin() ? [['Consolidated','px-6']] : []), ['Amount','px-6'], ['Due Date','px-6'], ['Status','px-6'], ['Created','px-6']].map(([h, cls]) => (
                         <th key={h} className={`${cls} py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap`}>{h}</th>
                       ))}
                     </tr>
@@ -342,6 +325,7 @@ export default function InvoicesPage() {
                           </td>
 
                           {/* Consolidated */}
+                          {!isBranchAdmin() && (
                           <td className="px-6 py-4 whitespace-nowrap">
                             {invoice.consolidatedInvoice ? (
                               <button
@@ -356,6 +340,7 @@ export default function InvoicesPage() {
                               <span className="text-sm text-slate-300">—</span>
                             )}
                           </td>
+                          )}
 
                           {/* Amount */}
                           <td className="px-6 py-4 whitespace-nowrap">
@@ -409,135 +394,301 @@ export default function InvoicesPage() {
       {/* ── CONSOLIDATED INVOICES SECTION ── */}
       {section === 'consolidated' && !isBranchAdmin() && (
         <div className="space-y-4">
-          {/* Branch filter for consolidated */}
-          {branches.length > 0 && (
-            <div className="flex items-center gap-3">
-              <div className="relative">
-                <select
-                  value={filterBranch}
-                  onChange={e => setFilterBranch(e.target.value)}
-                  className="pl-3 pr-8 py-2.5 bg-white border border-slate-200 rounded-2xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30 shadow-sm appearance-none"
-                >
-                  <option value="">All Branches</option>
-                  <option value="hq">Headquarters</option>
-                  {branches.map((b: any) => (
-                    <option key={b._id} value={b._id}>{b.branchName || b.companyName}</option>
-                  ))}
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-              </div>
-              {filterBranch && (
-                <button onClick={() => setFilterBranch('')} className="text-xs text-slate-500 hover:text-slate-700">
-                  <X className="w-3.5 h-3.5" />
+          <div className="flex gap-3">
+            {/* Search — 60% */}
+            <div className="relative w-[60%]">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search invoice / order…"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                className="w-full pl-9 pr-8 py-2.5 bg-white border border-slate-200 rounded-2xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/30 shadow-sm"
+              />
+              {search && (
+                <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2">
+                  <X className="w-3.5 h-3.5 text-slate-400 hover:text-slate-600" />
                 </button>
               )}
             </div>
-          )}
-          {consolidated.length === 0 ? (
+            {/* Status filter tabs */}
+            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide bg-white border border-slate-200 rounded-2xl px-3 py-2 shadow-sm flex-1">
+              {FILTER_TABS.map(tab => {
+                const count = tab.key === 'all' ? consolidated.length : consolidated.filter(i => i.status === tab.key).length;
+                return (
+                  <button
+                    key={tab.key}
+                    onClick={() => setConsolidatedFilter(tab.key)}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex-shrink-0 ${
+                      consolidatedFilter === tab.key
+                        ? 'gradient-brand text-white shadow-brand'
+                        : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100'
+                    }`}
+                  >
+                    {tab.label}
+                    {count > 0 && (
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
+                        consolidatedFilter === tab.key ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500'
+                      }`}>{count}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          {(() => {
+            const q = search.trim().toLowerCase();
+            const filteredConsolidated = consolidated
+              .filter(i => consolidatedFilter === 'all' || i.status === consolidatedFilter)
+              .filter(i => !q || i.invoiceNumber?.toLowerCase().includes(q));
+            return filteredConsolidated.length === 0 ? (
             <div className="bg-white rounded-2xl border border-slate-100 shadow-md px-6 py-14 flex flex-col items-center text-center">
               <div className="w-16 h-16 gradient-brand rounded-2xl flex items-center justify-center shadow-brand mx-auto mb-4">
                 <Layers className="w-8 h-8 text-white" />
               </div>
-              <h3 className="font-bold text-slate-900 text-base mb-1">No consolidated invoices yet</h3>
+              <h3 className="font-bold text-slate-900 text-base mb-1">
+                {consolidatedFilter === 'all' ? 'No consolidated invoices yet' : `No ${consolidatedFilter} consolidated invoices`}
+              </h3>
               <p className="text-slate-500 text-sm max-w-xs">Consolidated invoices are created for Net payment term customers and grow with each delivery.</p>
+              {consolidatedFilter !== 'all' && (
+                <button onClick={() => setConsolidatedFilter('all')} className="mt-4 text-sm text-primary font-semibold hover:underline">View all</button>
+              )}
             </div>
           ) : (
             <div className="bg-white rounded-2xl border border-slate-100 shadow-md overflow-hidden">
-              <div className="divide-y divide-slate-100">
-                {consolidated.map(inv => {
-                  const cfg        = STATUS_CONFIG[inv.status] ?? STATUS_CONFIG['pending'];
-                  const StatusIcon = cfg.icon;
-                  const isOverdue  = inv.status === 'overdue';
-                  const daysDiff   = Math.floor((Date.now() - new Date(inv.dueDate).getTime()) / 86400000);
-                  const start      = inv.billingPeriod?.startDate ? fmt(inv.billingPeriod.startDate) : '—';
-                  const gstin      = inv.billingAddress?.gstin || '—';
-                  const tradeName  = inv.billingAddress?.gstTradeName || '—';
-                  const location   = [inv.billingAddress?.city, inv.billingAddress?.state].filter(Boolean).join(', ') || '—';
-                  const branchName = inv.branchId ? (inv.branchId.branchName || inv.branchId.companyName) : 'Headquarters';
-                  return (
-                    <div
-                      key={inv._id}
-                      onClick={() => navigate(`/invoices/${inv._id}`)}
-                      className={`group cursor-pointer transition-colors ${cfg.rowBg}`}
-                    >
-                      <div className="px-6 py-5 flex gap-4">
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-slate-100">
+                  <thead className="bg-slate-50">
+                    <tr>
+                      {[
+                        ['Invoice #',       'pl-6 pr-3 text-left'],
+                        ['Branch',          'px-4 text-left'],
+                        ['Billing Period',  'px-4 text-left'],
+                        ['GSTIN',          'px-4 text-left'],
+                        ['Entity',          'px-4 text-left'],
+                        ['Terms',           'px-4 text-left'],
+                        ['Orders',          'px-4 text-center'],
+                        ['Amount',          'px-4 text-right'],
+                        ['Due Date',        'px-4 text-left'],
+                        ['Status',          'px-4 text-left'],
+                        ['',               'px-4 text-right'],
+                      ].map(([h, cls]) => (
+                        <th key={h} className={`${cls} py-3 text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap`}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 bg-white">
+                    {filteredConsolidated.map(inv => {
+                      const cfg        = STATUS_CONFIG[inv.status] ?? STATUS_CONFIG['pending'];
+                      const StatusIcon = cfg.icon;
+                      const isOverdue  = inv.status === 'overdue';
+                      const daysDiff   = Math.floor((Date.now() - new Date(inv.dueDate).getTime()) / 86400000);
+                      const start      = inv.billingPeriod?.startDate ? fmt(inv.billingPeriod.startDate) : null;
+                      const gstin      = inv.billingAddress?.gstin || '—';
+                      const tradeName  = inv.billingAddress?.gstTradeName || inv.billingAddress?.branchName || '—';
+                      const location   = [inv.billingAddress?.city, inv.billingAddress?.state].filter(Boolean).join(', ');
+                      const branchName = inv.branchId ? (inv.branchId.branchName || inv.branchId.companyName) : 'Headquarters';
+                      const pmt        = payments[inv._id];
+                      const pmtLoaded  = inv._id in payments;
+                      return (
+                        <tr key={inv._id} className={`transition-colors ${cfg.rowBg}`}>
 
-                        {/* Left: accent bar + icon */}
-                        <div className="flex gap-3 flex-shrink-0 items-start pt-0.5">
-                          <div className={`w-0.5 self-stretch rounded-full ${cfg.bar}`} />
-                          <div className="w-9 h-9 rounded-xl bg-amber-50 flex items-center justify-center">
-                            <Layers className="w-4 h-4 text-amber-600" />
-                          </div>
-                        </div>
-
-                        {/* Right */}
-                        <div className="flex-1 min-w-0 space-y-2">
-
-                          {/* Row 1: invoice # + amount/status */}
-                          <div className="flex items-start justify-between gap-4">
-                            <div className="space-y-0.5 min-w-0">
-                              <p className="text-base font-bold text-slate-900 leading-none">{inv.invoiceNumber}</p>
-                              <p className="text-sm text-slate-600">{inv.customerId?.companyName ? `${inv.customerId.companyName} — ` : ''}{branchName}</p>
+                          {/* Invoice # */}
+                          <td className="pl-6 pr-3 py-3 whitespace-nowrap">
+                            <div className="flex items-center gap-2">
+                              <div className={`w-[3px] h-8 rounded-full flex-shrink-0 ${cfg.bar}`} />
+                              <div>
+                                <p className="text-sm font-bold text-slate-900">{inv.invoiceNumber}</p>
+                                <p className="text-[10px] text-slate-400 uppercase tracking-wide">Consolidated</p>
+                              </div>
                             </div>
-                            <div className="text-right flex-shrink-0">
-                              <p className="text-base font-bold text-slate-900">₹{(inv.amount || 0).toLocaleString('en-IN')}</p>
-                              <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border mt-1 ${cfg.badge}`}>
-                                <StatusIcon className="w-3 h-3" />{cfg.label}
-                              </span>
-                            </div>
-                          </div>
+                          </td>
 
-                          {/* Row 2: due date tag + metadata chips */}
-                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                            {/* Due date with tag */}
-                            <span className={`text-[11px] font-medium ${isOverdue ? 'text-red-600' : 'text-slate-500'}`}>
-                              Due {fmt(inv.dueDate)}
+                          {/* Branch */}
+                          <td className="px-4 py-3">
+                            <p className="text-xs font-semibold text-slate-900 whitespace-nowrap">{branchName}</p>
+                          </td>
+
+                          {/* Billing Period */}
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            {start ? (
+                              <>
+                                <p className="text-xs text-slate-700">{start}</p>
+                                <p className="text-[10px] text-slate-400">→ {fmt(inv.dueDate)}</p>
+                              </>
+                            ) : <span className="text-xs text-slate-300">—</span>}
+                          </td>
+
+                          {/* GSTIN */}
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <p className="text-base font-mono font-bold text-slate-800">{gstin}</p>
+                          </td>
+
+                          {/* Entity */}
+                          <td className="px-4 py-3">
+                            <p className="text-xs text-slate-500 max-w-[180px] truncate">{tradeName}</p>
+                            {location && <p className="text-[10px] text-slate-400 mt-0.5">{location}</p>}
+                          </td>
+
+                          {/* Terms */}
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <span className="inline-flex text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200">
+                              {inv.paymentTerms}
                             </span>
+                          </td>
+
+                          {/* Orders */}
+                          <td className="px-4 py-3 whitespace-nowrap text-center">
+                            <p className="text-sm font-bold text-slate-900">{inv.orderIds?.length || 0}</p>
+                            <p className="text-[10px] text-slate-400">order{(inv.orderIds?.length || 0) !== 1 ? 's' : ''}</p>
+                          </td>
+
+                          {/* Amount */}
+                          <td className="px-4 py-3 whitespace-nowrap text-right">
+                            <p className="text-sm font-bold text-slate-900">₹{(inv.amount || 0).toLocaleString('en-IN')}</p>
+                          </td>
+
+                          {/* Due Date */}
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <p className={`text-xs ${isOverdue ? 'text-red-600 font-semibold' : 'text-slate-900'}`}>{fmt(inv.dueDate)}</p>
                             {isOverdue && daysDiff > 0
-                              ? <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-red-100 text-red-600">{daysDiff}d overdue</span>
-                              : inv.status === 'sent' && daysDiff < 0
-                                ? <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                              ? <span className="inline-block mt-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-red-100 text-red-600">{daysDiff}d overdue</span>
+                              : inv.status !== 'paid' && daysDiff < 0
+                                ? <span className={`inline-block mt-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
                                     Math.abs(daysDiff) <= 7 ? 'bg-amber-100 text-amber-600' : 'bg-emerald-50 text-emerald-600'
                                   }`}>in {Math.abs(daysDiff)}d</span>
                                 : null
                             }
-                            <span className="text-slate-200 text-[11px]">|</span>
-                            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200">
-                              {inv.paymentTerms}
-                            </span>
-                            <span className="text-[11px] text-slate-500">
-                              <span className="text-slate-400 mr-1">GSTIN</span>
-                              <span className="font-mono font-semibold text-slate-700 tracking-wide">{gstin}</span>
-                            </span>
-                            <span className="text-[11px] text-slate-400">{tradeName}</span>
-                            <span className="text-[11px] text-slate-400">{location}</span>
-                            <span className="text-slate-200 text-[11px]">|</span>
-                            <span className="text-[11px] text-slate-500">
-                              {start} → <span className="font-medium text-slate-700">{fmt(inv.dueDate)}</span>
-                            </span>
-                            <span className="text-slate-200 text-[11px]">|</span>
-                            <span className="text-[11px] font-semibold text-slate-600">
-                              {inv.orderIds?.length || 0} order{(inv.orderIds?.length || 0) !== 1 ? 's' : ''}
-                            </span>
-                          </div>
+                          </td>
 
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+                          {/* Status */}
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${cfg.badge}`}>
+                              <StatusIcon className="w-3 h-3" />{cfg.label}
+                            </span>
+                          </td>
+
+                          {/* Actions */}
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <div className="flex items-center gap-1.5 w-[280px]">
+                              <button
+                                onClick={() => navigate(`/invoices/${inv._id}`)}
+                                className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold bg-slate-100 text-slate-700 rounded-xl hover:bg-slate-200 transition-colors whitespace-nowrap flex-1"
+                              >
+                                <FileText className="w-3 h-3" /> Detailed Invoice
+                              </button>
+                              {pmtLoaded && (() => {
+                                if (!pmt) return (
+                                  <button disabled className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold bg-slate-100 text-slate-400 rounded-xl cursor-not-allowed border border-slate-200 flex-1">
+                                    <CreditCard className="w-3 h-3" /> No Slip Yet
+                                  </button>
+                                );
+                                if (pmt.status === 'paid') return (
+                                  <button
+                                    onClick={() => navigate(`/payments/${pmt._id}`)}
+                                    className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl hover:bg-emerald-100 transition-colors whitespace-nowrap flex-1"
+                                  >
+                                    <CheckCircle2 className="w-3 h-3" /> Paid · Receipt
+                                  </button>
+                                );
+                                return (
+                                  <button
+                                    onClick={() => setPayConfirm({ pmtId: pmt._id, invoiceNumber: inv.invoiceNumber, totalDue: pmt.totalDue || 0, invId: inv._id })}
+                                    disabled={payingId === pmt._id}
+                                    className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold bg-gradient-to-r from-emerald-500 to-teal-600 text-black rounded-xl hover:from-emerald-600 hover:to-teal-700 disabled:opacity-50 transition-all shadow-sm whitespace-nowrap flex-1"
+                                  >
+                                    <Lock className="w-3 h-3" />
+                                    {payingId === pmt._id ? 'Processing…' : 'Pay Now'}
+                                  </button>
+                                );
+                              })()}
+                            </div>
+                          </td>
+
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
-
               <div className="px-6 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
                 <p className="text-xs text-slate-400">
-                  <span className="font-semibold text-slate-600">{consolidated.length}</span> consolidated invoice{consolidated.length !== 1 ? 's' : ''}
+                  Showing <span className="font-semibold text-slate-600">{filteredConsolidated.length}</span> of <span className="font-semibold text-slate-600">{consolidated.length}</span>
                 </p>
                 <p className="text-xs text-slate-500">
-                  Total: <span className="font-bold text-slate-900">₹{consolidated.reduce((s, i) => s + (i.amount || 0), 0).toLocaleString('en-IN')}</span>
+                  Total: <span className="font-bold text-slate-900">₹{filteredConsolidated.reduce((s, i) => s + (i.amount || 0), 0).toLocaleString('en-IN')}</span>
                 </p>
               </div>
             </div>
-          )}
+          );
+          })()}
+        </div>
+      )}
+      {/* Pay Now Confirmation Modal */}
+      {payConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" />
+          <div
+            className="relative bg-white rounded-3xl shadow-2xl w-full max-w-sm p-6 animate-in zoom-in-95 fade-in duration-200"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg mx-auto mb-4">
+              <Lock className="w-6 h-6 text-white" />
+            </div>
+            <div className="text-center space-y-1 mb-6">
+              <h3 className="text-lg font-bold text-slate-900">Confirm Payment</h3>
+              <p className="text-sm text-slate-500">{payConfirm.invoiceNumber}</p>
+              <p className="text-3xl font-bold text-slate-900 mt-3">
+                ₹{payConfirm.totalDue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+              </p>
+              <p className="text-xs text-slate-400">will be deducted from your wallet</p>
+            </div>
+            {walletBalance !== null && (
+              <div className="bg-slate-50 rounded-2xl px-4 py-3 mb-4 space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-slate-500 flex items-center gap-1.5"><Wallet className="w-3.5 h-3.5" />Current Balance</span>
+                  <span className="font-semibold text-slate-900">₹{walletBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-slate-500">Payment Amount</span>
+                  <span className="font-semibold text-red-500">- ₹{payConfirm.totalDue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                </div>
+                <div className="border-t border-slate-200 pt-2 flex items-center justify-between text-xs">
+                  <span className="font-semibold text-slate-700">Balance After Payment</span>
+                  <span className={`font-bold ${walletBalance - payConfirm.totalDue < 0 ? 'text-red-700' : 'text-emerald-800'}`}>
+                    ₹{(walletBalance - payConfirm.totalDue).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                  </span>
+                </div>
+              </div>
+            )}
+            <div className="flex gap-3">
+              <button
+                onClick={() => setPayConfirm(null)}
+                disabled={!!payingId}
+                className="flex-1 py-2.5 rounded-2xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={async () => {
+                  setPayingId(payConfirm.pmtId);
+                  try {
+                    await paymentService.pay(payConfirm.pmtId);
+                    setPayments(prev => ({ ...prev, [payConfirm.invId]: { ...prev[payConfirm.invId], status: 'paid' } }));
+                    setPayConfirm(null);
+                    navigate(`/payments/${payConfirm.pmtId}`);
+                  } catch (e: any) {
+                    alert(e.response?.data?.error || 'Payment failed');
+                  }
+                  setPayingId(null);
+                }}
+                disabled={!!payingId}
+                className="flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-black text-sm font-semibold hover:from-emerald-600 hover:to-teal-700 disabled:opacity-50 transition-all shadow-sm"
+              >
+                {payingId ? 'Processing…' : 'Pay Now'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

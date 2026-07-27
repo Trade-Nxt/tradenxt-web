@@ -63,8 +63,6 @@ export default function TransactionsPage() {
               <tr>
                 <th className="px-4 py-3 text-left font-medium text-slate-500">Txn ID</th>
                 <th className="px-4 py-3 text-left font-medium text-slate-500">Date</th>
-                <th className="px-4 py-3 text-left font-medium text-slate-500">Order</th>
-                <th className="px-4 py-3 text-left font-medium text-slate-500">Placed By</th>
                 <th className="px-4 py-3 text-left font-medium text-slate-500">Description</th>
                 <th className="px-4 py-3 text-center font-medium text-slate-500">Type</th>
                 <th className="px-4 py-3 text-center font-medium text-slate-500">Status</th>
@@ -77,19 +75,32 @@ export default function TransactionsPage() {
                 <tr key={txn._id} className="hover:bg-slate-50">
                   <td className="px-4 py-3 text-xs font-semibold text-primary whitespace-nowrap">{txn.transactionNumber || '—'}</td>
                   <td className="px-4 py-3 text-slate-600 text-xs whitespace-nowrap">{format(new Date(txn.createdAt), 'dd MMM yyyy, hh:mm a')}</td>
-                  <td className="px-4 py-3 text-xs font-medium text-slate-900">{txn.referenceId?.orderNumber || '—'}</td>
-                  <td className="px-4 py-3">
-                    {txn.referenceId?.placedBy ? (
-                      <div>
-                        <p className="text-xs text-slate-900">{txn.referenceId.placedBy.firstName} {txn.referenceId.placedBy.lastName}</p>
-                        <p className="text-[10px] text-slate-400 uppercase">{txn.referenceId.placedBy.userType?.replace('_', ' ')}</p>
-                      </div>
-                    ) : <span className="text-xs text-slate-400">—</span>}
+                  <td className="px-4 py-3 text-slate-700 text-xs max-w-[300px]">
+                    <p>{txn.description}</p>
+                    {(() => {
+                      const ref = txn.referenceId?.orderNumber || txn.referenceId?.invoiceNumber;
+                      const p = txn.referenceId?.placedBy;
+                      if (!ref) return null;
+                      if (!p) return <p className="text-slate-400 mt-0.5">Reference: {ref}</p>;
+                      const parts = [`${p.firstName} ${p.lastName}`];
+                      const company = p.customerId?.companyName || p.branchId?.companyName;
+                      const branch = p.branchId?.branchName;
+                      const role = p.userType?.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase());
+                      if (company) parts.push(company);
+                      if (branch) parts.push(branch);
+                      if (role) parts.push(role);
+                      return <p className="text-slate-400 mt-0.5">This transaction was done for {ref} placed by {parts.join(' - ')}</p>;
+                    })()}
                   </td>
-                  <td className="px-4 py-3 text-slate-700 text-xs">{txn.description}</td>
                   <td className="px-4 py-3 text-center">
-                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${txn.type === 'credit' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
-                      {txn.type === 'credit' ? <ArrowDownToLine className="w-3 h-3" /> : <ArrowUpFromLine className="w-3 h-3" />}
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
+                      txn.type === 'credit' ? 'bg-emerald-100 text-emerald-800' :
+                      txn.type === 'hold' ? 'bg-amber-100 text-amber-800' :
+                      'bg-rose-100 text-rose-800'
+                    }`}>
+                      {txn.type === 'credit' ? <ArrowDownToLine className="w-3 h-3" /> :
+                       txn.type === 'hold' ? <Clock className="w-3 h-3" /> :
+                       <ArrowUpFromLine className="w-3 h-3" />}
                       {txn.type.toUpperCase()}
                     </span>
                   </td>

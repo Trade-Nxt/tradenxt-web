@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import api from '@/services/api'
 import {
   ArrowLeft, Printer, CheckCircle2, Clock, AlertCircle, Send,
-  Layers, Building2, MapPin, Hash, CreditCard, Shield, Lock
+  Layers, Building2, MapPin, Hash, CreditCard, Shield, Lock, Wallet
 } from 'lucide-react'
 import companyConfig from '@/constants/companyConfig'
 
@@ -38,6 +38,12 @@ export default function PaymentReceiptPage() {
   const [payment, setPayment] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [paying, setPaying] = useState(false)
+  const [payConfirm, setPayConfirm] = useState(false)
+  const [walletBalance, setWalletBalance] = useState<number | null>(null)
+
+  useEffect(() => {
+    api.get('/wallet/my').then(r => setWalletBalance(r.data.data?.wallet?.balance ?? null)).catch(() => {})
+  }, [])
 
   const fetchPayment = () => {
     api.get(`/payments/my-payments/${id}`)
@@ -229,8 +235,8 @@ export default function PaymentReceiptPage() {
 
   const handlePay = async () => {
     if (!payment) return
-    if (!confirm(`Confirm payment of ${inr(payment.totalDue)} for this consolidated invoice?`)) return
     setPaying(true)
+    setPayConfirm(false)
     try {
       await api.post(`/payments/my-payments/${id}/pay`)
       fetchPayment()
@@ -472,12 +478,67 @@ export default function PaymentReceiptPage() {
               <p className="text-xs text-slate-500 mt-0.5">Funds will be debited from your escrow wallet instantly.</p>
             </div>
             <button
-              onClick={handlePay}
+              onClick={() => setPayConfirm(true)}
               disabled={paying}
-              className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold rounded-xl hover:from-emerald-600 hover:to-teal-700 disabled:opacity-50 transition-all shadow-md text-sm whitespace-nowrap"
+              className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-black font-bold rounded-xl hover:from-emerald-600 hover:to-teal-700 disabled:opacity-50 transition-all shadow-md text-sm whitespace-nowrap"
             >
               <Lock className="w-4 h-4" /> {paying ? 'Processing…' : `Pay ${inr(payment.totalDue)}`}
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Pay Now Confirmation Modal */}
+      {payConfirm && payment && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" />
+          <div
+            className="relative bg-white rounded-3xl shadow-2xl w-full max-w-sm p-6 animate-in zoom-in-95 fade-in duration-200"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg mx-auto mb-4">
+              <Lock className="w-6 h-6 text-white" />
+            </div>
+            <div className="text-center space-y-1 mb-6">
+              <h3 className="text-lg font-bold text-slate-900">Confirm Payment</h3>
+              <p className="text-sm text-slate-500">{payment.paymentNumber}</p>
+              <p className="text-3xl font-bold text-slate-900 mt-3">{inr(payment.totalDue)}</p>
+              <p className="text-xs text-slate-400">will be deducted from your wallet</p>
+            </div>
+            {walletBalance !== null && (
+              <div className="bg-slate-50 rounded-2xl px-4 py-3 mb-4 space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-slate-500 flex items-center gap-1.5"><Wallet className="w-3.5 h-3.5" />Current Balance</span>
+                  <span className="font-semibold text-slate-900">₹{walletBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-slate-500">Payment Amount</span>
+                  <span className="font-semibold text-red-500">- ₹{payment.totalDue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                </div>
+                <div className="border-t border-slate-200 pt-2 flex items-center justify-between text-xs">
+                  <span className="font-semibold text-slate-700">Balance After Payment</span>
+                  <span className={`font-bold ${walletBalance - payment.totalDue < 0 ? 'text-red-700' : 'text-emerald-800'}`}>
+                    ₹{(walletBalance - payment.totalDue).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                  </span>
+                </div>
+              </div>
+            )}
+            <div className="flex gap-3">
+              <button
+                onClick={() => setPayConfirm(false)}
+                disabled={paying}
+                className="flex-1 py-2.5 rounded-2xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handlePay}
+                disabled={paying}
+                className="flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-black text-sm font-semibold hover:from-emerald-600 hover:to-teal-700 disabled:opacity-50 transition-all shadow-sm"
+              >
+                {paying ? 'Processing…' : 'Pay Now'}
+              </button>
+            </div>
           </div>
         </div>
       )}

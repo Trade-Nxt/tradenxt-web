@@ -164,6 +164,20 @@ export default function DeliveryChallanPage() {
                   {typeof challan.orderId === 'object' ? challan.orderId?.orderNumber : '—'}
                 </span>
               </div>
+              {challan.invoiceId && (
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500">Invoice</span>
+                  <button
+                    onClick={() => navigate(`/invoices/${typeof challan.invoiceId === 'object' ? challan.invoiceId._id : challan.invoiceId}`)}
+                    className="print:hidden font-semibold text-primary hover:underline text-sm"
+                  >
+                    {typeof challan.invoiceId === 'object' ? challan.invoiceId.invoiceNumber : 'View Invoice'} →
+                  </button>
+                  <span className="hidden print:inline font-semibold text-slate-900 text-sm">
+                    {typeof challan.invoiceId === 'object' ? challan.invoiceId.invoiceNumber : '—'}
+                  </span>
+                </div>
+              )}
               {challan.status === 'cancelled' && (
                 <div className="mt-2 bg-red-50 border border-red-200 rounded px-3 py-1.5">
                   <p className="text-xs font-bold text-red-600 uppercase tracking-wide">CANCELLED</p>

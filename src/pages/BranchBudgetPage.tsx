@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Wallet, AlertTriangle, TrendingUp, Calendar, DollarSign, Activity, ArrowUpRight, ArrowDownRight, Package, FileText, ArrowLeft } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
@@ -138,7 +138,7 @@ export default function BranchBudgetPage() {
               <Wallet className="w-4 h-4 text-white" />
             </div>
           </div>
-          <p className="text-xl font-bold text-slate-900">₹{budget.allocatedAmount.toLocaleString()}</p>
+          <p className="text-xl font-bold text-slate-900">₹{budget.allocatedAmount.toLocaleString('en-IN')}</p>
           <p className="text-[10px] text-slate-400 uppercase tracking-wider">Total Allocated</p>
         </div>
         <div className="bg-white border border-slate-100 rounded-2xl shadow-md p-4 hover:shadow-lg transition-shadow">
@@ -147,7 +147,7 @@ export default function BranchBudgetPage() {
               <TrendingUp className="w-4 h-4 text-white" />
             </div>
           </div>
-          <p className="text-xl font-bold text-slate-900">₹{budget.usedAmount.toLocaleString()}</p>
+          <p className="text-xl font-bold text-slate-900">₹{budget.usedAmount.toLocaleString('en-IN')}</p>
           <div className="flex items-center gap-1">
             <ArrowUpRight className="w-3 h-3 text-red-500" />
             <p className="text-[10px] text-red-600 font-medium">{utilizationPercentage}% used</p>
@@ -159,7 +159,7 @@ export default function BranchBudgetPage() {
               <DollarSign className="w-4 h-4 text-white" />
             </div>
           </div>
-          <p className="text-xl font-bold text-slate-900">₹{budget.availableAmount.toLocaleString()}</p>
+          <p className="text-xl font-bold text-slate-900">₹{budget.availableAmount.toLocaleString('en-IN')}</p>
           <div className="flex items-center gap-1">
             <ArrowDownRight className="w-3 h-3 text-emerald-500" />
             <p className="text-[10px] text-emerald-600 font-medium">{(100 - utilizationPercentage).toFixed(1)}% left</p>
@@ -202,8 +202,8 @@ export default function BranchBudgetPage() {
                   style={{ width: `${Math.min(utilizationPercentage, 100)}%` }} />
               </div>
               <div className="flex justify-between text-[10px] text-slate-400 mt-1.5">
-                <span>₹0</span>
-                <span>₹{budget.allocatedAmount.toLocaleString()}</span>
+                <span>Used ₹{budget.usedAmount.toLocaleString('en-IN')}</span>
+                <span>₹{budget.allocatedAmount.toLocaleString('en-IN')}</span>
               </div>
             </div>
 
@@ -214,14 +214,14 @@ export default function BranchBudgetPage() {
                   <div className={`w-2.5 h-2.5 rounded-full ${progressColor}`} />
                   <span className="text-xs font-medium text-slate-600">Used</span>
                 </div>
-                <p className={`text-sm font-bold ${progressTextColor}`}>₹{budget.usedAmount.toLocaleString()}</p>
+                <p className={`text-sm font-bold ${progressTextColor}`}>₹{budget.usedAmount.toLocaleString('en-IN')}</p>
               </div>
               <div className="p-3.5 bg-slate-50 rounded-xl">
                 <div className="flex items-center gap-2 mb-1.5">
                   <div className="w-2.5 h-2.5 rounded-full bg-slate-300" />
                   <span className="text-xs font-medium text-slate-600">Remaining</span>
                 </div>
-                <p className="text-sm font-bold text-slate-700">₹{budget.availableAmount.toLocaleString()}</p>
+                <p className="text-sm font-bold text-slate-700">₹{budget.availableAmount.toLocaleString('en-IN')}</p>
               </div>
             </div>
           </div>
