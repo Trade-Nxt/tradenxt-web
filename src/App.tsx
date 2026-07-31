@@ -174,6 +174,9 @@ function App() {
         <Route path="/analytics" element={
           <ProtectedRoute><AppLayout><AnalyticsPage /></AppLayout></ProtectedRoute>
         } />
+        <Route path="/my-rate-cards" element={
+          <ProtectedRoute><AppLayout><MyRateCardsPage /></AppLayout></ProtectedRoute>
+        } />
         <Route path="/profile" element={
           <ProtectedRoute><AppLayout><ProfilePage /></AppLayout></ProtectedRoute>
         } />

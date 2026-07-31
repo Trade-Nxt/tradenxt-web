@@ -362,6 +362,11 @@ export default function InvoicesPage() {
                                   }`}>in {Math.abs(daysDiff)}d</span>
                                 : null
                             }
+                            {(invoice as any).consolidatedInvoice?.forceClosedDueToSettingChange && (
+                              <span className="inline-block mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-orange-100 text-orange-700">
+                                ⚡ Force Closed
+                              </span>
+                            )}
                           </td>
 
                           {/* Status */}
@@ -559,6 +564,11 @@ export default function InvoicesPage() {
                                   }`}>in {Math.abs(daysDiff)}d</span>
                                 : null
                             }
+                            {(inv as any).forceClosedDueToSettingChange && (
+                              <span className="inline-block mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-orange-100 text-orange-700">
+                                ⚡ Force Closed
+                              </span>
+                            )}
                           </td>
 
                           {/* Status */}

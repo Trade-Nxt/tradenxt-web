@@ -63,6 +63,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       { name: 'Transactions', href: '/transactions', icon: History },
     ] : []),
     { name: 'Analytics', href: '/analytics', icon: TrendingUp },
+    { name: 'My Rate Cards', href: '/my-rate-cards', icon: IndianRupee },
     // { name: 'ProcurAI', href: '/chat', icon: Sparkles },
   ];
 

@@ -174,6 +174,11 @@ export default function InvoiceDetailPage() {
             <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border ${cfg.badge}`}>
               <StatusIcon className="w-3.5 h-3.5" /> {cfg.label}
             </span>
+            {invoice.forceClosedDueToSettingChange && (
+              <span className="text-xs font-bold px-3 py-1.5 rounded-full bg-orange-100 text-orange-700 border border-orange-200">
+                ⚡ Force Closed · Invoice Setting Change
+              </span>
+            )}
             {invoice.orderId && (
               <button
                 onClick={() => navigate(`/orders/${invoice.orderId._id}`)}

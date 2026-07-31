@@ -305,10 +305,211 @@ export default function AnalyticsPage() {
   }, [filtered]);
 
   const handleExport = () => {
-    const blob = new Blob([JSON.stringify({ selectedYear, stats, monthly, statusData, catData }, null, 2)], { type: 'application/json' });
-    const url  = URL.createObjectURL(blob);
-    const a    = Object.assign(document.createElement('a'), { href: url, download: `analytics-${selectedYear}.json` });
-    document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+    const periodLabel = timePeriod === '1m' ? 'Last 30 days' : timePeriod === '3m' ? 'Last 3 months' : timePeriod === '6m' ? 'Last 6 months' : String(selectedYear);
+    const fmt = (v: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(v);
+
+    const kpiRows = (branchAdmin ? [
+      { label: 'Total Orders', value: String(stats.total), color: '#0ea5e9' },
+      { label: 'Total Items Ordered', value: String(totalItems), color: '#10b981' },
+      { label: 'Avg Processing Time', value: `${avgProcessingDays}d`, color: '#f59e0b' },
+      { label: 'Completion Rate', value: `${stats.rate.toFixed(1)}%`, color: '#8b5cf6' },
+    ] : [
+      { label: 'Total Orders', value: String(stats.total), color: '#0ea5e9' },
+      { label: 'Total Spent', value: fmt(stats.spent), color: '#10b981' },
+      { label: 'Avg Order Value', value: fmt(Math.round(stats.avg)), color: '#f59e0b' },
+      { label: 'Completion Rate', value: `${stats.rate.toFixed(1)}%`, color: '#8b5cf6' },
+    ]).map(k => `<div style="background:${k.color}10;border:1px solid ${k.color}30;border-radius:12px;padding:18px">
+      <p style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:#6b7280">${k.label}</p>
+      <p style="font-size:22px;font-weight:800;color:${k.color};margin-top:4px">${k.value}</p>
+    </div>`).join('');
+
+    const trendData = branchAdmin ? monthlyItems : monthly;
+    const trendMax = branchAdmin
+      ? Math.max(...trendData.map((d: any) => d.Items || 0), 1)
+      : Math.max(...trendData.map((d: any) => d.Spent || 0), 1);
+    const trendH = 160;
+    const trendBars = trendData.map((d: any) => {
+      const val = branchAdmin ? (d.Items || 0) : (d.Spent || 0);
+      const predVal = branchAdmin ? (d.PredictedItems || 0) : (d.PredictedSpent || 0);
+      const h = Math.round((val / trendMax) * trendH);
+      const ph = Math.round((predVal / trendMax) * trendH);
+      const isPred = val === 0 && predVal > 0;
+      return `<div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex:1">
+        <span style="font-size:8px;color:#6b7280">${isPred ? (branchAdmin ? predVal : fmt(predVal)) : (branchAdmin ? (val || '') : (val ? fmt(val) : ''))}</span>
+        <div style="width:100%;border-radius:3px 3px 0 0;height:${isPred ? ph : h}px;background:${isPred ? '#a78bfa' : (branchAdmin ? '#10b981' : '#0ea5e9')};opacity:${isPred ? 0.6 : 0.85}"></div>
+        <span style="font-size:8px;color:#9ca3af;white-space:nowrap">${d.name}</span>
+      </div>`;
+    }).join('');
+
+    const ordersMax = Math.max(...monthly.map((d: any) => d.Orders || 0), 1);
+    const ordersBars = monthly.map((d: any) => {
+      const h = Math.round(((d.Orders || 0) / ordersMax) * trendH);
+      const ph = Math.round(((d.PredictedOrders || 0) / ordersMax) * trendH);
+      const isPred = (d.Orders || 0) === 0 && (d.PredictedOrders || 0) > 0;
+      return `<div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex:1">
+        <span style="font-size:8px;color:#6b7280">${isPred ? (d.PredictedOrders || '') : (d.Orders || '')}</span>
+        <div style="width:100%;border-radius:3px 3px 0 0;height:${isPred ? ph : h}px;background:${isPred ? '#c4b5fd' : '#8b5cf6'};opacity:${isPred ? 0.6 : 0.9}"></div>
+        <span style="font-size:8px;color:#9ca3af;white-space:nowrap">${d.name}</span>
+      </div>`;
+    }).join('');
+
+    const totalStatus = statusData.reduce((s: number, d: any) => s + d.value, 0);
+    const statusRows = statusData.map((s: any) => {
+      const pct = totalStatus ? Math.round((s.value / totalStatus) * 100) : 0;
+      return `<tr>
+        <td style="padding:8px 12px"><div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:50%;background:${s.color};display:inline-block"></span><span style="font-size:13px;color:#374151">${s.name}</span></div></td>
+        <td style="padding:8px 12px;text-align:right;font-weight:600">${s.value}</td>
+        <td style="padding:8px 12px;text-align:right">
+          <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px">
+            <div style="width:72px;background:#f3f4f6;border-radius:9999px;height:6px;overflow:hidden"><div style="height:6px;border-radius:9999px;background:${s.color};width:${pct}%"></div></div>
+            <span style="font-size:11px;color:#9ca3af">${pct}%</span>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+
+    const displayCatData = branchAdmin ? catCountData : catData;
+    const catRows = displayCatData.map((c: any) => `<tr style="border-bottom:1px solid #f9fafb">
+      <td style="padding:8px 12px"><div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:50%;background:${c.color};display:inline-block"></span><span style="font-size:13px;color:#374151">${c.name}</span></div></td>
+      <td style="padding:8px 12px;text-align:right;font-weight:600">${branchAdmin ? `${c.value} items` : fmt(c.value)}</td>
+      <td style="padding:8px 12px;text-align:right">
+        <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px">
+          <div style="width:72px;background:#f3f4f6;border-radius:9999px;height:6px;overflow:hidden"><div style="height:6px;border-radius:9999px;background:${c.color};width:${c.pct}%"></div></div>
+          <span style="font-size:11px;color:#9ca3af">${c.pct}%</span>
+        </div>
+      </td>
+    </tr>`).join('');
+
+    const sortedProducts = [...topProducts].sort((a, b) => branchAdmin ? b.qty - a.qty : b.spend - a.spend);
+    const productRows = sortedProducts.map((p, i) => `<tr style="border-bottom:1px solid #f9fafb">
+      <td style="padding:10px 12px"><div style="width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#06b6d4,#2563eb);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700">${i + 1}</div></td>
+      <td style="padding:10px 12px;font-weight:600;color:#111827">${p.name}</td>
+      <td style="padding:10px 12px;text-align:right;color:#374151">${p.qty} units</td>
+      ${!branchAdmin ? `<td style="padding:10px 12px;text-align:right;font-weight:700;color:#0ea5e9">${fmt(p.spend)}</td>` : ''}
+    </tr>`).join('');
+
+    const delivered = filtered.filter((o: any) => o.status === 'delivered' || o.status === 'completed').length;
+    const inProgress = filtered.filter((o: any) => ['pending','pending_approval','approved','processing','shipped'].includes(o.status)).length;
+    const cancelled = filtered.filter((o: any) => ['cancelled','rejected'].includes(o.status)).length;
+    const uniqueProducts = new Set(filtered.flatMap((o: any) => (o.items || []).map((it: any) => it.name || it.productId?.name))).size;
+    const totalLineItems = filtered.reduce((s: number, o: any) => s + (o.items?.length || 0), 0);
+
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Analytics &amp; Insights — TradeNXT</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f8fafc; color: #111827; padding: 32px; }
+    .card { background: #fff; border: 1px solid #f1f5f9; border-radius: 14px; padding: 24px; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .section-title { font-size: 14px; font-weight: 700; color: #1e293b; margin-bottom: 16px; }
+    .section-sub { font-size: 11px; color: #94a3b8; margin-top: 1px; margin-bottom: 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead tr { background: #f9fafb; }
+    th { padding: 10px 12px; text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; }
+    th.right { text-align: right; }
+    @media print { body { padding: 16px; } }
+  </style>
+</head>
+<body>
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:28px">
+    <div>
+      <h1 style="font-size:22px;font-weight:800;color:#0f172a">Analytics &amp; Insights</h1>
+      <p style="font-size:13px;color:#64748b;margin-top:2px">Procurement performance overview · ${periodLabel}</p>
+    </div>
+    <div style="text-align:right;font-size:12px;color:#94a3b8">
+      <div>Exported ${new Date().toLocaleString('en-IN')}</div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px">${kpiRows}</div>
+
+  <div class="card">
+    <div class="section-title">${branchAdmin ? 'Order Volume Trend' : 'Monthly Spending Trend'}</div>
+    <div class="section-sub">${branchAdmin ? 'Items ordered per month' : 'Total spend across all orders'} · dashed = predicted</div>
+    <div style="display:flex;align-items:flex-end;gap:2px;height:${trendH + 36}px;padding-bottom:20px;border-bottom:1px solid #f3f4f6;overflow-x:auto">${trendBars}</div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Orders by Month</div>
+    <div class="section-sub">Monthly order volume · dashed = predicted</div>
+    <div style="display:flex;align-items:flex-end;gap:2px;height:${trendH + 36}px;padding-bottom:20px;border-bottom:1px solid #f3f4f6;overflow-x:auto">${ordersBars}</div>
+  </div>
+
+  ${statusData.length ? `<div class="card">
+    <div class="section-title">Order Status Distribution</div>
+    <table><tbody>${statusRows}</tbody></table>
+  </div>` : ''}
+
+  ${displayCatData.length ? `<div class="card">
+    <div class="section-title">${branchAdmin ? 'Top Products by Volume' : 'Top Products by Spend'}</div>
+    <table><tbody>${catRows}</tbody></table>
+  </div>` : ''}
+
+  ${sortedProducts.length ? `<div class="card" style="padding:0;overflow:hidden">
+    <div style="padding:16px 20px;border-bottom:1px solid #f1f5f9">
+      <div class="section-title" style="margin-bottom:0">Top Ordered Products</div>
+    </div>
+    <table>
+      <thead><tr>
+        <th>#</th><th>Product</th><th class="right">Qty</th>${!branchAdmin ? '<th class="right">Spend</th>' : ''}
+      </tr></thead>
+      <tbody>${productRows}</tbody>
+    </table>
+  </div>` : ''}
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+    <div class="card">
+      <div class="section-title">Fulfillment Summary</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+        <div style="background:#ecfdf5;border-radius:10px;padding:14px;text-align:center">
+          <p style="font-size:22px;font-weight:800;color:#059669">${delivered}</p>
+          <p style="font-size:10px;color:#6b7280;margin-top:2px">Delivered</p>
+        </div>
+        <div style="background:#fffbeb;border-radius:10px;padding:14px;text-align:center">
+          <p style="font-size:22px;font-weight:800;color:#d97706">${inProgress}</p>
+          <p style="font-size:10px;color:#6b7280;margin-top:2px">In Progress</p>
+        </div>
+        <div style="background:#fef2f2;border-radius:10px;padding:14px;text-align:center">
+          <p style="font-size:22px;font-weight:800;color:#dc2626">${cancelled}</p>
+          <p style="font-size:10px;color:#6b7280;margin-top:2px">Cancelled</p>
+        </div>
+      </div>
+      <div style="margin-top:12px;padding:12px;background:#f8fafc;border-radius:10px;display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:12px;color:#64748b">Fulfillment Rate</span>
+        <span style="font-size:18px;font-weight:800;color:${stats.rate >= 75 ? '#10b981' : stats.rate >= 50 ? '#f59e0b' : '#ef4444'}">${stats.rate.toFixed(1)}%</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title">Key Insights</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="background:#eff6ff;border-radius:10px;padding:12px;display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:12px;color:#64748b">Avg Processing Time</span>
+          <span style="font-size:18px;font-weight:800;color:#0ea5e9">${avgProcessingDays} days</span>
+        </div>
+        ${branchAdmin
+          ? `<div style="background:#ecfdf5;border-radius:10px;padding:12px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:12px;color:#64748b">Unique Products Ordered</span><span style="font-size:18px;font-weight:800;color:#10b981">${uniqueProducts}</span></div>`
+          : `<div style="background:#ecfdf5;border-radius:10px;padding:12px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:12px;color:#64748b">Average Order Value</span><span style="font-size:18px;font-weight:800;color:#10b981">${fmt(Math.round(stats.avg))}</span></div>`
+        }
+        <div style="background:#f5f3ff;border-radius:10px;padding:12px;display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:12px;color:#64748b">Total Line Items Processed</span>
+          <span style="font-size:18px;font-weight:800;color:#8b5cf6">${totalLineItems}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>`;
+
+    const blob = new Blob([html], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `analytics-${periodLabel.replace(/\s+/g, '-')}.html`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   /* ── loading ── */

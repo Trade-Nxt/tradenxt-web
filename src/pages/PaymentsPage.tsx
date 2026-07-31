@@ -225,6 +225,11 @@ export default function PaymentsPage() {
                             {inv.paymentTerms}
                           </span>
                         ) : <span className="text-xs text-slate-300">—</span>}
+                        {inv?.forceClosedDueToSettingChange && (
+                          <span className="inline-block mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-orange-100 text-orange-700">
+                            ⚡ Force Closed
+                          </span>
+                        )}
                       </td>
 
                       {/* Orders */}
