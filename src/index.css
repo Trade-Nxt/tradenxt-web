@@ -298,6 +298,18 @@
   background: var(--gradient-brand);
 }
 
+/* Invoice print page — defeat all Tailwind print interference */
+@media print {
+  body.invoice-print-page * {
+    visibility: visible !important;
+    display: revert !important;
+  }
+  body.invoice-print-page #inv-page {
+    display: block !important;
+    visibility: visible !important;
+  }
+}
+
 /* Responsive container for mobile */
 @media (max-width: 640px) {
   .mobile-full-bleed {

@@ -65,18 +65,7 @@ export default function InvoicePrintTemplate({ invoice, company }) {
   const thBase   = { ...cellBase, background: '#e8e8e8', fontWeight: 700, fontSize: 10, textAlign: 'center', padding: '6px 8px' };
 
   return (
-    <>
-      <style>{`
-        #inv-root { display: none; }
-        @media print {
-          body > *:not(#inv-root) { display: none !important; }
-          #inv-root { display: block !important; }
-          @page { size: A4; margin: 10mm 12mm; }
-        }
-        .invoice-screen-preview #inv-root { display: block; }
-      `}</style>
-
-      <div id="inv-root" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: 11, color: '#222', background: '#fff', width: '100%' }}>
+    <div id="inv-root" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: 11, color: '#222', background: '#fff', width: '100%' }}>
 
         {/* ══ 1. HEADER — Logo left · TAX INVOICE right ══════════════════ */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', border, padding: '12px 16px' }}>
@@ -308,8 +297,7 @@ export default function InvoicePrintTemplate({ invoice, company }) {
           </div>
         </div>
 
-      </div>
-    </>
+    </div>
   );
 }
 

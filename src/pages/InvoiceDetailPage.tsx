@@ -163,10 +163,23 @@ export default function InvoiceDetailPage() {
     rounding:   0,
   };
 
+  const handleDownloadPdf = () => {
+    const iframe = document.createElement('iframe');
+    iframe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;border:none;opacity:0;';
+    iframe.src = `/invoices/${id}/print`;
+    document.body.appendChild(iframe);
+    iframe.onload = () => {
+      setTimeout(() => {
+        iframe.contentWindow?.print();
+        setTimeout(() => document.body.removeChild(iframe), 2000);
+      }, 500);
+    };
+  };
+
   return (
     <ErrorBoundary>
-      <div className="py-6 print:p-0">
-        <div className="flex items-center justify-between mb-5 print:hidden">
+      <div className="py-6">
+        <div className="flex items-center justify-between mb-5">
           <button onClick={() => navigate('/invoices')} className="flex items-center gap-2 text-sm text-slate-600 hover:text-slate-900 font-medium transition-colors">
             <ArrowLeft className="w-4 h-4" /> Back to Invoices
           </button>
@@ -188,23 +201,17 @@ export default function InvoiceDetailPage() {
               </button>
             )}
             <button
-              onClick={() => window.print()}
+              onClick={handleDownloadPdf}
               className="flex items-center gap-2 gradient-brand text-white px-5 py-2 rounded-xl text-sm font-semibold shadow-brand hover:opacity-90 transition-all"
             >
-              <Download className="w-4 h-4" /> Download PDF
+              <Download className="w-4 h-4" /> Download Consolidated Invoice
             </button>
           </div>
         </div>
-        <div className="invoice-screen-preview shadow-xl rounded-2xl overflow-hidden border border-slate-200 print:shadow-none print:border-0 print:rounded-none">
+        <div className="invoice-screen-preview shadow-xl rounded-2xl overflow-hidden border border-slate-200">
           <InvoicePrintTemplate invoice={printInvoice} company={companyConfig} />
         </div>
       </div>
-      <style>{`
-        @media print {
-          @page { size: A4; margin: 10mm 12mm; }
-          body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        }
-      `}</style>
     </ErrorBoundary>
   );
 }
