@@ -6,8 +6,9 @@ import api from '@/services/api';
 import {
   ChevronDown, ChevronRight, Search, ShoppingCart,
   Package, SlidersHorizontal, Grid3X3, List, X, CheckCircle2,
-  ArrowRight, Filter, ClipboardList
+  Filter, ClipboardList
 } from 'lucide-react';
+import { useNotification } from '@/hooks/useNotification';
 
 import AdHocRequestModal from '@/components/AdHocRequestModal';
 
@@ -100,9 +101,6 @@ export default function ProductsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'name' | 'price_asc' | 'price_desc'>('name');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const [showDialog, setShowDialog] = useState(false);
-  const [showOptionsDialog, setShowOptionsDialog] = useState(false);
-  const [addedProduct, setAddedProduct] = useState<any>(null);
   const [showMobileSidebar, setShowMobileSidebar] = useState(false);
   const [showAdHocModal, setShowAdHocModal] = useState(false);
   const [adHocSuccess, setAdHocSuccess] = useState(false);
@@ -207,17 +205,13 @@ export default function ProductsPage() {
     setExpandedCategories(s);
   };
 
+  const { notify, NotificationBanner } = useNotification();
+
   const handleAddToCart = (e: React.MouseEvent, product: any) => {
     e.stopPropagation();
     if (!product.inStock) return;
-    setAddedProduct({ ...product, quantity: 1 });
-    setShowDialog(true);
-  };
-
-  const handleConfirmation = () => {
-    addItem(addedProduct, 1);
-    setShowDialog(false);
-    setShowOptionsDialog(true);
+    addItem(product, product.minOrderQty || 1);
+    notify.success(`${product.name} added to requisition!`);
   };
 
   useEffect(() => {
@@ -433,6 +427,7 @@ export default function ProductsPage() {
 
   return (
     <div>
+      {NotificationBanner}
       {/* ── PAGE HEADER ── */}
       <div className="-mx-4 lg:-mx-6 -mt-4 lg:-mt-6 mb-3">
         <div className="bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 py-5">
@@ -740,67 +735,6 @@ export default function ProductsPage() {
         </div>
       )}
 
-      {/* ── ADD TO CART CONFIRM MODAL ── */}
-      {showDialog && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
-            <div className="p-6">
-              <div className="w-12 h-12 gradient-brand rounded-2xl flex items-center justify-center mb-4 shadow-brand">
-                <ShoppingCart className="w-6 h-6 text-white" />
-              </div>
-              <h3 className="text-lg font-bold text-slate-900 mb-1">Add to Requisition?</h3>
-              <p className="text-slate-500 text-sm mb-6">
-                <span className="font-semibold text-slate-700">{addedProduct?.name}</span> will be added to your current requisition.
-              </p>
-              <div className="flex gap-3">
-                <button
-                  onClick={() => { setShowDialog(false); setAddedProduct(null); }}
-                  className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-xl font-semibold text-sm transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleConfirmation}
-                  className="flex-1 gradient-brand text-white py-2.5 rounded-xl font-semibold text-sm shadow-brand hover:opacity-90 transition-all"
-                >
-                  Add Item
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── POST-ADD OPTIONS MODAL ── */}
-      {showOptionsDialog && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
-            <div className="p-6">
-              <div className="w-12 h-12 bg-emerald-50 rounded-2xl flex items-center justify-center mb-4">
-                <CheckCircle2 className="w-6 h-6 text-emerald-600" />
-              </div>
-              <h3 className="text-lg font-bold text-slate-900 mb-1">Added to Requisition</h3>
-              <p className="text-slate-500 text-sm mb-6">
-                <span className="font-semibold text-slate-700">{addedProduct?.name}</span> has been added. What would you like to do next?
-              </p>
-              <div className="flex gap-3">
-                <button
-                  onClick={() => setShowOptionsDialog(false)}
-                  className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-xl font-semibold text-sm transition-colors"
-                >
-                  Keep Browsing
-                </button>
-                <button
-                  onClick={() => { setShowOptionsDialog(false); navigate('/cart'); }}
-                  className="flex-1 gradient-brand text-white py-2.5 rounded-xl font-semibold text-sm shadow-brand hover:opacity-90 transition-all flex items-center justify-center gap-2"
-                >
-                  View Requisition <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
