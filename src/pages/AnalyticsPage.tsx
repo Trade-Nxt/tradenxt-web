@@ -4,7 +4,7 @@ import {
   BarChart3, TrendingUp, Package, DollarSign, ArrowUpRight, ArrowDownRight,
   Activity, Target, Clock, Download, ChevronRight, Layers,
   ShoppingCart, CheckCircle2, XCircle, Truck, FileText,
-  IndianRupee
+  IndianRupee, AlertCircle, Send, CreditCard, Wallet
 } from 'lucide-react';
 import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
@@ -12,6 +12,8 @@ import {
   LineChart, Line, Legend, RadialBarChart, RadialBar
 } from 'recharts';
 import { orderService } from '@/services/orderService';
+import { invoiceService } from '@/services/invoiceService';
+import api from '@/services/api';
 import { predictNextMonth } from '@/utils/prediction';
 import { useAuthStore } from '@/stores/authStore';
 
@@ -86,13 +88,24 @@ export default function AnalyticsPage() {
   const branchAdmin = isBranchAdmin();
   const [loading, setLoading]       = useState(true);
   const [orders, setOrders]         = useState<any[]>([]);
+  const [invoices, setInvoices]     = useState<any[]>([]);
+  const [payments, setPayments]     = useState<any[]>([]);
+  const [paymentStats, setPaymentStats] = useState<any[]>([]);
   const [selectedYear, setYear]     = useState(new Date().getFullYear());
   const [timePeriod, setTimePeriod]  = useState<string>('year');
 
   useEffect(() => {
     (async () => {
-      try { const r = await orderService.getOrders(); setOrders(r.orders || []); }
-      catch (e) { console.error(e); }
+      try {
+        const [ordersRes, invRes, pmtRes] = await Promise.allSettled([
+          orderService.getOrders(),
+          invoiceService.getInvoices({}),
+          api.get('/payments/my-payments', { params: { limit: 100 } }),
+        ]);
+        if (ordersRes.status === 'fulfilled') setOrders(ordersRes.value.orders || []);
+        if (invRes.status === 'fulfilled') setInvoices(invRes.value.invoices || []);
+        if (pmtRes.status === 'fulfilled') { setPayments(pmtRes.value.data.data || []); setPaymentStats(pmtRes.value.data.stats || []); }
+      } catch (e) { console.error(e); }
       finally { setLoading(false); }
     })();
   }, []);
@@ -303,6 +316,67 @@ export default function AnalyticsPage() {
     }, 0);
     return Math.round(totalDays / delivered.length);
   }, [filtered]);
+
+  // ── Invoice analytics ──
+  const invStats = useMemo(() => {
+    const total      = invoices.length;
+    const totalAmt   = invoices.reduce((s, i) => s + (i.amount || 0), 0);
+    const paidAmt    = invoices.filter(i => i.status === 'paid').reduce((s, i) => s + (i.amount || 0), 0);
+    const overdueAmt = invoices.filter(i => i.status === 'overdue').reduce((s, i) => s + (i.amount || 0), 0);
+    const pendingAmt = invoices.filter(i => ['sent','pending'].includes(i.status)).reduce((s, i) => s + (i.amount || 0), 0);
+    const paidCount  = invoices.filter(i => i.status === 'paid').length;
+    const overdueCount = invoices.filter(i => i.status === 'overdue').length;
+    const paidPct    = totalAmt > 0 ? Math.round((paidAmt / totalAmt) * 100) : 0;
+    return { total, totalAmt, paidAmt, overdueAmt, pendingAmt, paidCount, overdueCount, paidPct };
+  }, [invoices]);
+
+  const invStatusData = useMemo(() => {
+    const m: Record<string, number> = {};
+    invoices.forEach(i => { m[i.status] = (m[i.status] || 0) + 1; });
+    const colors: Record<string, string> = { paid: '#10b981', sent: '#3b82f6', overdue: '#ef4444', pending: '#f59e0b', cancelled: '#94a3b8' };
+    return Object.entries(m).map(([s, v]) => ({ name: s.charAt(0).toUpperCase() + s.slice(1), value: v, color: colors[s] || '#94a3b8' }));
+  }, [invoices]);
+
+  const invMonthly = useMemo(() => {
+    const now = new Date();
+    return Array.from({ length: 6 }, (_, i) => {
+      const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
+      const mo = invoices.filter(inv => {
+        const od = new Date(inv.invoiceDate);
+        return od.getMonth() === d.getMonth() && od.getFullYear() === d.getFullYear();
+      });
+      return {
+        name: MONTHS[d.getMonth()],
+        Billed: Math.round(mo.reduce((s, inv) => s + (inv.amount || 0), 0)),
+        Paid:   Math.round(mo.filter(inv => inv.status === 'paid').reduce((s, inv) => s + (inv.amount || 0), 0)),
+      };
+    });
+  }, [invoices]);
+
+  // ── Payment analytics ──
+  const getStat = (s: string) => paymentStats.find((x: any) => x._id === s) || { total: 0, count: 0 };
+  const pmtTotalPaid = getStat('paid').total;
+  const pmtTotalDue  = getStat('pending').total + getStat('invoiced').total + getStat('overdue').total;
+  const pmtOverdue   = getStat('overdue').total;
+  const pmtGrand     = pmtTotalPaid + pmtTotalDue;
+  const pmtPaidPct   = pmtGrand > 0 ? Math.round((pmtTotalPaid / pmtGrand) * 100) : 0;
+
+  const pmtMonthly = useMemo(() => {
+    const now = new Date();
+    return Array.from({ length: 6 }, (_, i) => {
+      const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
+      const mo = payments.filter(p => {
+        const od = new Date(p.createdAt || p.dueDate);
+        return od.getMonth() === d.getMonth() && od.getFullYear() === d.getFullYear();
+      });
+      return {
+        name: MONTHS[d.getMonth()],
+        Paid:        Math.round(mo.filter(p => p.status === 'paid').reduce((s, p) => s + (p.totalDue || 0), 0)),
+        Outstanding: Math.round(mo.filter(p => p.status !== 'paid').reduce((s, p) => s + (p.totalDue || 0), 0)),
+        Count: mo.length,
+      };
+    });
+  }, [payments]);
 
   const handleExport = () => {
     const periodLabel = timePeriod === '1m' ? 'Last 30 days' : timePeriod === '3m' ? 'Last 3 months' : timePeriod === '6m' ? 'Last 6 months' : String(selectedYear);
@@ -904,7 +978,557 @@ export default function AnalyticsPage() {
           </div>
         </div>
 
-        {/* ── category breakdown ── */}
+        {/* ── INVOICE ANALYTICS ── */}
+        <div className="pt-4 space-y-5">
+
+          {/* Section header */}
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl flex items-center justify-center shadow-sm" style={{ background: 'linear-gradient(135deg,#6366f1,#8b5cf6)' }}>
+                <FileText className="w-5 h-5 text-white" />
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Invoice Analytics</h2>
+                <p className="text-xs text-slate-400">Billing performance · collection health · aging</p>
+              </div>
+            </div>
+            <div className="flex-1 h-px bg-gradient-to-r from-slate-200 to-transparent" />
+          </div>
+
+          {/* Invoice KPI cards */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            {[
+              { label: 'Total Invoices', value: String(invStats.total),                              icon: FileText,     from: '#6366f1', to: '#4f46e5', sub: invStats.paidCount + ' paid · ' + invStats.overdueCount + ' overdue',                               urgent: false },
+              { label: 'Total Billed',   value: '₹' + invStats.totalAmt.toLocaleString('en-IN'),    icon: IndianRupee,  from: '#0ea5e9', to: '#0284c7', sub: 'Cumulative amount',                                                                             urgent: false },
+              { label: 'Amount Paid',    value: '₹' + invStats.paidAmt.toLocaleString('en-IN'),     icon: CheckCircle2, from: '#10b981', to: '#059669', sub: invStats.paidPct + '% collection rate',                                                            urgent: false },
+              { label: 'Outstanding',    value: '₹' + invStats.pendingAmt.toLocaleString('en-IN'),  icon: Send,         from: '#f59e0b', to: '#d97706', sub: 'Sent / pending',                                                                                  urgent: false },
+              { label: 'Overdue',        value: '₹' + invStats.overdueAmt.toLocaleString('en-IN'),  icon: AlertCircle,  from: '#ef4444', to: '#dc2626', sub: invStats.overdueCount + ' invoice' + (invStats.overdueCount !== 1 ? 's' : ''),                     urgent: invStats.overdueAmt > 0 },
+            ].map(k => (
+              <div key={k.label} className="relative rounded-2xl bg-white shadow-sm overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
+                style={{ border: k.urgent ? '1px solid #fecaca' : '1px solid hsl(220,20%,88%)' }}>
+                <div className="h-1 w-full" style={{ background: 'linear-gradient(90deg,' + k.from + ',' + k.to + ')' }} />
+                <div className="p-4">
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="w-9 h-9 rounded-xl flex items-center justify-center shadow-sm" style={{ background: 'linear-gradient(135deg,' + k.from + ',' + k.to + ')' }}>
+                      <k.icon className="w-4 h-4 text-white" />
+                    </div>
+                    {k.urgent && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-100">Urgent</span>}
+                  </div>
+                  <p className="text-xl font-extrabold text-slate-900 leading-none">{k.value}</p>
+                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mt-2">{k.label}</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">{k.sub}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+        </div>
+
+        {/* Collection Health bar */}
+        <div className="rounded-2xl bg-white border border-slate-100 shadow-md p-5">
+          <div className="flex items-center justify-between mb-3">
+            <div>
+              <p className="text-sm font-semibold text-slate-800">Collection Health</p>
+              <p className="text-xs text-slate-400">Paid vs outstanding vs overdue breakdown</p>
+            </div>
+            <span className="text-2xl font-extrabold" style={{ color: invStats.paidPct >= 75 ? '#10b981' : invStats.paidPct >= 50 ? '#f59e0b' : '#ef4444' }}>
+              {invStats.paidPct}%
+            </span>
+          </div>
+          <div className="w-full h-4 bg-slate-100 rounded-full overflow-hidden flex">
+            <div className="h-full bg-emerald-500 transition-all duration-700" style={{ width: invStats.totalAmt > 0 ? (invStats.paidAmt / invStats.totalAmt * 100) + '%' : '0%' }} />
+            <div className="h-full bg-amber-400 transition-all duration-700" style={{ width: invStats.totalAmt > 0 ? (invStats.pendingAmt / invStats.totalAmt * 100) + '%' : '0%' }} />
+            <div className="h-full bg-red-500 transition-all duration-700" style={{ width: invStats.totalAmt > 0 ? (invStats.overdueAmt / invStats.totalAmt * 100) + '%' : '0%' }} />
+          </div>
+          <div className="flex items-center gap-6 mt-3">
+            {[
+              { label: 'Paid',        color: '#10b981', amt: invStats.paidAmt },
+              { label: 'Outstanding', color: '#f59e0b', amt: invStats.pendingAmt },
+              { label: 'Overdue',     color: '#ef4444', amt: invStats.overdueAmt },
+            ].map(s => (
+              <div key={s.label} className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: s.color }} />
+                <span className="text-xs text-slate-500">{s.label}</span>
+                <span className="text-xs font-bold text-slate-800">₹{s.amt.toLocaleString('en-IN')}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Monthly Billed vs Paid + Invoice Status donut */}
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
+
+          {/* Billed vs Paid area chart */}
+          <div className="lg:col-span-3 rounded-2xl border border-slate-100 shadow-md overflow-hidden bg-white">
+            <div className="px-6 pt-5 pb-4" style={{ background: 'linear-gradient(135deg,#f5f3ff 0%,#ffffff 60%)' }}>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: '#6366f115' }}>
+                    <BarChart3 className="w-[18px] h-[18px] text-indigo-500" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-slate-800">Monthly Billed vs Paid</p>
+                    <p className="text-xs text-slate-400">Invoice amounts over last 6 months</p>
+                  </div>
+                </div>
+                <div className="hidden sm:flex items-center gap-4">
+                  <div className="text-right">
+                    <p className="text-xs text-slate-400">6-Month Billed</p>
+                    <p className="text-sm font-bold text-indigo-600">₹{invMonthly.reduce((s, m) => s + m.Billed, 0).toLocaleString('en-IN')}</p>
+                  </div>
+                  <div className="w-px h-8 bg-slate-200" />
+                  <div className="text-right">
+                    <p className="text-xs text-slate-400">6-Month Collected</p>
+                    <p className="text-sm font-bold text-emerald-600">₹{invMonthly.reduce((s, m) => s + m.Paid, 0).toLocaleString('en-IN')}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="px-2 pb-5">
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={invMonthly} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="gInvBilled" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#6366f1" stopOpacity={0.2} />
+                        <stop offset="100%" stopColor="#6366f1" stopOpacity={0} />
+                      </linearGradient>
+                      <linearGradient id="gInvPaid" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#10b981" stopOpacity={0.2} />
+                        <stop offset="100%" stopColor="#10b981" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} dy={6} />
+                    <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} width={56}
+                      tickFormatter={v => v >= 1000 ? `₹${(v / 1000).toFixed(0)}k` : `₹${v}`} />
+                    <Tooltip content={<ChartTooltip />} />
+                    <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
+                    <Area type="monotone" dataKey="Billed" name="Amount Billed"
+                      stroke="#6366f1" strokeWidth={2.5} fill="url(#gInvBilled)"
+                      dot={false} activeDot={{ r: 6, fill: '#6366f1', stroke: '#fff', strokeWidth: 3 }} />
+                    <Area type="monotone" dataKey="Paid" name="Amount Paid"
+                      stroke="#10b981" strokeWidth={2.5} fill="url(#gInvPaid)"
+                      dot={false} activeDot={{ r: 6, fill: '#10b981', stroke: '#fff', strokeWidth: 3 }} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+
+          {/* Invoice status donut */}
+          <div className="lg:col-span-2 rounded-2xl border border-slate-100 shadow-md overflow-hidden bg-white">
+            <div className="px-6 pt-5 pb-4" style={{ background: 'linear-gradient(135deg,#fef3c7 0%,#ffffff 60%)' }}>
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: '#f59e0b15' }}>
+                  <FileText className="w-[18px] h-[18px] text-amber-500" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-slate-800">Invoice Status</p>
+                  <p className="text-xs text-slate-400">Distribution by status</p>
+                </div>
+              </div>
+            </div>
+            <div className="px-6 pb-6">
+              {invStatusData.length === 0 ? (
+                <div className="flex items-center justify-center h-48 text-slate-300 text-sm">No invoices yet</div>
+              ) : (
+                <>
+                  <div className="relative h-44">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie data={invStatusData} cx="50%" cy="50%" innerRadius={52} outerRadius={76}
+                          paddingAngle={3} dataKey="value" stroke="#fff" strokeWidth={3}>
+                          {invStatusData.map((e, i) => <Cell key={i} fill={e.color} />)}
+                        </Pie>
+                        <Tooltip content={<ChartTooltip />} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                      <p className="text-2xl font-extrabold text-slate-900 leading-none">{invStats.total}</p>
+                      <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide mt-0.5">Total</p>
+                    </div>
+                  </div>
+                  <div className="space-y-2 mt-2">
+                    {invStatusData.map(s => (
+                      <div key={s.name} className="flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 rounded-sm flex-shrink-0" style={{ background: s.color }} />
+                        <span className="text-xs text-slate-600 flex-1">{s.name}</span>
+                        <div className="flex-1 bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                          <div className="h-full rounded-full" style={{ width: (invStats.total > 0 ? Math.round(s.value / invStats.total * 100) : 0) + '%', background: s.color }} />
+                        </div>
+                        <span className="text-xs font-bold text-slate-700 w-6 text-right">{s.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Overdue Aging + Recent Invoices */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+          {/* Overdue aging buckets */}
+          <div className="rounded-2xl border border-slate-100 shadow-md bg-white p-6">
+            <SectionTitle icon={AlertCircle} title="Overdue Aging" sub="Days past due breakdown" color="#ef4444" />
+            {(() => {
+              const overdueInvoices = invoices.filter(i => i.status === 'overdue');
+              if (overdueInvoices.length === 0) return (
+                <div className="flex flex-col items-center justify-center py-10 text-center">
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center mb-3">
+                    <CheckCircle2 className="w-6 h-6 text-emerald-500" />
+                  </div>
+                  <p className="text-sm font-semibold text-slate-700">No overdue invoices</p>
+                  <p className="text-xs text-slate-400 mt-1">All invoices are within payment terms</p>
+                </div>
+              );
+              const buckets = [
+                { label: '1–15 days',  min: 1,  max: 15,       color: '#f59e0b' },
+                { label: '16–30 days', min: 16, max: 30,       color: '#f97316' },
+                { label: '31–60 days', min: 31, max: 60,       color: '#ef4444' },
+                { label: '60+ days',   min: 61, max: Infinity,  color: '#991b1b' },
+              ].map(b => {
+                const items = overdueInvoices.filter(i => {
+                  const d = Math.floor((Date.now() - new Date(i.dueDate).getTime()) / 86400000);
+                  return d >= b.min && d <= b.max;
+                });
+                return { ...b, count: items.length, amt: items.reduce((s, i) => s + (i.amount || 0), 0) };
+              }).filter(b => b.count > 0);
+              const maxAmt = Math.max(...buckets.map(b => b.amt), 1);
+              return (
+                <div className="space-y-4">
+                  {buckets.map(b => (
+                    <div key={b.label}>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <div className="flex items-center gap-2">
+                          <span className="w-2.5 h-2.5 rounded-full" style={{ background: b.color }} />
+                          <span className="text-sm font-medium text-slate-700">{b.label}</span>
+                          <span className="text-xs text-slate-400">{b.count} invoice{b.count !== 1 ? 's' : ''}</span>
+                        </div>
+                        <span className="text-sm font-bold text-slate-900">₹{b.amt.toLocaleString('en-IN')}</span>
+                      </div>
+                      <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                        <div className="h-full rounded-full transition-all duration-700"
+                          style={{ width: (b.amt / maxAmt * 100) + '%', background: b.color }} />
+                      </div>
+                    </div>
+                  ))}
+                  <div className="mt-4 p-3 rounded-xl bg-red-50 border border-red-100 flex items-center justify-between">
+                    <span className="text-xs font-semibold text-red-700">Total Overdue</span>
+                    <span className="text-lg font-extrabold text-red-700">₹{invStats.overdueAmt.toLocaleString('en-IN')}</span>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+
+          {/* Recent invoices mini-table */}
+          <div className="rounded-2xl border border-slate-100 shadow-md bg-white overflow-hidden">
+            <div className="px-6 pt-5 pb-3 border-b border-slate-100">
+              <SectionTitle icon={FileText} title="Recent Invoices" sub="Latest 5 invoices" color="#6366f1" />
+            </div>
+            {invoices.length === 0 ? (
+              <div className="flex items-center justify-center py-12 text-slate-300 text-sm">No invoices yet</div>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {[...invoices]
+                  .sort((a, b) => new Date(b.invoiceDate).getTime() - new Date(a.invoiceDate).getTime())
+                  .slice(0, 5)
+                  .map(inv => {
+                    const colors: Record<string, string> = { paid: '#10b981', sent: '#3b82f6', overdue: '#ef4444', pending: '#f59e0b', cancelled: '#94a3b8' };
+                    const color = colors[inv.status] || '#94a3b8';
+                    const daysDiff = Math.floor((Date.now() - new Date(inv.dueDate).getTime()) / 86400000);
+                    return (
+                      <div key={inv._id} className="flex items-center gap-3 px-5 py-3 hover:bg-slate-50 transition-colors cursor-pointer"
+                        onClick={() => navigate('/invoices/' + inv._id)}>
+                        <div className="w-1.5 h-10 rounded-full flex-shrink-0" style={{ background: color }} />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-semibold text-slate-800 truncate">{inv.invoiceNumber}</p>
+                          <p className="text-[10px] text-slate-400">
+                            {new Date(inv.invoiceDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                          </p>
+                        </div>
+                        <div className="text-right flex-shrink-0">
+                          <p className="text-sm font-bold text-slate-900">₹{(inv.amount || 0).toLocaleString('en-IN')}</p>
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full"
+                            style={{ background: color + '15', color }}>
+                            {inv.status === 'overdue' && daysDiff > 0 ? daysDiff + 'd overdue' : inv.status.charAt(0).toUpperCase() + inv.status.slice(1)}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* ── PAYMENT ANALYTICS ── */}
+        <div className="pt-4 space-y-5">
+
+          {/* Section header */}
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl flex items-center justify-center shadow-sm" style={{ background: 'linear-gradient(135deg,#10b981,#059669)' }}>
+                <CreditCard className="w-5 h-5 text-white" />
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Payment Analytics</h2>
+                <p className="text-xs text-slate-400">Payment cycles · outstanding · overdue tracking</p>
+              </div>
+            </div>
+            <div className="flex-1 h-px bg-gradient-to-r from-slate-200 to-transparent" />
+          </div>
+
+          {/* Payment KPI cards */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            {[
+              { label: 'Total Payments',  value: String(payments.length),                          icon: CreditCard,   from: '#6366f1', to: '#4f46e5', sub: getStat('paid').count + ' paid · ' + (getStat('pending').count + getStat('invoiced').count) + ' pending', urgent: false },
+              { label: 'Total Paid',      value: '₹' + pmtTotalPaid.toLocaleString('en-IN'),        icon: CheckCircle2, from: '#10b981', to: '#059669', sub: pmtPaidPct + '% of total value',                                                                    urgent: false },
+              { label: 'Outstanding',     value: '₹' + pmtTotalDue.toLocaleString('en-IN'),         icon: Clock,        from: '#f59e0b', to: '#d97706', sub: (getStat('pending').count + getStat('invoiced').count) + ' payment cycles',                          urgent: false },
+              { label: 'Overdue',         value: '₹' + pmtOverdue.toLocaleString('en-IN'),           icon: AlertCircle,  from: '#ef4444', to: '#dc2626', sub: getStat('overdue').count + ' overdue cycle' + (getStat('overdue').count !== 1 ? 's' : ''),          urgent: pmtOverdue > 0 },
+              { label: 'Awaiting',        value: '₹' + (getStat('invoiced').total).toLocaleString('en-IN'), icon: Send,    from: '#0ea5e9', to: '#0284c7', sub: getStat('invoiced').count + ' invoiced',                                                          urgent: false },
+            ].map(k => (
+              <div key={k.label} className="relative rounded-2xl bg-white shadow-sm overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
+                style={{ border: k.urgent ? '1px solid #fecaca' : '1px solid hsl(220,20%,88%)' }}>
+                <div className="h-1 w-full" style={{ background: 'linear-gradient(90deg,' + k.from + ',' + k.to + ')' }} />
+                <div className="p-4">
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="w-9 h-9 rounded-xl flex items-center justify-center shadow-sm" style={{ background: 'linear-gradient(135deg,' + k.from + ',' + k.to + ')' }}>
+                      <k.icon className="w-4 h-4 text-white" />
+                    </div>
+                    {k.urgent && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-100">Urgent</span>}
+                  </div>
+                  <p className="text-xl font-extrabold text-slate-900 leading-none">{k.value}</p>
+                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mt-2">{k.label}</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">{k.sub}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+        </div>
+
+          {/* Payment Paid vs Outstanding chart + status donut */}
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
+
+            {/* Paid vs Outstanding area chart */}
+            <div className="lg:col-span-3 rounded-2xl border border-slate-100 shadow-md overflow-hidden bg-white">
+              <div className="px-6 pt-5 pb-4" style={{ background: 'linear-gradient(135deg,#ecfdf5 0%,#ffffff 60%)' }}>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: '#10b98115' }}>
+                      <BarChart3 className="w-[18px] h-[18px] text-emerald-500" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-slate-800">Monthly Paid vs Outstanding</p>
+                      <p className="text-xs text-slate-400">Payment cycle amounts over last 6 months</p>
+                    </div>
+                  </div>
+                  <div className="hidden sm:flex items-center gap-4">
+                    <div className="text-right">
+                      <p className="text-xs text-slate-400">6-Month Paid</p>
+                      <p className="text-sm font-bold text-emerald-600">₹{pmtMonthly.reduce((s, m) => s + m.Paid, 0).toLocaleString('en-IN')}</p>
+                    </div>
+                    <div className="w-px h-8 bg-slate-200" />
+                    <div className="text-right">
+                      <p className="text-xs text-slate-400">6-Month Outstanding</p>
+                      <p className="text-sm font-bold text-amber-600">₹{pmtMonthly.reduce((s, m) => s + m.Outstanding, 0).toLocaleString('en-IN')}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="px-2 pb-5">
+                <div className="h-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={pmtMonthly} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                      <defs>
+                        <linearGradient id="gPmtPaid" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#10b981" stopOpacity={0.2} />
+                          <stop offset="100%" stopColor="#10b981" stopOpacity={0} />
+                        </linearGradient>
+                        <linearGradient id="gPmtOut" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#f59e0b" stopOpacity={0.2} />
+                          <stop offset="100%" stopColor="#f59e0b" stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                      <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} dy={6} />
+                      <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} width={56}
+                        tickFormatter={v => v >= 1000 ? `₹${(v / 1000).toFixed(0)}k` : `₹${v}`} />
+                      <Tooltip content={<ChartTooltip />} />
+                      <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
+                      <Area type="monotone" dataKey="Paid" name="Amount Paid"
+                        stroke="#10b981" strokeWidth={2.5} fill="url(#gPmtPaid)"
+                        dot={false} activeDot={{ r: 6, fill: '#10b981', stroke: '#fff', strokeWidth: 3 }} />
+                      <Area type="monotone" dataKey="Outstanding" name="Outstanding"
+                        stroke="#f59e0b" strokeWidth={2.5} fill="url(#gPmtOut)"
+                        dot={false} activeDot={{ r: 6, fill: '#f59e0b', stroke: '#fff', strokeWidth: 3 }} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
+
+            {/* Payment status donut */}
+            <div className="lg:col-span-2 rounded-2xl border border-slate-100 shadow-md overflow-hidden bg-white">
+              <div className="px-6 pt-5 pb-4" style={{ background: 'linear-gradient(135deg,#f0fdf4 0%,#ffffff 60%)' }}>
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: '#10b98115' }}>
+                    <CreditCard className="w-[18px] h-[18px] text-emerald-500" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-slate-800">Payment Status</p>
+                    <p className="text-xs text-slate-400">Distribution by status</p>
+                  </div>
+                </div>
+              </div>
+              <div className="px-6 pb-6">
+                {(() => {
+                  const pmtStatusData = [
+                    { name: 'Paid',     value: getStat('paid').count,     color: '#10b981' },
+                    { name: 'Invoiced', value: getStat('invoiced').count, color: '#3b82f6' },
+                    { name: 'Pending',  value: getStat('pending').count,  color: '#f59e0b' },
+                    { name: 'Overdue',  value: getStat('overdue').count,  color: '#ef4444' },
+                  ].filter(s => s.value > 0);
+                  const total = pmtStatusData.reduce((s, d) => s + d.value, 0);
+                  if (pmtStatusData.length === 0) return (
+                    <div className="flex items-center justify-center h-48 text-slate-300 text-sm">No payments yet</div>
+                  );
+                  return (
+                    <>
+                      <div className="relative h-44">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie data={pmtStatusData} cx="50%" cy="50%" innerRadius={52} outerRadius={76}
+                              paddingAngle={3} dataKey="value" stroke="#fff" strokeWidth={3}>
+                              {pmtStatusData.map((e, i) => <Cell key={i} fill={e.color} />)}
+                            </Pie>
+                            <Tooltip content={<ChartTooltip />} />
+                          </PieChart>
+                        </ResponsiveContainer>
+                        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                          <p className="text-2xl font-extrabold text-slate-900 leading-none">{total}</p>
+                          <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide mt-0.5">Total</p>
+                        </div>
+                      </div>
+                      <div className="space-y-2 mt-2">
+                        {pmtStatusData.map(s => (
+                          <div key={s.name} className="flex items-center gap-2">
+                            <span className="w-2.5 h-2.5 rounded-sm flex-shrink-0" style={{ background: s.color }} />
+                            <span className="text-xs text-slate-600 flex-1">{s.name}</span>
+                            <div className="flex-1 bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                              <div className="h-full rounded-full" style={{ width: (total > 0 ? Math.round(s.value / total * 100) : 0) + '%', background: s.color }} />
+                            </div>
+                            <span className="text-xs font-bold text-slate-700 w-6 text-right">{s.value}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
+            </div>
+          </div>
+
+          {/* Payment health bar */}
+          <div className="rounded-2xl bg-white border border-slate-100 shadow-md p-5">
+            <div className="flex items-center justify-between mb-3">
+              <div>
+                <p className="text-sm font-semibold text-slate-800">Payment Health</p>
+                <p className="text-xs text-slate-400">Paid vs outstanding vs overdue by value</p>
+              </div>
+              <span className="text-2xl font-extrabold" style={{ color: pmtPaidPct >= 75 ? '#10b981' : pmtPaidPct >= 50 ? '#f59e0b' : '#ef4444' }}>
+                {pmtPaidPct}%
+              </span>
+            </div>
+            <div className="w-full h-4 bg-slate-100 rounded-full overflow-hidden flex">
+              <div className="h-full bg-emerald-500 transition-all duration-700" style={{ width: pmtGrand > 0 ? (pmtTotalPaid / pmtGrand * 100) + '%' : '0%' }} />
+              <div className="h-full bg-amber-400 transition-all duration-700" style={{ width: pmtGrand > 0 ? ((getStat('pending').total + getStat('invoiced').total) / pmtGrand * 100) + '%' : '0%' }} />
+              <div className="h-full bg-red-500 transition-all duration-700" style={{ width: pmtGrand > 0 ? (pmtOverdue / pmtGrand * 100) + '%' : '0%' }} />
+            </div>
+            <div className="flex items-center gap-6 mt-3">
+              {[
+                { label: 'Paid',        color: '#10b981', amt: pmtTotalPaid },
+                { label: 'Outstanding', color: '#f59e0b', amt: getStat('pending').total + getStat('invoiced').total },
+                { label: 'Overdue',     color: '#ef4444', amt: pmtOverdue },
+              ].map(s => (
+                <div key={s.label} className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: s.color }} />
+                  <span className="text-xs text-slate-500">{s.label}</span>
+                  <span className="text-xs font-bold text-slate-800">₹{s.amt.toLocaleString('en-IN')}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          </div>
+
+          {/* Recent payments table */}
+          <div className="rounded-2xl border border-slate-100 shadow-md bg-white overflow-hidden">
+            <div className="px-6 pt-5 pb-3 border-b border-slate-100">
+              <SectionTitle icon={CreditCard} title="Recent Payments" sub="Latest payment cycles" color="#10b981" />
+            </div>
+            {payments.length === 0 ? (
+              <div className="flex items-center justify-center py-12 text-slate-300 text-sm">No payments yet</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-slate-100">
+                  <thead className="bg-slate-50">
+                    <tr>
+                      {['Payment #', 'Terms', 'Orders', 'Taxable', 'GST', 'Total Due', 'Due Date', 'Status'].map(h => (
+                        <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide whitespace-nowrap">{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {[...payments].slice(0, 8).map(p => {
+                      const statusColors: Record<string, string> = { paid: '#10b981', invoiced: '#3b82f6', pending: '#f59e0b', overdue: '#ef4444' };
+                      const color = statusColors[p.status] || '#94a3b8';
+                      const daysDiff = p.dueDate ? Math.floor((Date.now() - new Date(p.dueDate).getTime()) / 86400000) : 0;
+                      return (
+                        <tr key={p._id} className="hover:bg-slate-50 transition-colors">
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <div className="flex items-center gap-2">
+                              <div className="w-1 h-8 rounded-full flex-shrink-0" style={{ background: color }} />
+                              <span className="text-sm font-semibold text-slate-800">{p.paymentNumber || '—'}</span>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200">
+                              {p.consolidatedInvoiceId?.paymentTerms || '—'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-sm text-slate-700 text-center">{p.orderIds?.length || 0}</td>
+                          <td className="px-4 py-3 text-sm text-slate-700 whitespace-nowrap">₹{(p.tradeNxtPrice || 0).toLocaleString('en-IN')}</td>
+                          <td className="px-4 py-3 text-sm text-slate-500 whitespace-nowrap">₹{(p.gstAmount || 0).toLocaleString('en-IN')}</td>
+                          <td className="px-4 py-3 text-sm font-bold text-slate-900 whitespace-nowrap">₹{(p.totalDue || 0).toLocaleString('en-IN')}</td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <p className={'text-sm ' + (p.status === 'overdue' ? 'text-red-600 font-semibold' : 'text-slate-700')}>
+                              {p.dueDate ? new Date(p.dueDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '—'}
+                            </p>
+                            {p.status === 'overdue' && daysDiff > 0 && (
+                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-red-100 text-red-600">{daysDiff}d overdue</span>
+                            )}
+                            {p.status === 'paid' && p.paidAt && (
+                              <p className="text-[10px] text-emerald-600">Paid {new Date(p.paidAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</p>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full border"
+                              style={{ background: color + '15', color, borderColor: color + '30' }}>
+                              {p.status.charAt(0).toUpperCase() + p.status.slice(1)}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         {(branchAdmin ? catCountData : catData).length > 0 && (
           <div className="rounded-2xl border border-slate-100 shadow-md p-6 bg-white">
             <SectionTitle
@@ -1094,6 +1718,5 @@ export default function AnalyticsPage() {
         </div>
 
       </div>
-    </div>
   );
 }

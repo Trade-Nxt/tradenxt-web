@@ -67,9 +67,11 @@ export default function InvoicesPage() {
   const [payingId, setPayingId] = useState<string | null>(null);
   const [payConfirm, setPayConfirm] = useState<{ pmtId: string; invoiceNumber: string; totalDue: number; invId: string } | null>(null);
   const [walletBalance, setWalletBalance] = useState<number | null>(null);
+  const [livePaymentTerms, setLivePaymentTerms] = useState<string | null>(null);
 
   useEffect(() => {
     api.get('/wallet/my').then(r => setWalletBalance(r.data.data?.wallet?.balance ?? null)).catch(() => {});
+    api.get('/invoice-settings/my').then(r => setLivePaymentTerms(r.data.data?.paymentTerms ?? null)).catch(() => {});
   }, []);
 
   const fetchAll = useCallback(() => {
@@ -117,8 +119,8 @@ export default function InvoicesPage() {
   const totalAmount   = allInvoices.reduce((s, i) => s + (i.amount || 0), 0);
   const paidAmount    = allInvoices.filter(i => i.status === 'paid').reduce((s, i) => s + (i.amount || 0), 0);
   const overdueAmount = allInvoices.filter(i => i.status === 'overdue').reduce((s, i) => s + (i.amount || 0), 0);
-  // Derive payment terms from consolidated invoices (all share the same terms per entity)
-  const paymentTerms  = consolidated[0]?.paymentTerms || allInvoices[0]?.paymentTerms || '—';
+  // Use live InvoiceSetting value; fall back to what's stored on invoices
+  const paymentTerms  = livePaymentTerms || consolidated[0]?.paymentTerms || allInvoices[0]?.paymentTerms || '—';
 
   const kpis = [
     {
