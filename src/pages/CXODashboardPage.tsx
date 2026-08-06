@@ -1,22 +1,13 @@
 import { useState, useEffect, useRef } from 'react'
 import tradenxtLogoDark from '@/assets/tradenxt-logo-dark.svg'
 import awsLogo from '@/assets/aws-logo.webp'
+import logoCFO from '@/assets/logo-cfo.png'
+import { BU_LOGOS, BUAvatar, CompanyLogo, useBrandPalette, getFallbackPalette, type BrandPalette } from './CXOLogoHelpers'
 
-// ── Config from URL ──────────────────────────────────────────────────────────
-function readConfig(): { companyName: string; businessUnits: string[] } {
-  try {
-    const raw = new URLSearchParams(window.location.search).get('config')
-    if (raw) {
-      const parsed = JSON.parse(atob(raw))
-      if (parsed.companyName && Array.isArray(parsed.businessUnits) && parsed.businessUnits.length >= 2) {
-        return parsed
-      }
-    }
-  } catch {}
-  return { companyName: 'Acme Corporation', businessUnits: ['North Division', 'South Division'] }
+const CONFIG = {
+  companyName: 'G4S India',
+  businessUnits: ['HDFC Bank', 'Axis Bank', 'Bank of Baroda', 'SBI Bank', 'Punjab National Bank'],
 }
-
-const CONFIG = readConfig()
 const BU_KEYS = ['all', ...CONFIG.businessUnits.map((_, i) => `bu_${i}`)] as const
 
 interface BUData {
@@ -47,13 +38,15 @@ const GENERIC_CATEGORIES = [
 ]
 
 const LOCATION_NAMES = [
-  'Head Office', 'North Hub', 'South Hub', 'East Branch', 'West Branch',
-  'Central Office', 'Regional Centre', 'Operations Base', 'Field Office', 'Satellite Unit',
+  'Mumbai', 'Delhi', 'Bengaluru', 'Chennai', 'Kolkata',
+  'Hyderabad', 'Ahmedabad', 'Pune', 'Jaipur', 'Lucknow',
+  'Bhopal', 'Patna', 'Bhubaneswar', 'Chandigarh', 'Dehradun',
+  'Gandhinagar', 'Raipur', 'Ranchi', 'Thiruvananthapuram', 'Panaji',
 ]
 
-const LOCATION_TYPES = ['Operations', 'Sales', 'Support', 'Distribution', 'Admin']
+const LOCATION_TYPES = ['Branch', 'Regional Office', 'Zonal Office', 'City Branch', 'Metro Branch']
 
-function generateBUData(label: string, accentIdx: number): BUData {
+export function generateBUData(label: string, accentIdx: number): BUData {
   const rnd = seededRand(label)
   const accent = ACCENT_PALETTE[accentIdx % ACCENT_PALETTE.length]
   const budget = Math.round((rnd() * 300 + 80) * 10) / 10
@@ -68,7 +61,7 @@ function generateBUData(label: string, accentIdx: number): BUData {
   const categories = GENERIC_CATEGORIES.map((name, i) => ({ name, pct: Math.round(rawPcts[i] / total * 100) }))
 
   // locations — 2 to 4
-  const locCount = 2 + Math.floor(rnd() * 3)
+  const locCount = 4 + Math.floor(rnd() * 4)
   const usedNames = new Set<string>()
   const locations = Array.from({ length: locCount }, (_, i) => {
     let name = LOCATION_NAMES[Math.floor(rnd() * LOCATION_NAMES.length)]
@@ -79,6 +72,14 @@ function generateBUData(label: string, accentIdx: number): BUData {
     const locSpend = Math.round(locBudget * (0.8 + rnd() * 0.35) * 10) / 10
     return { name, type, budget: locBudget, spend: locSpend, po: 1 + Math.floor(rnd() * 6), aging: rnd() > 0.55 }
   })
+  if (!locations.find((l) => l.name === 'Mumbai')) {
+    const mb = Math.round(budget / locCount * 0.9 * 10) / 10
+    locations.push({ name: 'Mumbai', type: 'Metro Branch', budget: mb, spend: Math.round(mb * 0.9 * 10) / 10, po: 3, aging: false })
+  }
+  // Ensure at least one Metro Branch
+  if (!locations.find((l) => l.type === 'Metro Branch')) {
+    locations[0] = { ...locations[0], type: 'Metro Branch' }
+  }
 
   // lifecycle
   const baseCount = Math.round(30 + rnd() * 200)
@@ -109,7 +110,7 @@ function generateBUData(label: string, accentIdx: number): BUData {
 const BU_DATA: Record<string, BUData> = {
   all: {
     label: CONFIG.companyName,
-    accent: '#1e40af',
+    accent: getFallbackPalette('G4S India').accent,
     accentLight: 'rgba(30,64,175,0.08)',
     budget: 0, spend: 0, committed: 0, cycleDays: 0,
     categories: [], locations: [], lifecycle: [], alerts: [],
@@ -144,146 +145,28 @@ function fmtCur(l: number) {
   return '\u20b9' + l.toFixed(1) + ' L'
 }
 function fmtPct(p: number) { return (p > 0 ? '+' : '') + p.toFixed(1) + '%' }
-
-function makeGeoSVG(seed: string, bgFill: string, rounded: string) {
-  let h = 0
-  for (let i = 0; i < seed.length; i++) h = (Math.imul(31, h) + seed.charCodeAt(i)) | 0
-  const rng = () => { h = (Math.imul(1664525, h) + 1013904223) | 0; return (h >>> 0) / 0xffffffff }
-  const C = ['#dc2626','#2563eb','#16a34a','#9333ea','#ea580c','#0891b2','#be185d','#ca8a04','#0f766e','#7c3aed','#b45309','#0369a1','#15803d','#c026d3','#b91c1c','#1d4ed8']
-  const pc = () => C[Math.floor(rng() * C.length)]
-  const n = (min: number, max: number) => min + rng() * (max - min)
-
-  // Pick a shape personality from the seed
-  const personality = Math.floor(rng() * 6)
-
-  const shapes: React.ReactNode[] = []
-
-  if (personality === 0) {
-    // All circles — varying sizes
-    for (let i = 0; i < 6; i++)
-      shapes.push(<circle key={i} cx={n(8,32)} cy={n(8,32)} r={n(3,9)} fill={pc()} stroke="#000" strokeWidth="0.8" />)
-
-  } else if (personality === 1) {
-    // All triangles
-    for (let i = 0; i < 5; i++) {
-      const cx = n(10,30), cy = n(10,30), s = n(5,10)
-      shapes.push(<polygon key={i} points={`${cx},${cy-s} ${cx-s*0.87},${cy+s*0.5} ${cx+s*0.87},${cy+s*0.5}`} fill={pc()} stroke="#000" strokeWidth="0.8" />)
-    }
-
-  } else if (personality === 2) {
-    // All rectangles / squares — some rotated
-    for (let i = 0; i < 5; i++) {
-      const x = n(6,24), y = n(6,24), w = n(6,14), ht = n(6,14), rot = n(-45,45)
-      shapes.push(<rect key={i} x={x} y={y} width={w} height={ht} fill={pc()} stroke="#000" strokeWidth="0.8" rx="1" transform={`rotate(${rot} 20 20)`} />)
-    }
-
-  } else if (personality === 3) {
-    // Diamonds / rhombuses
-    for (let i = 0; i < 5; i++) {
-      const cx = n(10,30), cy = n(10,30), w = n(4,9), ht = n(4,9)
-      shapes.push(<polygon key={i} points={`${cx},${cy-ht} ${cx+w},${cy} ${cx},${cy+ht} ${cx-w},${cy}`} fill={pc()} stroke="#000" strokeWidth="0.8" />)
-    }
-
-  } else if (personality === 4) {
-    // Stars / pentagons
-    for (let i = 0; i < 4; i++) {
-      const cx = n(10,30), cy = n(10,30), r1 = n(4,8), r2 = r1 * 0.45
-      const pts = Array.from({length:10}, (_,j) => {
-        const a = (j * Math.PI / 5) - Math.PI/2
-        const r = j % 2 === 0 ? r1 : r2
-        return `${cx + r*Math.cos(a)},${cy + r*Math.sin(a)}`
-      }).join(' ')
-      shapes.push(<polygon key={i} points={pts} fill={pc()} stroke="#000" strokeWidth="0.8" />)
-    }
-
-  } else {
-    // Mixed — one of each
-    const cx1 = n(10,25), cy1 = n(10,25)
-    shapes.push(<circle key={0} cx={cx1} cy={cy1} r={n(4,8)} fill={pc()} stroke="#000" strokeWidth="0.8" />)
-    const x2 = n(8,22), y2 = n(8,22)
-    shapes.push(<rect key={1} x={x2} y={y2} width={n(7,13)} height={n(7,13)} fill={pc()} stroke="#000" strokeWidth="0.8" rx="1" transform={`rotate(${n(-30,30)} 20 20)`} />)
-    const cx3 = n(12,28), cy3 = n(12,28), s3 = n(5,9)
-    shapes.push(<polygon key={2} points={`${cx3},${cy3-s3} ${cx3-s3*0.87},${cy3+s3*0.5} ${cx3+s3*0.87},${cy3+s3*0.5}`} fill={pc()} stroke="#000" strokeWidth="0.8" />)
-    const cx4 = n(10,30), cy4 = n(10,30), w4 = n(4,7)
-    shapes.push(<polygon key={3} points={`${cx4},${cy4-w4} ${cx4+w4},${cy4} ${cx4},${cy4+w4} ${cx4-w4},${cy4}`} fill={pc()} stroke="#000" strokeWidth="0.8" />)
-    shapes.push(<circle key={4} cx={n(10,30)} cy={n(10,30)} r={n(2,5)} fill={pc()} stroke="#000" strokeWidth="0.8" />)
-  }
-
-  return (
-    <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"
-      style={{ width: '100%', height: '100%', borderRadius: rounded, display: 'block' }}>
-      <rect width="40" height="40" fill={bgFill} />
-      {shapes}
-    </svg>
-  )
-}
-
-function BUAvatar({ name, bgColor, size = 20 }: { name: string; bgColor: string; size?: number }) {
-  return (
-    <div style={{ width: size, height: size, borderRadius: '50%', overflow: 'hidden', flexShrink: 0 }}>
-      {makeGeoSVG(name, bgColor, '50%')}
-    </div>
-  )
-}
-
-function CompanyLogo({ name, size = 36 }: { name: string; size?: number }) {
-  return (
-    <div style={{ width: size, height: size, borderRadius: 6, overflow: 'hidden', flexShrink: 0 }}>
-      {makeGeoSVG(name, '#000000', '6px')}
-    </div>
-  )
-}
-
-// ── Strongly differentiated light palette — one distinct hue per BU ────────
-const PALETTE = [
-  { bg: '#DBEAFE', text: '#1E3A8A', border: '#93C5FD', name: 'blue' },       // 0 — Sky Blue
-  { bg: '#DCFCE7', text: '#14532D', border: '#86EFAC', name: 'green' },      // 1 — Mint Green
-  { bg: '#FEF9C3', text: '#713F12', border: '#FDE047', name: 'yellow' },     // 2 — Sunflower Yellow
-  { bg: '#FFE4E6', text: '#881337', border: '#FDA4AF', name: 'rose' },       // 3 — Rose Red
-  { bg: '#EDE9FE', text: '#3B0764', border: '#C4B5FD', name: 'violet' },     // 4 — Deep Violet
-  { bg: '#D1FAE5', text: '#064E3B', border: '#6EE7B7', name: 'emerald' },    // 5 — Emerald
-  { bg: '#FEE2E2', text: '#7F1D1D', border: '#FCA5A5', name: 'red' },        // 6 — Coral Red
-  { bg: '#FDF4FF', text: '#581C87', border: '#E879F9', name: 'fuchsia' },    // 7 — Fuchsia
-  { bg: '#FFF7ED', text: '#7C2D12', border: '#FDBA74', name: 'orange' },     // 8 — Burnt Orange
-  { bg: '#F0FDF4', text: '#052E16', border: '#4ADE80', name: 'lime' },       // 9 — Lime
-  { bg: '#EFF6FF', text: '#1E3A8A', border: '#60A5FA', name: 'indigo' },     // 10 — Indigo
-  { bg: '#FDF2F8', text: '#831843', border: '#F9A8D4', name: 'pink' },       // 11 — Pink
-  { bg: '#ECFDF5', text: '#022C22', border: '#34D399', name: 'teal' },       // 12 — Teal
-  { bg: '#FFFBEB', text: '#451A03', border: '#F59E0B', name: 'gold' },       // 13 — Gold
-  { bg: '#F5F3FF', text: '#2E1065', border: '#A78BFA', name: 'purple' },     // 14 — Purple
-  { bg: '#FFF1F2', text: '#4C0519', border: '#FB7185', name: 'crimson' },    // 15 — Crimson
-  { bg: '#F0F9FF', text: '#0C4A6E', border: '#38BDF8', name: 'sky' },        // 16 — Sky
-  { bg: '#FEFCE8', text: '#365314', border: '#A3E635', name: 'chartreuse' }, // 17 — Chartreuse
-  { bg: '#FFF5F5', text: '#7B341E', border: '#FC8181', name: 'salmon' },     // 18 — Salmon
-  { bg: '#E0F2FE', text: '#0C4A6E', border: '#7DD3FC', name: 'lightblue' },  // 19 — Light Blue
-  { bg: '#F7FEE7', text: '#1A2E05', border: '#BEF264', name: 'yellowgreen' },// 20 — Yellow Green
-  { bg: '#FDF8F0', text: '#5C3317', border: '#D4A574', name: 'brown' },      // 21 — Warm Brown
-  { bg: '#F0FFF4', text: '#1A4731', border: '#68D391', name: 'sage' },       // 22 — Sage
-  { bg: '#FEF3C7', text: '#78350F', border: '#FCD34D', name: 'amber' },      // 23 — Warm Amber
-  { bg: '#CFFAFE', text: '#164E63', border: '#67E8F9', name: 'cyan' },       // 24 — Cyan Teal
-]
-
-function getBUPaletteColor(idx: number) {
-  return PALETTE[idx % PALETTE.length]
+function getBUPaletteColor(idx: number): BrandPalette {
+  const name = CONFIG.businessUnits[idx] ?? CONFIG.companyName
+  return getFallbackPalette(name)
 }
 // Dynamic theme helpers — all keyed by BU key string
 function getAccent(key: string): string {
-  if (key === 'all') return '#1e40af'
+  if (key === 'all') return getFallbackPalette('G4S India').accent
   const idx = parseInt(key.replace('bu_', '')) || 0
   return getBUPaletteColor(idx).border
 }
 
 function isAllView(key: string) { return key === 'all' }
 
-function getSidebarBg(key: string): string {
-  if (key === 'all') return 'linear-gradient(180deg, #e0e7ff 0%, #ffffff 50%, #e0e7ff 100%)'
+function getSidebarBg(key: string, g4s: BrandPalette): string {
+  if (key === 'all') return `linear-gradient(180deg, ${g4s.bg} 0%, #ffffff 50%, ${g4s.bg} 100%)`
   const idx = parseInt(key.replace('bu_', '')) || 0
   const col = getBUPaletteColor(idx)
   return `linear-gradient(180deg, ${col.bg} 0%, #ffffff 60%, ${col.bg} 100%)`
 }
 
-function getPageBg(key: string): string {
-  if (key === 'all') return 'radial-gradient(ellipse at 80% 0%, rgba(30,64,175,0.06), transparent 40%), #ffffff'
+function getPageBg(key: string, g4s: BrandPalette): string {
+  if (key === 'all') return `radial-gradient(ellipse at 80% 0%, ${g4s.bg}, transparent 40%), #ffffff`
   const idx = parseInt(key.replace('bu_', '')) || 0
   const col = getBUPaletteColor(idx)
   return `radial-gradient(ellipse at 80% 0%, ${col.bg}, transparent 50%), radial-gradient(ellipse at 10% 100%, ${col.bg}88, transparent 50%), #f8fafc`
@@ -308,6 +191,18 @@ export default function CXODashboardPage() {
   const [visibleSections, setVisibleSections] = useState<number[]>([])
   const [showLoader, setShowLoader] = useState(false)
   const entranceTimers = useRef<number[]>([])
+
+  // Extract brand palettes from all logos on mount
+  const g4sPalette    = useBrandPalette('G4S India')
+  const hdfcPalette   = useBrandPalette('HDFC Bank')
+  const axisPalette   = useBrandPalette('Axis Bank')
+  const bobPalette    = useBrandPalette('Bank of Baroda')
+  const sbiPalette    = useBrandPalette('SBI Bank')
+  const pnbPalette    = useBrandPalette('Punjab National Bank')
+  const livePalettes  = [hdfcPalette, axisPalette, bobPalette, sbiPalette, pnbPalette]
+
+  // Re-render when palettes load
+  useEffect(() => {}, [g4sPalette, hdfcPalette, axisPalette, bobPalette, sbiPalette, pnbPalette])
 
   const startEntrance = (withLoader = false) => {
     entranceTimers.current.forEach(clearTimeout)
@@ -355,15 +250,16 @@ export default function CXODashboardPage() {
     'FY 2024-25 · Full Year': 4.2,
   }
 
+  const g4sPal = g4sPalette ?? getFallbackPalette('G4S India')
+
   // Dynamic per-current values
-  const accent = getAccent(current)
   const isAll = isAllView(current)
+  const accent = isAll ? g4sPal.accent : getAccent(current)
   const chartColors = getChartColors(current)
-  const buPalette = isAll ? null : getBUPaletteColor(parseInt(current.replace('bu_', '')) || 0)
-  // For BU view: use palette bg/text/border instead of dark theme
-  const buBg = buPalette?.bg || '#ffffff'
-  const buText = buPalette?.text || '#1a1a1a'
-  const buBorder = buPalette?.border || '#e5e7eb'
+  const buPalette = isAll ? g4sPal : getBUPaletteColor(parseInt(current.replace('bu_', '')) || 0)
+  const buBg = buPalette.bg
+  const buText = buPalette.text
+  const buBorder = buPalette.border
 
   // Hide location filter on 'all' view — locations are cross-BU aggregates
   const availableLocations = isAll
@@ -383,13 +279,13 @@ export default function CXODashboardPage() {
   const mult = periodMultiplier[selectedPeriod] || 1.0
 
   return (
-    <div className="min-h-screen flex transition-all duration-700 ease-in-out" style={{ background: getPageBg(current), fontFamily: "'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif" }}>
+    <div className="min-h-screen flex transition-all duration-700 ease-in-out" style={{ background: getPageBg(current, g4sPal), fontFamily: "'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif" }}>
       {/* Sidebar */}
       <aside
         className={`fixed top-0 left-0 z-50 h-full w-[250px] flex flex-col transform transition-all duration-500 ease-in-out ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
-        style={{ background: getSidebarBg(current) }}
+        style={{ background: getSidebarBg(current, g4sPal) }}
       >
         {/* Logo */}
         <div className="flex items-center justify-center px-5 py-4 border-b relative" style={{ borderColor: isAll ? 'rgba(0,0,0,0.1)' : buBorder }}>
@@ -424,15 +320,15 @@ export default function CXODashboardPage() {
                 : 'text-black hover:bg-black/5'
             }`}
           >
-            <span className="w-5 h-5 rounded-full flex-shrink-0 overflow-hidden border border-black/10">
-              <CompanyLogo name={CONFIG.companyName} size={20} />
+            <span className="w-[30px] h-[30px] rounded-lg flex-shrink-0 overflow-hidden border border-black/10">
+              <CompanyLogo name={CONFIG.companyName} size={30} />
             </span>
             <span>{CONFIG.companyName}</span>
-            {current === 'all' && <div className="ml-auto w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: '#1e40af' }} />}
+            {current === 'all' && <div className="ml-auto w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: getFallbackPalette('G4S India').accent }} />}
           </button>
 
           <div className="pb-2 pt-4 px-3">
-            <p className="text-[10px] font-bold uppercase tracking-[0.15em]" style={{ color: isAll ? '#000000' : buText }}>Business Units</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.15em]" style={{ color: isAll ? '#000000' : buText }}>Customers</p>
           </div>
           {BU_KEYS.filter(k => k !== 'all').map(k => {
             const kIdx = parseInt(k.replace('bu_', '')) || 0
@@ -452,8 +348,8 @@ export default function CXODashboardPage() {
                 }`}
                 style={activeInlineStyle}
               >
-                <span className="w-5 h-5 rounded-full flex-shrink-0 overflow-hidden border border-white/10">
-                  <BUAvatar name={BU_DATA[k].label} bgColor={kPal.bg} size={20} />
+                <span className="w-[30px] h-[30px] rounded-lg flex-shrink-0 overflow-hidden border border-white/10">
+                  <BUAvatar name={BU_DATA[k].label} bgColor={kPal.bg} size={30} />
                 </span>
                 <span className="truncate">{BU_DATA[k].label}</span>
                 <div className="ml-auto flex items-center gap-1.5 flex-shrink-0">
@@ -480,7 +376,7 @@ export default function CXODashboardPage() {
         <div className="px-4 py-4 border-t" style={{ borderColor: isAll ? 'rgba(0,0,0,0.1)' : buBorder }}>
           <div className="flex items-center gap-3 mb-3">
             <div className="w-9 h-9 rounded-xl overflow-hidden flex-shrink-0" style={{ border: `1px solid ${isAll ? 'rgba(0,0,0,0.1)' : buBorder}` }}>
-              <CompanyLogo name={CONFIG.companyName} size={36} />
+              <img src={logoCFO} alt="CFO" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
             </div>
             <div className="flex-1 min-w-0">
               <p className="font-medium text-xs truncate" style={{ color: isAll ? '#000000' : buText }}>CXO</p>
@@ -504,8 +400,8 @@ export default function CXODashboardPage() {
       <div className={`flex-1 min-h-screen flex flex-col transition-all duration-300 ease-in-out ${sidebarOpen ? 'ml-[250px]' : 'ml-0'}`}>
         {/* Header */}
         <header className="border-b sticky top-0 z-30 shadow-sm transition-all duration-500 backdrop-blur-xl"
-          style={{ background: isAll ? `#1e40afdd` : `${buBg}f0`, borderColor: isAll ? 'rgba(0,0,0,0.08)' : buBorder }}>
-          <div className="flex items-center gap-4 px-4 lg:px-6 py-3 h-[72px]">
+          style={{ background: isAll ? `${g4sPal.accent}ee` : `${buBg}f0`, borderColor: isAll ? g4sPal.border : buBorder }}>
+          <div className="flex items-center gap-4 px-4 lg:px-6 py-3 h-[86px]">
             <button
               onClick={() => setSidebarOpen(true)}
               className="p-2 rounded-xl transition-all"
@@ -518,10 +414,10 @@ export default function CXODashboardPage() {
 
             {/* Left: Title + BU Avatar */}
             <div className="flex items-center gap-4 flex-1 min-w-0">
-              <div className="w-12 h-12 rounded-full overflow-hidden flex-shrink-0 border-2" style={{ borderColor: isAll ? 'rgba(255,255,255,0.3)' : buBorder }}>
+              <div className="w-[72px] h-[72px] rounded-xl overflow-hidden flex-shrink-0 border-2" style={{ borderColor: isAll ? 'rgba(255,255,255,0.3)' : buBorder }}>
                 {isAll
-                  ? <CompanyLogo name={CONFIG.companyName} size={48} />
-                  : <BUAvatar name={BU_DATA[current].label} bgColor={buBg} size={48} />
+                  ? <CompanyLogo name={CONFIG.companyName} size={72} />
+                  : <BUAvatar name={BU_DATA[current].label} bgColor={buBg} size={72} />
                 }
               </div>
               <div>
@@ -583,23 +479,23 @@ export default function CXODashboardPage() {
               </div>
               <div className="w-px h-6 mx-1 hidden sm:block bg-white/20" />
               <div className="w-9 h-9 rounded-xl overflow-hidden border border-white/20">
-                <CompanyLogo name={CONFIG.companyName} size={36} />
+                <img src={logoCFO} alt="CFO" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               </div>
             </div>
           </div>
 
           {/* BU Rail Tabs */}
-          <div className="flex items-end px-4 lg:px-6 overflow-x-auto scrollbar-hide">
+          <div className="flex items-end px-4 lg:px-6 overflow-x-auto scrollbar-hide gap-1">
             {BU_KEYS.map(k => {
               const isActive = current === k
               const kIdx = parseInt(k.replace('bu_', '')) || 0
               const kPal = k === 'all' ? null : getBUPaletteColor(kIdx)
-              const kAccentColor = k === 'all' ? '#1e40af' : kPal!.border
+              const kAccentColor = k === 'all' ? getFallbackPalette('G4S India').accent : kPal!.border
               return (
                 <button
                   key={k}
                   onClick={() => { if (k === current) return; setCurrent(k); setSelectedLocation('All Locations'); startEntrance(true) }}
-                  className="relative flex-1 flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-bold whitespace-nowrap transition-all duration-200 rounded-t-xl"
+                  className="relative flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-bold whitespace-nowrap transition-all duration-200 rounded-t-xl"
                   style={{
                     background: isActive
                       ? (isAll ? 'rgba(255,255,255,0.15)' : `${buBg}`)
@@ -608,14 +504,14 @@ export default function CXODashboardPage() {
                       ? (isAll ? '#ffffff' : buText)
                       : isAll
                       ? 'rgba(255,255,255,0.6)'
-                      : kPal ? `${kPal.text}99` : 'rgba(255,255,255,0.6)',
+                      : k === 'all' ? '#111111' : kPal ? `${kPal.text}99` : '#111111',
                     boxShadow: isActive ? `inset 0 -3px 0 0 ${kAccentColor}` : 'none',
                   }}
                 >
-                  <span className="w-5 h-5 rounded-full flex-shrink-0 overflow-hidden border border-white/20">
+                  <span className="w-[30px] h-[30px] rounded-lg flex-shrink-0 overflow-hidden border border-white/20">
                     {k === 'all'
-                      ? <CompanyLogo name={CONFIG.companyName} size={20} />
-                      : <BUAvatar name={BU_DATA[k].label} bgColor={getBUPaletteColor(parseInt(k.replace('bu_',''))||0).bg} size={20} />
+                      ? <CompanyLogo name={CONFIG.companyName} size={30} />
+                      : <BUAvatar name={BU_DATA[k].label} bgColor={getBUPaletteColor(parseInt(k.replace('bu_',''))||0).bg} size={30} />
                     }
                   </span>
                   {BU_DATA[k].label}
@@ -651,7 +547,7 @@ export default function CXODashboardPage() {
               const overBudgetBUs = BU_KEYS.filter(k => k !== 'all').filter(k => BU_DATA[k].spend > BU_DATA[k].budget).length
               const spendPct = budget > 0 ? Math.round(spend / budget * 100) : 0
               const heroes = [
-                { label: 'Group Budget', value: fmtCur(budget), sub: selectedPeriod, icon: '🎯', color: '#1e40af', bg: 'rgba(30,64,175,0.06)' },
+                { label: 'Group Budget', value: fmtCur(budget), sub: selectedPeriod, icon: '🎯', color: getFallbackPalette('G4S India').accent, bg: 'rgba(30,64,175,0.06)' },
                 { label: 'Group Spend', value: fmtCur(spend), sub: `${spendPct}% utilised`, icon: '💸', color: variance > 0 ? '#dc2626' : '#059669', bg: variance > 0 ? 'rgba(220,38,38,0.06)' : 'rgba(5,150,105,0.06)' },
                 { label: 'Open Commitments', value: fmtCur(committed), sub: 'Pending POs', icon: '📦', color: '#d97706', bg: 'rgba(217,119,6,0.06)' },
                 { label: 'Avg Cycle Time', value: d.cycleDays.toFixed(1) + 'd', sub: 'PR to Payment', icon: '⏱️', color: '#7c3aed', bg: 'rgba(124,58,237,0.06)' },
@@ -768,66 +664,6 @@ export default function CXODashboardPage() {
 
               return (
                 <div className="space-y-4">
-                  {/* Row 1: horizontal spend bars + top categories */}
-                  <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-                    {/* Spend progress bars */}
-                    <div className="lg:col-span-3 bg-white rounded-2xl border border-gray-100 px-5 py-3.5 shadow-sm">
-                      <div className="flex items-center justify-between mb-3">
-                        <h3 className="text-sm font-bold text-gray-900">Budget Utilisation by Business Unit</h3>
-                        <span className="text-[11px] text-gray-400">{selectedPeriod}</span>
-                      </div>
-                      <div className="space-y-2.5">
-                        {buList.map((bu, i) => (
-                          <div key={i}>
-                            <div className="flex items-center justify-between mb-1">
-                              <div className="flex items-center gap-2">
-                                <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: bu.accent }} />
-                                <button onClick={() => { setCurrent(bu.key); setSelectedLocation('All Locations'); startEntrance(true) }}
-                                  className="text-[12px] font-semibold text-gray-800 hover:underline">{bu.label}</button>
-                              </div>
-                              <div className="flex items-center gap-2 text-[11px]">
-                                <span className="text-gray-400">{fmtCur(bu.spend)} / {fmtCur(bu.budget)}</span>
-                                <span className={`font-bold ${bu.over ? 'text-red-500' : 'text-emerald-600'}`}>{bu.pct}%</span>
-                              </div>
-                            </div>
-                            <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
-                              <div className="h-full rounded-full transition-all duration-700"
-                                style={{ width: `${Math.min(bu.pct, 100)}%`, background: bu.over ? '#ef4444' : bu.accent }} />
-                            </div>
-                            {bu.over && <div className="text-[10px] text-red-500 mt-0.5">⚠ Overrun by {fmtCur(bu.spend - bu.budget)}</div>}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                    {/* Top categories */}
-                    <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-100 px-5 py-3.5 shadow-sm">
-                      <div className="flex items-center justify-between mb-3">
-                        <h3 className="text-sm font-bold text-gray-900">Top Spend Categories</h3>
-                        <span className="text-[11px] text-gray-400">Group avg</span>
-                      </div>
-                      <div className="space-y-2">
-                        {topCats.map((c, i) => (
-                          <div key={i} className="flex items-center gap-2">
-                            <span className="text-[10px] font-bold text-gray-400 w-3.5">{i + 1}</span>
-                            <div className="flex-1">
-                              <div className="flex justify-between mb-0.5">
-                                <span className="text-[11px] font-medium text-gray-700">{c.name}</span>
-                                <span className="text-[11px] font-bold text-gray-500">{c.pct}%</span>
-                              </div>
-                              <div className="h-1.5 rounded-full bg-gray-100">
-                                <div className="h-full rounded-full" style={{ width: `${c.pct}%`, background: `hsl(${220 + i * 30}, 70%, 55%)` }} />
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                      <div className="mt-2 pt-2 border-t border-gray-50">
-                        <p className="text-[10px] text-gray-400">Remaining categories account for {100 - topCats.reduce((s, c) => s + c.pct, 0)}% of group spend</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Row 2: grouped bar chart + pie chart */}
                   <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
                     {/* Grouped bar chart: budget vs spend per BU */}
                     <div className="lg:col-span-3 bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
@@ -900,6 +736,65 @@ export default function CXODashboardPage() {
                             </div>
                           ))}
                         </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Row 1: horizontal spend bars + top categories */}
+                  <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+                    {/* Spend progress bars */}
+                    <div className="lg:col-span-3 bg-white rounded-2xl border border-gray-100 px-5 py-3.5 shadow-sm">
+                      <div className="flex items-center justify-between mb-3">
+                        <h3 className="text-sm font-bold text-gray-900">Budget Utilisation by Business Unit</h3>
+                        <span className="text-[11px] text-gray-400">{selectedPeriod}</span>
+                      </div>
+                      <div className="space-y-2.5">
+                        {buList.map((bu, i) => (
+                          <div key={i}>
+                            <div className="flex items-center justify-between mb-1">
+                              <div className="flex items-center gap-2">
+                                <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: bu.accent }} />
+                                <button onClick={() => { setCurrent(bu.key); setSelectedLocation('All Locations'); startEntrance(true) }}
+                                  className="text-[12px] font-semibold text-gray-800 hover:underline">{bu.label}</button>
+                              </div>
+                              <div className="flex items-center gap-2 text-[11px]">
+                                <span className="text-gray-400">{fmtCur(bu.spend)} / {fmtCur(bu.budget)}</span>
+                                <span className={`font-bold ${bu.over ? 'text-red-500' : 'text-emerald-600'}`}>{bu.pct}%</span>
+                              </div>
+                            </div>
+                            <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
+                              <div className="h-full rounded-full transition-all duration-700"
+                                style={{ width: `${Math.min(bu.pct, 100)}%`, background: bu.over ? '#ef4444' : bu.accent }} />
+                            </div>
+                            {bu.over && <div className="text-[10px] text-red-500 mt-0.5">⚠ Overrun by {fmtCur(bu.spend - bu.budget)}</div>}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    {/* Top categories */}
+                    <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-100 px-5 py-3.5 shadow-sm">
+                      <div className="flex items-center justify-between mb-3">
+                        <h3 className="text-sm font-bold text-gray-900">Top Spend Categories</h3>
+                        <span className="text-[11px] text-gray-400">Group avg</span>
+                      </div>
+                      <div className="space-y-2">
+                        {topCats.map((c, i) => (
+                          <div key={i} className="flex items-center gap-2">
+                            <span className="text-[10px] font-bold text-gray-400 w-3.5">{i + 1}</span>
+                            <div className="flex-1">
+                              <div className="flex justify-between mb-0.5">
+                                <span className="text-[11px] font-medium text-gray-700">{c.name}</span>
+                                <span className="text-[11px] font-bold text-gray-500">{c.pct}%</span>
+                              </div>
+                              <div className="h-1.5 rounded-full bg-gray-100">
+                                <div className="h-full rounded-full" style={{ width: `${c.pct}%`, background: `hsl(${220 + i * 30}, 70%, 55%)` }} />
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="mt-2 pt-2 border-t border-gray-50">
+                        <p className="text-[10px] text-gray-400">Remaining categories account for {100 - topCats.reduce((s, c) => s + c.pct, 0)}% of group spend</p>
                       </div>
                     </div>
                   </div>

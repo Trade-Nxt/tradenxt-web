@@ -40,6 +40,7 @@ import VendorApprovalQueuePage from '@/pages/VendorApprovalQueuePage'
 import VendorOnboardingRequestsPage from '@/pages/VendorOnboardingRequestsPage'
 import RateCardApprovalsPage from '@/pages/RateCardApprovalsPage'
 import CXODashboardPage from '@/pages/CXODashboardPage'
+import CustomerDashboardPage from '@/pages/CustomerDashboardPage'
 import DashboardLayout from '@/components/layout/DashboardLayout'
 import { useAuthStore } from '@/stores/authStore'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
@@ -138,6 +139,7 @@ function App() {
               {/* Public Routes */}
               <Route path="/login" element={isAuthenticated ? <Navigate to="/home" replace /> : <LoginPage />} />
               <Route path="/cxodashboard" element={<CXODashboardPage />} />
+              <Route path="/customerdashboard" element={<CustomerDashboardPage />} />
               
               {/* Common Routes - All authenticated users */}
               <Route path="/home" element={<ProtectedRoute><AppLayout><HomePage /></AppLayout></ProtectedRoute>} />
