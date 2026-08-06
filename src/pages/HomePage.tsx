@@ -151,7 +151,7 @@ function OrderStatusDonut({ orders, triggered, navigate, isBranchAdmin, budgetSu
                   <div key={k.label} className="flex-1 flex flex-col justify-center rounded-xl px-3 py-2.5" style={{ background: k.bg, border: `1px solid ${k.color}30` }}>
                     <p className="text-[9px] font-bold uppercase tracking-wide" style={{ color: k.color }}>{k.label}</p>
                     <p className="text-base font-black text-slate-900 mt-0.5" style={{ fontVariantNumeric: 'tabular-nums' }}>
-                      {isBranchAdmin ? '•••' : `₹${Math.abs(k.value || 0).toLocaleString('en-IN')}`}
+                      {`₹${Math.abs(k.value || 0).toLocaleString('en-IN')}`}
                     </p>
                   </div>
                 ))}
@@ -216,6 +216,8 @@ function OrderStatusDonut({ orders, triggered, navigate, isBranchAdmin, budgetSu
 export default function HomePage() {
   const navigate = useNavigate();
   const { user, isBranchAdmin, isCentralAdmin } = useAuthStore();
+  // isCentralAdmin may not exist on older store versions — guard it
+  const centralAdminCheck = typeof isCentralAdmin === 'function' ? isCentralAdmin : () => user?.role === 'central_admin';
   const [allOrders, setAllOrders] = useState<any[]>([]);
   const [recentOrders, setRecentOrders] = useState<any[]>([]);
   const [budgetData, setBudgetData] = useState<any>(null);
@@ -259,19 +261,36 @@ export default function HomePage() {
           setWalletBalance(walletRes.data.data?.wallet?.balance ?? null);
         } catch { /* silent */ }
 
-        try {
-          const summaryRes = await budgetService.getMainBudget();
-          setBudgetSummary(summaryRes);
-        } catch { /* silent */ }
-
-        if (isBranchAdmin() && user?.branchId) {
+        if (isBranchAdmin()) {
           try {
             const budgetRes = await budgetService.getBranchBudget();
             setBudgetData(budgetRes.budget);
+            if (budgetRes.budget) {
+              const b = budgetRes.budget;
+              setBudgetSummary({
+                summary: {
+                  totalAllocated: b.allocatedAmount || 0,
+                  totalUsed: b.usedAmount || 0,
+                  totalAvailable: b.availableAmount ?? (b.allocatedAmount - b.usedAmount),
+                  utilizationPercentage: b.allocatedAmount > 0
+                    ? ((b.usedAmount / b.allocatedAmount) * 100).toFixed(2)
+                    : 0,
+                },
+                branchBudgets: [b],
+              });
+            }
           } catch { /* silent */ }
+          if (user?.branchId) {
+            try {
+              const branchRes = await branchService.getBranchById(user.branchId);
+              setBranchInfo(branchRes.branch || branchRes);
+            } catch { /* silent */ }
+          }
+        } else if (centralAdminCheck()) {
+          // central_admin (HQ or branch-level) — getMainBudget handles both
           try {
-            const branchRes = await branchService.getBranchById(user.branchId);
-            setBranchInfo(branchRes.branch || branchRes);
+            const summaryRes = await budgetService.getMainBudget();
+            setBudgetSummary(summaryRes);
           } catch { /* silent */ }
         }
       } catch (err) {
@@ -285,7 +304,7 @@ export default function HomePage() {
     fetchData();
     timerRef.current = setInterval(() => setNow(new Date()), 1000);
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, [isBranchAdmin, user?.branchId]);
+  }, []);
 
   // fetch products for inline catalog
   useEffect(() => {
@@ -333,7 +352,7 @@ export default function HomePage() {
   }
 
   const budgetUsedPercent = budgetData
-    ? Math.min(100, ((budgetData.allocated - budgetData.available) / budgetData.allocated) * 100)
+    ? Math.min(100, ((budgetData.allocatedAmount - budgetData.availableAmount) / budgetData.allocatedAmount) * 100)
     : 0;
 
   const pendingOrders = allOrders.filter(o => ['pending', 'pending_approval'].includes(o.status)).length;
@@ -395,7 +414,7 @@ export default function HomePage() {
                 <span className="text-white text-xs font-semibold">{branchInfo.branchName || branchInfo.companyName}</span>
               </div>
             )}
-            {isCentralAdmin() && (
+            {isCentralAdmin && isCentralAdmin() && (
               <div className="flex items-center gap-2 rounded-xl px-4 py-2.5" style={{ background:'linear-gradient(135deg,rgba(99,102,241,0.4),rgba(168,85,247,0.4))', border:'1px solid rgba(167,139,250,0.4)' }}>
                 <Award className="w-4 h-4 text-violet-200" />
                 <span className="text-white text-xs font-bold">Central Admin</span>
@@ -415,7 +434,7 @@ export default function HomePage() {
             <span className="flex items-center gap-1.5 flex-shrink-0"><span className="w-1.5 h-1.5 rounded-full bg-amber-400" />{pendingOrders} pending action</span>
             <span className="flex items-center gap-1.5 flex-shrink-0"><span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />{inProgressOrders} in progress</span>
             <span className="flex items-center gap-1.5 flex-shrink-0"><span className="w-1.5 h-1.5 rounded-full bg-violet-400" />{completedOrders} delivered</span>
-            {budgetData && <span className="flex items-center gap-1.5 flex-shrink-0"><span className="w-1.5 h-1.5 rounded-full bg-pink-400" />Budget: ₹{budgetData.available?.toLocaleString('en-IN')} available</span>}
+            {budgetData && <span className="flex items-center gap-1.5 flex-shrink-0"><span className="w-1.5 h-1.5 rounded-full bg-pink-400" />Budget: ₹{(budgetData.availableAmount ?? budgetData.available)?.toLocaleString('en-IN')} available</span>}
           </div>
         </div>
       </div>
@@ -620,75 +639,77 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* ── BODY: sections left to right ── */}
-            <div className="flex bg-white" style={{ minHeight: 240 }}>
+            {/* ── BODY: pie left, KPI middle, bar chart right ── */}
+            <div className="flex" style={{ minHeight: 340 }}>
 
-              {/* SECTION 1: collection rate bar chart */}
-              <div className="flex flex-col p-4 gap-2 border-r border-slate-100" style={{ width: 648 }}>
-                  <div className="flex items-center justify-between mb-1">
-                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Collection Rate</p>
-                    <button onClick={() => navigate('/invoices')}
-                      className="text-[9px] font-bold text-slate-400 hover:text-slate-700 flex items-center gap-0.5 transition-colors">
-                      Details <ChevronRight className="w-2.5 h-2.5" />
-                    </button>
-                  </div>
-                  {invoices.length === 0 ? (
-                    <p className="text-xs text-slate-300">No data</p>
-                  ) : (() => {
-                    const bars = [
-                      { label: 'Paid',    value: paidAmt,    color: '#10b981' },
-                      { label: 'Pending', value: invoices.filter(i => ['sent','pending'].includes(i.status)).reduce((s: number, i: any) => s + (i.amount || 0), 0), color: '#f59e0b' },
-                      { label: 'Overdue', value: overdueAmt, color: '#ef4444' },
-                    ];
-                    const maxVal = Math.max(...bars.map(b => b.value), 1);
-                    return (
-                      <div className="flex-1 flex items-end gap-3 pt-2">
-                        {bars.map((b, i) => {
-                          const pct = totalAmt > 0 ? Math.round((b.value / totalAmt) * 100) : 0;
-                          const barH = Math.round((b.value / maxVal) * 100);
-                          return (
-                            <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                              <span className="text-[10px] font-black" style={{ color: b.color }}>{pct}%</span>
-                              <div className="w-full relative flex items-end rounded-t-lg overflow-hidden bg-slate-100" style={{ height: 120 }}>
-                                <div className="absolute bottom-0 left-0 right-0 rounded-t-lg transition-all duration-1000"
-                                  style={{ height: `${barH}%`, background: b.color }} />
-                              </div>
-                              <span className="text-[9px] font-semibold text-slate-500 text-center leading-tight">{b.label}</span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    );
-                  })()}
-              </div>
-
-              {/* SECTION 2: KPI stacked cards */}
-              <div className="flex flex-col justify-between gap-0 px-4 py-4 border-r border-slate-100" style={{ width: 260 }}>
-                <div className="flex items-center gap-1.5 mb-3">
-                  <FileText className="w-3 h-3 text-slate-400" />
-                  <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Invoice Overview</p>
+              {/* SECTION 1: Collection Rate bar chart — fixed width, left */}
+              <div className="relative flex-shrink-0 border-r border-slate-100 flex flex-col" style={{ width: 570 }}>
+                <div className="flex items-center justify-between px-5 pt-4 pb-2">
+                  <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Collection Rate</p>
+                  <button onClick={() => navigate('/invoices')}
+                    className="text-[9px] font-bold text-slate-400 hover:text-slate-700 flex items-center gap-0.5 transition-colors">
+                    Details <ChevronRight className="w-2.5 h-2.5" />
+                  </button>
                 </div>
-                <div className="flex flex-col gap-2.5 flex-1 justify-between">
-                  {[
-                    { label: 'Total Invoices', value: invoices.length, fmt: (v: any) => String(v),                                                   color: '#3b82f6', bg: '#eff6ff' },
-                    { label: 'Total Billed',   value: totalAmt,        fmt: (v: any) => showPrice ? `₹${Number(v).toLocaleString('en-IN')}` : '•••', color: '#8b5cf6', bg: '#f5f3ff' },
-                    { label: 'Amount Paid',    value: paidAmt,         fmt: (v: any) => showPrice ? `₹${Number(v).toLocaleString('en-IN')}` : '•••', color: '#10b981', bg: '#f0fdf4' },
-                    { label: 'Overdue',        value: overdueAmt,      fmt: (v: any) => showPrice ? `₹${Number(v).toLocaleString('en-IN')}` : '•••', color: overdueAmt > 0 ? '#ef4444' : '#94a3b8', bg: overdueAmt > 0 ? '#fef2f2' : '#f8fafc' },
-                  ].map((k) => (
-                    <div key={k.label} className="flex-1 flex flex-col justify-center rounded-xl px-3 py-2.5" style={{ background: k.bg, border: `1px solid ${k.color}30` }}>
-                      <p className="text-[9px] font-bold uppercase tracking-wide" style={{ color: k.color }}>{k.label}</p>
-                      <p className="text-base font-black text-slate-900 mt-0.5" style={{ fontVariantNumeric: 'tabular-nums' }}>{k.fmt(k.value)}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* SECTION 3: PIE + legend */}
-              <div className="relative flex-shrink-0 flex flex-col flex-1">
                 {invoices.length === 0 ? (
-                  <div className="flex items-center justify-center flex-1 text-slate-300 text-xs">No invoices</div>
-                ) : (
-                  <>
+                  <div className="flex items-center justify-center flex-1 text-slate-300 text-xs">No data</div>
+                ) : (() => {
+                  const bars = [
+                    { label: 'Paid',    value: paidAmt,    color: '#10b981' },
+                    { label: 'Pending', value: invoices.filter(i => ['sent','pending'].includes(i.status)).reduce((s: number, i: any) => s + (i.amount || 0), 0), color: '#f59e0b' },
+                    { label: 'Overdue', value: overdueAmt, color: '#ef4444' },
+                  ];
+                  const maxVal = Math.max(...bars.map(b => b.value), 1);
+                  return (
+                    <div className="flex-1 flex items-end gap-3 px-5 pb-4 pt-2">
+                      {bars.map((b, i) => {
+                        const pct = totalAmt > 0 ? Math.round((b.value / totalAmt) * 100) : 0;
+                        const barH = Math.round((b.value / maxVal) * 100);
+                        return (
+                          <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                            <span className="text-[10px] font-black" style={{ color: b.color }}>{pct}%</span>
+                            <div className="w-full relative flex items-end rounded-t-lg overflow-hidden bg-slate-100" style={{ height: 200 }}>
+                              <div className="absolute bottom-0 left-0 right-0 rounded-t-lg transition-all duration-1000"
+                                style={{ height: `${barH}%`, background: b.color }} />
+                            </div>
+                            <span className="text-[9px] font-semibold text-slate-500 text-center leading-tight">{b.label}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+              </div>
+
+              {/* RIGHT: KPI cards + pie */}
+              <div className="flex-1 flex min-w-0 divide-x divide-slate-100">
+
+                {/* SECTION 2: KPI stacked cards */}
+                <div className="flex flex-col justify-between gap-0 px-4 py-4" style={{ width: 260 }}>
+                  <div className="flex items-center gap-1.5 mb-3">
+                    <FileText className="w-3 h-3 text-slate-400" />
+                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Invoice Overview</p>
+                  </div>
+                  <div className="flex flex-col gap-2.5 flex-1 justify-between">
+                    {[
+                      { label: 'Total Invoices', value: invoices.length, fmt: (v: any) => String(v),                                                   color: '#3b82f6', bg: '#eff6ff' },
+                      { label: 'Total Billed',   value: totalAmt,        fmt: (v: any) => showPrice ? `₹${Number(v).toLocaleString('en-IN')}` : '•••', color: '#8b5cf6', bg: '#f5f3ff' },
+                      { label: 'Amount Paid',    value: paidAmt,         fmt: (v: any) => showPrice ? `₹${Number(v).toLocaleString('en-IN')}` : '•••', color: '#10b981', bg: '#f0fdf4' },
+                      { label: 'Overdue',        value: overdueAmt,      fmt: (v: any) => showPrice ? `₹${Number(v).toLocaleString('en-IN')}` : '•••', color: overdueAmt > 0 ? '#ef4444' : '#94a3b8', bg: overdueAmt > 0 ? '#fef2f2' : '#f8fafc' },
+                    ].map((k) => (
+                      <div key={k.label} className="flex-1 flex flex-col justify-center rounded-xl px-3 py-2.5" style={{ background: k.bg, border: `1px solid ${k.color}30` }}>
+                        <p className="text-[9px] font-bold uppercase tracking-wide" style={{ color: k.color }}>{k.label}</p>
+                        <p className="text-base font-black text-slate-900 mt-0.5" style={{ fontVariantNumeric: 'tabular-nums' }}>{k.fmt(k.value)}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* SECTION 3: Pie donut + legend */}
+                <div className="relative flex-shrink-0 flex flex-col flex-1">
+                  {invoices.length === 0 ? (
+                    <div className="flex items-center justify-center flex-1 text-slate-300 text-xs">No invoices</div>
+                  ) : (
                     <div className="relative flex" style={{ height: 340 }}>
                       <div className="flex-1">
                         <ResponsiveContainer width="100%" height="100%">
@@ -708,31 +729,26 @@ export default function HomePage() {
                         </div>
                       </div>
                       {/* legend: right of pie */}
-                      {(() => {
-                        const INV_STATUS_META = [
+                      <div className="flex flex-col justify-center gap-3 pr-4" style={{ width: 120 }}>
+                        {[
                           { key: 'paid',      label: 'Paid',      color: '#10b981' },
                           { key: 'sent',      label: 'Sent',      color: '#3b82f6' },
                           { key: 'overdue',   label: 'Overdue',   color: '#ef4444' },
                           { key: 'pending',   label: 'Pending',   color: '#f59e0b' },
                           { key: 'cancelled', label: 'Cancelled', color: '#94a3b8' },
                           { key: 'draft',     label: 'Draft',     color: '#cbd5e1' },
-                        ];
-                        return (
-                          <div className="flex flex-col justify-center gap-3 pr-4" style={{ width: 120 }}>
-                            {INV_STATUS_META.map((m) => (
-                              <div key={m.key} className="flex items-center gap-2">
-                                <span className="w-4 h-4 rounded-sm flex-shrink-0" style={{ background: m.color }} />
-                                <span className="text-[13px] font-medium text-slate-600">{m.label}</span>
-                              </div>
-                            ))}
+                        ].map((m) => (
+                          <div key={m.key} className="flex items-center gap-2">
+                            <span className="w-4 h-4 rounded-sm flex-shrink-0" style={{ background: m.color }} />
+                            <span className="text-[13px] font-medium text-slate-600">{m.label}</span>
                           </div>
-                        );
-                      })()}
+                        ))}
+                      </div>
                     </div>
-                  </>
-                )}
-              </div>
+                  )}
+                </div>
 
+              </div>
             </div>
           </div>
         );
@@ -1107,16 +1123,6 @@ export default function HomePage() {
 
               {/* 3. Browse All Products */}
               <div>
-                <SectionHeader
-                  title="Browse All Products"
-                  sub={`${products.length} products in catalog`}
-                  icon={<Grid3X3 className="w-4 h-4 text-white" />}
-                  color="linear-gradient(135deg,#10b981,#059669)"
-                  onViewAll={() => navigate('/products')}
-                />
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                  {browseable.map((p: any) => <ProductCard key={p._id} p={p} />)}
-                </div>
                 <button onClick={() => navigate('/products')}
                   className="mt-6 w-full flex items-center justify-center gap-2 text-white py-3.5 rounded-2xl text-sm font-bold shadow-lg hover:opacity-90 transition-all"
                   style={{ background: 'linear-gradient(135deg,#0f172a,#1e1b4b)' }}>

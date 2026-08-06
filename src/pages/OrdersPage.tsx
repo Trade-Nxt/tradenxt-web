@@ -67,6 +67,7 @@ export default function OrdersPage() {
   const user = useAuthStore(s => s.user);
   const isBranchAdmin = user?.role === 'branch_admin' || user?.userType === 'branch_admin';
   const [orders, setOrders] = useState<Order[]>([]);
+  const [productImageMap, setProductImageMap] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
@@ -86,7 +87,19 @@ export default function OrdersPage() {
       .finally(() => setLoading(false));
   };
 
-  useEffect(() => { fetchOrders(); }, []);
+  useEffect(() => {
+    fetchOrders();
+    // Fetch product image map once
+    api.get('/catalog/products', { params: { limit: 10000 } })
+      .then(r => {
+        const map: Record<string, string> = {};
+        (r.data.products || []).forEach((p: any) => {
+          if (p._id && p.images?.[0]?.url) map[p._id] = p.images[0].url;
+        });
+        setProductImageMap(map);
+      })
+      .catch(() => {});
+  }, []);
 
   // Always re-fetch when arriving at this page (catches back-navigation from detail page)
   useEffect(() => {
@@ -369,9 +382,13 @@ export default function OrdersPage() {
                             {/* Product Image */}
                             <div className="flex flex-col items-start flex-shrink-0">
                             <div className="w-20 h-20 sm:w-28 sm:h-28 rounded-xl border border-slate-200 bg-white flex items-center justify-center overflow-hidden flex-shrink-0 shadow-sm">
-                              {item.productId?.images?.[0]?.url
-                                ? <img src={item.productId.images[0].url} alt={item.name} className="w-full h-full object-contain p-1" />
-                                : <Package className="w-12 h-12 text-slate-300" />}
+                              {(() => {
+                                const imgUrl = item.productId?.images?.[0]?.url
+                                  || productImageMap[item.productId?._id || item.productId];
+                                return imgUrl
+                                  ? <img src={imgUrl} alt={item.name} className="w-full h-full object-contain p-1" />
+                                  : <Package className="w-12 h-12 text-slate-300" />;
+                              })()}
                             </div>
                             {i === 0 && (
                               <p className="text-xs font-bold text-slate-700 mt-1.5 flex items-center gap-1">Order Details <ArrowRight className="w-3 h-3" /></p>
