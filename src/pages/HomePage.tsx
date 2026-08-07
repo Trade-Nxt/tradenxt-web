@@ -639,12 +639,12 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* ── BODY: pie left, KPI middle, bar chart right ── */}
-            <div className="flex" style={{ minHeight: 340 }}>
+            {/* ── BODY: bar chart left, KPI middle, pie right ── */}
+            <div className="flex" style={{ minHeight: 260 }}>
 
-              {/* SECTION 1: Collection Rate bar chart — fixed width, left */}
-              <div className="relative flex-shrink-0 border-r border-slate-100 flex flex-col" style={{ width: 570 }}>
-                <div className="flex items-center justify-between px-5 pt-4 pb-2">
+              {/* SECTION 1: Collection Rate bar chart */}
+              <div className="relative flex-shrink-0 border-r border-slate-100 flex flex-col" style={{ width: 200 }}>
+                <div className="flex items-center justify-between px-4 pt-3 pb-1">
                   <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Collection Rate</p>
                   <button onClick={() => navigate('/invoices')}
                     className="text-[9px] font-bold text-slate-400 hover:text-slate-700 flex items-center gap-0.5 transition-colors">
@@ -661,15 +661,15 @@ export default function HomePage() {
                   ];
                   const maxVal = Math.max(...bars.map(b => b.value), 1);
                   return (
-                    <div className="flex-1 flex items-end gap-3 px-5 pb-4 pt-2">
+                    <div className="flex-1 flex items-end gap-2 px-4 pb-3 pt-1">
                       {bars.map((b, i) => {
                         const pct = totalAmt > 0 ? Math.round((b.value / totalAmt) * 100) : 0;
                         const barH = Math.round((b.value / maxVal) * 100);
                         return (
                           <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                            <span className="text-[10px] font-black" style={{ color: b.color }}>{pct}%</span>
-                            <div className="w-full relative flex items-end rounded-t-lg overflow-hidden bg-slate-100" style={{ height: 200 }}>
-                              <div className="absolute bottom-0 left-0 right-0 rounded-t-lg transition-all duration-1000"
+                            <span className="text-[9px] font-black" style={{ color: b.color }}>{pct}%</span>
+                            <div className="w-full relative flex items-end rounded-t overflow-hidden bg-slate-100" style={{ height: 120 }}>
+                              <div className="absolute bottom-0 left-0 right-0 rounded-t transition-all duration-1000"
                                 style={{ height: `${barH}%`, background: b.color }} />
                             </div>
                             <span className="text-[9px] font-semibold text-slate-500 text-center leading-tight">{b.label}</span>
@@ -685,21 +685,21 @@ export default function HomePage() {
               <div className="flex-1 flex min-w-0 divide-x divide-slate-100">
 
                 {/* SECTION 2: KPI stacked cards */}
-                <div className="flex flex-col justify-between gap-0 px-4 py-4" style={{ width: 260 }}>
-                  <div className="flex items-center gap-1.5 mb-3">
+                <div className="flex flex-col justify-between gap-0 px-3 py-3" style={{ width: 220 }}>
+                  <div className="flex items-center gap-1.5 mb-2">
                     <FileText className="w-3 h-3 text-slate-400" />
                     <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Invoice Overview</p>
                   </div>
-                  <div className="flex flex-col gap-2.5 flex-1 justify-between">
+                  <div className="flex flex-col gap-2 flex-1 justify-between">
                     {[
                       { label: 'Total Invoices', value: invoices.length, fmt: (v: any) => String(v),                                                   color: '#3b82f6', bg: '#eff6ff' },
                       { label: 'Total Billed',   value: totalAmt,        fmt: (v: any) => showPrice ? `₹${Number(v).toLocaleString('en-IN')}` : '•••', color: '#8b5cf6', bg: '#f5f3ff' },
                       { label: 'Amount Paid',    value: paidAmt,         fmt: (v: any) => showPrice ? `₹${Number(v).toLocaleString('en-IN')}` : '•••', color: '#10b981', bg: '#f0fdf4' },
                       { label: 'Overdue',        value: overdueAmt,      fmt: (v: any) => showPrice ? `₹${Number(v).toLocaleString('en-IN')}` : '•••', color: overdueAmt > 0 ? '#ef4444' : '#94a3b8', bg: overdueAmt > 0 ? '#fef2f2' : '#f8fafc' },
                     ].map((k) => (
-                      <div key={k.label} className="flex-1 flex flex-col justify-center rounded-xl px-3 py-2.5" style={{ background: k.bg, border: `1px solid ${k.color}30` }}>
+                      <div key={k.label} className="flex-1 flex flex-col justify-center rounded-lg px-2.5 py-2" style={{ background: k.bg, border: `1px solid ${k.color}30` }}>
                         <p className="text-[9px] font-bold uppercase tracking-wide" style={{ color: k.color }}>{k.label}</p>
-                        <p className="text-base font-black text-slate-900 mt-0.5" style={{ fontVariantNumeric: 'tabular-nums' }}>{k.fmt(k.value)}</p>
+                        <p className="text-sm font-black text-slate-900 mt-0.5" style={{ fontVariantNumeric: 'tabular-nums' }}>{k.fmt(k.value)}</p>
                       </div>
                     ))}
                   </div>
@@ -710,11 +710,11 @@ export default function HomePage() {
                   {invoices.length === 0 ? (
                     <div className="flex items-center justify-center flex-1 text-slate-300 text-xs">No invoices</div>
                   ) : (
-                    <div className="relative flex" style={{ height: 340 }}>
+                    <div className="relative flex" style={{ height: 260 }}>
                       <div className="flex-1">
                         <ResponsiveContainer width="100%" height="100%">
                           <PieChart>
-                            <Pie data={statusCounts} cx="50%" cy={170} innerRadius={88} outerRadius={136}
+                            <Pie data={statusCounts} cx="50%" cy={130} innerRadius={60} outerRadius={95}
                               paddingAngle={statusCounts.length > 1 ? 2 : 0} dataKey="value" stroke="none"
                               startAngle={90} endAngle={-270} animationBegin={0} animationDuration={900}>
                               {statusCounts.map((s, i) => <Cell key={i} fill={s.color} />)}
@@ -723,13 +723,13 @@ export default function HomePage() {
                               formatter={(v: any, n: any) => [`${v} invoices`, n]} />
                           </PieChart>
                         </ResponsiveContainer>
-                        <div className="absolute pointer-events-none" style={{ top: 170, left: 0, right: 120, transform: 'translateY(-50%)', textAlign: 'center' }}>
-                          <span className="text-5xl font-black text-slate-900" style={{ fontVariantNumeric: 'tabular-nums' }}>{invoices.length}</span>
-                          <p className="text-[14px] font-bold text-slate-400 uppercase tracking-widest">invoices</p>
+                        <div className="absolute pointer-events-none" style={{ top: 130, left: 0, right: 100, transform: 'translateY(-50%)', textAlign: 'center' }}>
+                          <span className="text-3xl font-black text-slate-900" style={{ fontVariantNumeric: 'tabular-nums' }}>{invoices.length}</span>
+                          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">invoices</p>
                         </div>
                       </div>
                       {/* legend: right of pie */}
-                      <div className="flex flex-col justify-center gap-3 pr-4" style={{ width: 120 }}>
+                      <div className="flex flex-col justify-center gap-2 pr-3" style={{ width: 100 }}>
                         {[
                           { key: 'paid',      label: 'Paid',      color: '#10b981' },
                           { key: 'sent',      label: 'Sent',      color: '#3b82f6' },
@@ -738,9 +738,9 @@ export default function HomePage() {
                           { key: 'cancelled', label: 'Cancelled', color: '#94a3b8' },
                           { key: 'draft',     label: 'Draft',     color: '#cbd5e1' },
                         ].map((m) => (
-                          <div key={m.key} className="flex items-center gap-2">
-                            <span className="w-4 h-4 rounded-sm flex-shrink-0" style={{ background: m.color }} />
-                            <span className="text-[13px] font-medium text-slate-600">{m.label}</span>
+                          <div key={m.key} className="flex items-center gap-1.5">
+                            <span className="w-2.5 h-2.5 rounded-sm flex-shrink-0" style={{ background: m.color }} />
+                            <span className="text-[10px] font-medium text-slate-600">{m.label}</span>
                           </div>
                         ))}
                       </div>
