@@ -89,20 +89,19 @@ function OrderStatusDonut({ orders, triggered, navigate, isBranchAdmin, budgetSu
       </div>
 
       {/* ── BODY: pie left, everything right ── */}
-      <div className="flex" style={{ minHeight: 340 }}>
+      <div className="flex" style={{ minHeight: 260 }}>
 
         {/* PIE — narrow fixed column, full height */}
-        <div className="relative flex-shrink-0 border-r border-slate-100 flex flex-col" style={{ width: 570 }}>
+        <div className="relative flex-shrink-0 border-r border-slate-100 flex flex-col" style={{ width: 420 }}>
           {total === 0 ? (
             <div className="flex items-center justify-center flex-1 text-slate-300 text-xs">No orders</div>
           ) : (
             <>
-              {/* pie + legend side by side */}
-              <div className="relative flex" style={{ height: 340 }}>
+              <div className="relative flex" style={{ height: 260 }}>
                 <div className="flex-1">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
-                      <Pie data={slices} cx="50%" cy={170} innerRadius={88} outerRadius={136}
+                      <Pie data={slices} cx="50%" cy={130} innerRadius={65} outerRadius={105}
                         paddingAngle={slices.length > 1 ? 2 : 0} dataKey="value" stroke="none"
                         startAngle={90} endAngle={-270} animationBegin={0} animationDuration={900}>
                         {slices.map((s, i) => <Cell key={i} fill={s.color} />)}
@@ -111,17 +110,17 @@ function OrderStatusDonut({ orders, triggered, navigate, isBranchAdmin, budgetSu
                         formatter={(v: any, n: any) => [`${v} orders`, n]} />
                     </PieChart>
                   </ResponsiveContainer>
-                  <div className="absolute pointer-events-none" style={{ top: 170, left: 0, right: 120, transform: 'translateY(-50%)', textAlign: 'center' }}>
-                    <span className="text-5xl font-black text-slate-900" style={{ fontVariantNumeric: 'tabular-nums' }}>{total}</span>
-                    <p className="text-[14px] font-bold text-slate-400 uppercase tracking-widest">orders</p>
+                  <div className="absolute pointer-events-none" style={{ top: 130, left: 0, right: 100, transform: 'translateY(-50%)', textAlign: 'center' }}>
+                    <span className="text-3xl font-black text-slate-900" style={{ fontVariantNumeric: 'tabular-nums' }}>{total}</span>
+                    <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">orders</p>
                   </div>
                 </div>
-                {/* legend: right of pie */}
-                <div className="flex flex-col justify-center gap-3 pr-4" style={{ width: 120 }}>
+                {/* legend */}
+                <div className="flex flex-col justify-center gap-2 pr-3" style={{ width: 100 }}>
                   {Object.values(STATUS_META).map((meta, i) => (
-                    <div key={i} className="flex items-center gap-2">
-                      <span className="w-4 h-4 rounded-sm flex-shrink-0" style={{ background: meta.color }} />
-                      <span className="text-[13px] font-medium text-slate-600">{meta.label}</span>
+                    <div key={i} className="flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-sm flex-shrink-0" style={{ background: meta.color }} />
+                      <span className="text-[10px] font-medium text-slate-600">{meta.label}</span>
                     </div>
                   ))}
                 </div>
@@ -130,27 +129,27 @@ function OrderStatusDonut({ orders, triggered, navigate, isBranchAdmin, budgetSu
           )}
         </div>
 
-        {/* RIGHT: 2 sections separated by dividers */}
+        {/* RIGHT: 2 sections */}
         <div className="flex-1 flex min-w-0 divide-x divide-slate-100">
 
-          {/* SECTION 2: Budget Overview — 3 stacked cards */}
-          <div className="flex flex-col justify-between gap-0 px-4 py-4" style={{ width: 260 }}>
-            <div className="flex items-center gap-1.5 mb-3">
+          {/* Budget Overview */}
+          <div className="flex flex-col justify-between gap-0 px-3 py-3" style={{ width: 210 }}>
+            <div className="flex items-center gap-1.5 mb-2">
               <Wallet className="w-3 h-3 text-slate-400" />
               <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Budget Overview</p>
             </div>
             {!budgetSummary?.summary ? (
               <p className="text-xs text-slate-300">No budget configured</p>
             ) : (
-              <div className="flex flex-col gap-2.5 flex-1 justify-between">
+              <div className="flex flex-col gap-2 flex-1 justify-between">
                 {[
                   { label: 'Allocated', value: budgetSummary.summary.totalAllocated, color: '#06b6d4', bg: '#ecfeff' },
                   { label: 'Used',      value: budgetSummary.summary.totalUsed,      color: '#8b5cf6', bg: '#f5f3ff' },
                   { label: 'Available', value: budgetSummary.summary.totalAvailable, color: '#10b981', bg: '#f0fdf4' },
                 ].map((k) => (
-                  <div key={k.label} className="flex-1 flex flex-col justify-center rounded-xl px-3 py-2.5" style={{ background: k.bg, border: `1px solid ${k.color}30` }}>
+                  <div key={k.label} className="flex-1 flex flex-col justify-center rounded-lg px-2.5 py-2" style={{ background: k.bg, border: `1px solid ${k.color}30` }}>
                     <p className="text-[9px] font-bold uppercase tracking-wide" style={{ color: k.color }}>{k.label}</p>
-                    <p className="text-base font-black text-slate-900 mt-0.5" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                    <p className="text-sm font-black text-slate-900 mt-0.5" style={{ fontVariantNumeric: 'tabular-nums' }}>
                       {`₹${Math.abs(k.value || 0).toLocaleString('en-IN')}`}
                     </p>
                   </div>
@@ -159,8 +158,8 @@ function OrderStatusDonut({ orders, triggered, navigate, isBranchAdmin, budgetSu
             )}
           </div>
 
-          {/* SECTION 3: Per-budget vertical bar chart */}
-          <div className="flex-1 flex flex-col p-4 gap-2">
+          {/* Budget Utilisation bar chart */}
+          <div className="flex-1 flex flex-col p-3 gap-2">
             <div className="flex items-center justify-between mb-1">
               <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Budget Utilisation</p>
               <button onClick={() => navigate(isBranchAdmin ? '/branch-budget' : '/budget-overview')}
@@ -180,25 +179,20 @@ function OrderStatusDonut({ orders, triggered, navigate, isBranchAdmin, budgetSu
               }));
               const maxVal = Math.max(...chartData.map((d: any) => d.allocated), 1);
               return (
-                <div className="flex-1 flex items-end gap-3 pt-2">
+                <div className="flex-1 flex items-end gap-2 pt-1">
                   {chartData.map((d: any, i: number) => {
                     const barColor = d.pct > 90 ? '#ef4444' : d.pct > 75 ? '#f59e0b' : '#10b981';
                     const usedH = Math.round((d.used / maxVal) * 100);
                     const allocH = Math.round((d.allocated / maxVal) * 100);
                     return (
                       <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                        {/* pct label */}
-                        <span className="text-[10px] font-black" style={{ color: barColor }}>{d.pct}%</span>
-                        {/* bar container */}
-                        <div className="w-full relative flex items-end rounded-t-lg overflow-hidden bg-slate-100" style={{ height: 120 }}>
-                          {/* allocated (background) */}
-                          <div className="absolute bottom-0 left-0 right-0 rounded-t-lg"
+                        <span className="text-[9px] font-black" style={{ color: barColor }}>{d.pct}%</span>
+                        <div className="w-full relative flex items-end rounded-t overflow-hidden bg-slate-100" style={{ height: 90 }}>
+                          <div className="absolute bottom-0 left-0 right-0 rounded-t"
                             style={{ height: `${allocH}%`, background: '#e2e8f0' }} />
-                          {/* used (foreground) */}
-                          <div className="absolute bottom-0 left-0 right-0 rounded-t-lg transition-all duration-1000"
+                          <div className="absolute bottom-0 left-0 right-0 rounded-t transition-all duration-1000"
                             style={{ height: `${usedH}%`, background: barColor }} />
                         </div>
-                        {/* name */}
                         <span className="text-[9px] font-semibold text-slate-500 text-center leading-tight">{d.name}</span>
                       </div>
                     );
@@ -374,7 +368,7 @@ export default function HomePage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* ── HERO BANNER ── */}
       <div className="relative overflow-hidden rounded-2xl shadow-xl" style={{ ...sec(0), background: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 40%, #0c4a6e 100%)' }}>
         {/* Animated floating orbs */}
@@ -389,13 +383,13 @@ export default function HomePage() {
           </svg>
         </div>
 
-        <div className="relative z-10 px-7 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="relative z-10 px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="text-lg">{greetEmoji}</span>
               <span className="text-white/60 text-xs font-medium uppercase tracking-widest">Procurement Dashboard</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white mb-1 leading-tight">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-white mb-1 leading-tight">
               {greeting}, <span style={{ background:'linear-gradient(90deg,#67e8f9,#a78bfa)', WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent' }}>{firstName}</span>!
             </h1>
             <p className="text-white/50 text-sm">{dateStr}</p>
@@ -425,7 +419,7 @@ export default function HomePage() {
         </div>
 
         {/* Bottom ticker strip */}
-        <div className="relative z-10 border-t border-white/10 px-7 py-2.5 flex items-center gap-6 overflow-hidden">
+        <div className="relative z-10 border-t border-white/10 px-5 py-2 flex items-center gap-6 overflow-hidden">
           <span className="flex items-center gap-1.5 text-white/40 text-[11px] font-semibold uppercase tracking-widest flex-shrink-0">
             <Zap className="w-3 h-3" /> Live
           </span>
@@ -445,7 +439,7 @@ export default function HomePage() {
       </div>
 
       {/* Performance Metrics */}
-      <div style={sec(2)} className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div style={sec(2)} className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {/* Pending Action Rate */}
         {(() => {
           const pendingCount = allOrders.filter(o => ['pending','pending_approval'].includes(o.status)).length;
@@ -458,18 +452,18 @@ export default function HomePage() {
                 style={{ background: 'radial-gradient(circle, rgba(234,179,8,0.12) 0%, transparent 70%)', transform: 'translate(30%,-30%)' }} />
               <div className="flex items-center gap-4">
                 <div className="relative flex-shrink-0">
-                  <svg width="80" height="80" viewBox="0 0 80 80">
-                    <circle cx="40" cy="40" r="32" fill="none" stroke="#fef08a" strokeWidth="8" />
-                    <circle cx="40" cy="40" r="32" fill="none" stroke="#eab308"
-                      strokeWidth="8" strokeLinecap="round"
-                      strokeDasharray={`${2 * Math.PI * 32}`}
-                      strokeDashoffset={`${2 * Math.PI * 32 * (1 - pendingRate / 100)}`}
-                      transform="rotate(-90 40 40)" style={{ transition: 'stroke-dashoffset 1s ease' }}
+                  <svg width="60" height="60" viewBox="0 0 60 60">
+                    <circle cx="30" cy="30" r="24" fill="none" stroke="#fef08a" strokeWidth="6" />
+                    <circle cx="30" cy="30" r="24" fill="none" stroke="#eab308"
+                      strokeWidth="6" strokeLinecap="round"
+                      strokeDasharray={`${2 * Math.PI * 24}`}
+                      strokeDashoffset={`${2 * Math.PI * 24 * (1 - pendingRate / 100)}`}
+                      transform="rotate(-90 30 30)" style={{ transition: 'stroke-dashoffset 1s ease' }}
                     />
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-sm font-black text-slate-800">{pendingRate}%</span>
-                    <span className="text-[9px] text-slate-400">pending</span>
+                    <span className="text-xs font-black text-slate-800">{pendingRate}%</span>
+                    <span className="text-[8px] text-slate-400">pending</span>
                   </div>
                 </div>
                 <div className="flex-1">
@@ -479,7 +473,7 @@ export default function HomePage() {
                     </div>
                     <div>
                       <p className="text-[11px] text-slate-500 uppercase tracking-wider font-semibold">Pending Actions</p>
-                      <p className="text-2xl font-black text-slate-900">{pendingCount}</p>
+                      <p className="text-xl font-black text-slate-900">{pendingCount}</p>
                     </div>
                   </div>
                   <p className="text-[11px] text-slate-400">{pendingCount} of {allOrders.length} orders need action</p>
@@ -508,18 +502,18 @@ export default function HomePage() {
             return (
               <div className="flex items-center gap-4">
                 <div className="relative flex-shrink-0">
-                  <svg width="80" height="80" viewBox="0 0 80 80">
-                    <circle cx="40" cy="40" r="32" fill="none" stroke="#ede9fe" strokeWidth="8" />
-                    <circle cx="40" cy="40" r="32" fill="none" stroke="#8b5cf6"
-                      strokeWidth="8" strokeLinecap="round"
-                      strokeDasharray={`${2 * Math.PI * 32}`}
-                      strokeDashoffset={`${2 * Math.PI * 32 * (1 - approvalRate / 100)}`}
-                      transform="rotate(-90 40 40)" style={{ transition: 'stroke-dashoffset 1s ease' }}
+                  <svg width="60" height="60" viewBox="0 0 60 60">
+                    <circle cx="30" cy="30" r="24" fill="none" stroke="#ede9fe" strokeWidth="6" />
+                    <circle cx="30" cy="30" r="24" fill="none" stroke="#8b5cf6"
+                      strokeWidth="6" strokeLinecap="round"
+                      strokeDasharray={`${2 * Math.PI * 24}`}
+                      strokeDashoffset={`${2 * Math.PI * 24 * (1 - approvalRate / 100)}`}
+                      transform="rotate(-90 30 30)" style={{ transition: 'stroke-dashoffset 1s ease' }}
                     />
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-sm font-black text-slate-800">{approvalRate}%</span>
-                    <span className="text-[9px] text-slate-400">approved</span>
+                    <span className="text-xs font-black text-slate-800">{approvalRate}%</span>
+                    <span className="text-[8px] text-slate-400">approved</span>
                   </div>
                 </div>
                 <div className="flex-1">
@@ -529,7 +523,7 @@ export default function HomePage() {
                     </div>
                     <div>
                       <p className="text-[11px] text-slate-500 uppercase tracking-wider font-semibold">Approval Rate</p>
-                      <p className="text-2xl font-black text-slate-900">{approvalRate}%</p>
+                      <p className="text-xl font-black text-slate-900">{approvalRate}%</p>
                     </div>
                   </div>
                   <p className="text-[11px] text-slate-400">{approvedCount} of {allOrders.length} orders approved</p>
@@ -557,18 +551,18 @@ export default function HomePage() {
                 style={{ background: 'radial-gradient(circle, rgba(6,182,212,0.12) 0%, transparent 70%)', transform: 'translate(30%,-30%)' }} />
               <div className="flex items-center gap-4">
                 <div className="relative flex-shrink-0">
-                  <svg width="80" height="80" viewBox="0 0 80 80">
-                    <circle cx="40" cy="40" r="32" fill="none" stroke="#e0f2fe" strokeWidth="8" />
-                    <circle cx="40" cy="40" r="32" fill="none" stroke="#06b6d4"
-                      strokeWidth="8" strokeLinecap="round"
-                      strokeDasharray={`${2 * Math.PI * 32}`}
-                      strokeDashoffset={`${2 * Math.PI * 32 * (1 - completionRate / 100)}`}
-                      transform="rotate(-90 40 40)" style={{ transition: 'stroke-dashoffset 1s ease' }}
+                  <svg width="60" height="60" viewBox="0 0 60 60">
+                    <circle cx="30" cy="30" r="24" fill="none" stroke="#e0f2fe" strokeWidth="6" />
+                    <circle cx="30" cy="30" r="24" fill="none" stroke="#06b6d4"
+                      strokeWidth="6" strokeLinecap="round"
+                      strokeDasharray={`${2 * Math.PI * 24}`}
+                      strokeDashoffset={`${2 * Math.PI * 24 * (1 - completionRate / 100)}`}
+                      transform="rotate(-90 30 30)" style={{ transition: 'stroke-dashoffset 1s ease' }}
                     />
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-sm font-black text-slate-800">{completionRate}%</span>
-                    <span className="text-[9px] text-slate-400">active</span>
+                    <span className="text-xs font-black text-slate-800">{completionRate}%</span>
+                    <span className="text-[8px] text-slate-400">active</span>
                   </div>
                 </div>
                 <div className="flex-1">
@@ -578,7 +572,7 @@ export default function HomePage() {
                     </div>
                     <div>
                       <p className="text-[11px] text-slate-500 uppercase tracking-wider font-semibold">Completion Rate</p>
-                      <p className="text-2xl font-black text-slate-900">{completionRate}%</p>
+                      <p className="text-xl font-black text-slate-900">{completionRate}%</p>
                     </div>
                   </div>
                   <p className="text-[11px] text-slate-400">{completionCount} of {allOrders.length} orders active</p>
