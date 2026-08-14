@@ -82,8 +82,8 @@ export const useAuthStore = create<AuthState>()(
         localStorage.removeItem('user')
         set({ user: null, token: null, isAuthenticated: false })
         const loginUrl = import.meta.env.VITE_LOGIN_URL || 'http://localhost:5175'
-        const loginType = role === 'central_admin' ? 'central' : 'branch'
-        window.location.href = `${loginUrl}?tab=client&loginType=${loginType}`
+        const loginType = role === 'central_admin' ? 'central' : role === 'branch_admin' ? 'branch' : 'cxo'
+        window.location.href = `${loginUrl}/client-login?loginType=${loginType}`
       },
 
       // Calls /auth/me to get the live byvEnabled value from DB — used on page load and route changes

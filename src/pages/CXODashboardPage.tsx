@@ -384,7 +384,7 @@ export default function CXODashboardPage() {
             </div>
           </div>
           <a
-            href={`${import.meta.env.VITE_LOGIN_URL || 'http://localhost:5175'}/?tab=client&loginType=cxo`}
+            href={`${import.meta.env.VITE_LOGIN_URL || 'http://localhost:5175'}/client-login?loginType=cxo`}
             className="w-full flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-200"
             style={{ color: isAll ? '#000000' : buText }}
           >

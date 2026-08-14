@@ -515,7 +515,7 @@ export default function CustomerDashboardPage() {
               <p style={{ fontSize: 11, color: `${text}99` }}>{BU_NAME}</p>
             </div>
           </div>
-          <a href={`${import.meta.env.VITE_LOGIN_URL || 'http://localhost:5175'}/?tab=client&loginType=cxo`}
+          <a href={`${import.meta.env.VITE_LOGIN_URL || 'http://localhost:5175'}/client-login?loginType=cxo`}
             style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px', borderRadius: 8, color: text, textDecoration: 'none', fontSize: 12, fontWeight: 500 }}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" />
