@@ -78,9 +78,11 @@ export function processIncomingToken(): boolean {
     return false
   }
 
-  // Redirect straight to /home — do not stay on /login.
+  // Redirect to /{clientHandle}/home — do not stay on /login.
   // This avoids any race between Zustand hydration and the /login route guard.
-  window.history.replaceState({}, document.title, '/home')
-  console.log(TAG, 'URL set to: /home')
+  const handle = userData?.clientHandle
+  const homePath = handle ? `/${handle}/home` : '/home'
+  window.history.replaceState({}, document.title, homePath)
+  console.log(TAG, 'URL set to:', homePath)
   return true
 }

@@ -344,10 +344,11 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               </h2>
             </div>
 
-            {/* Center: Full-width Search */}
-            <div ref={searchRef} className={`hidden md:flex relative items-center gap-3 px-5 py-2 rounded-full border transition-all duration-200 max-w-sm ml-auto ${
-              searchFocused ? 'bg-white border-primary/40 shadow-lg ring-2 ring-primary/10' : 'bg-slate-100 border-transparent hover:bg-slate-50 hover:border-slate-200'
-            }`}>
+            {/* Center: Search — absolutely centered in the header */}
+            <div className="hidden md:flex flex-1 justify-center px-4">
+              <div ref={searchRef} className={`relative flex items-center gap-3 px-5 py-2 rounded-full border transition-all duration-200 w-full max-w-sm ${
+                searchFocused ? 'bg-white border-primary/40 shadow-lg ring-2 ring-primary/10' : 'bg-slate-100 border-transparent hover:bg-slate-50 hover:border-slate-200'
+              }`}>
               <Search className="w-5 h-5 text-slate-400 flex-shrink-0" />
               <input
                 type="text"
@@ -432,9 +433,20 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 </div>
               )}
             </div>
+            </div>
 
             {/* Right: actions */}
             <div className="flex items-center gap-1.5 flex-shrink-0">
+              {/* Client Logo — right of search, left of action icons */}
+              {user?.logoUrl && (
+                <div className="hidden md:flex items-center pr-2">
+                  <img
+                    src={user.logoUrl}
+                    alt={user.companyName || 'Client logo'}
+                    className="h-16 w-auto max-w-[140px] object-contain"
+                  />
+                </div>
+              )}
               {/* Upcoming Features */}
               <div ref={upcomingRef} className="relative">
                 <button

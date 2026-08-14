@@ -18,6 +18,8 @@ interface User {
   byvEnabled?: boolean
   companyName?: string
   branchName?: string
+  clientHandle?: string | null
+  logoUrl?: string | null
   profileImage?: string | null
 }
 
@@ -61,7 +63,9 @@ export const useAuthStore = create<AuthState>()(
               canCreateBranches: user.canCreateBranches || false,
               byvEnabled: user.byvEnabled || false,
               companyName: user.companyName || null,
-              branchName: user.branchName || null
+              branchName: user.branchName || null,
+              clientHandle: user.clientHandle || null,
+              logoUrl: user.logoUrl || null
             },
             token,
             isAuthenticated: true
@@ -96,7 +100,9 @@ export const useAuthStore = create<AuthState>()(
                 profileImage: freshUser.profileImage ?? state.user.profileImage ?? null,
                 byvEnabled: freshUser.byvEnabled || false,
                 companyName: freshUser.companyName || state.user.companyName || null,
-                branchName: freshUser.branchName || state.user.branchName || null
+                branchName: freshUser.branchName || state.user.branchName || null,
+                clientHandle: freshUser.clientHandle ?? state.user.clientHandle ?? null,
+                logoUrl: freshUser.logoUrl ?? state.user.logoUrl ?? null
               } : null
             }))
           }

@@ -16,9 +16,25 @@ console.log('[main.tsx] localStorage state after processToken:', {
   user: !!localStorage.getItem('user')
 })
 
+// Derive basename from stored clientHandle so all routes are prefixed with /{handle}
+function getBasename(): string {
+  try {
+    const stored = localStorage.getItem('auth-storage')
+    if (stored) {
+      const parsed = JSON.parse(stored)
+      const handle = parsed?.state?.user?.clientHandle
+      if (handle) return `/${handle}`
+    }
+  } catch { /* fall through */ }
+  return ''
+}
+
+const basename = getBasename()
+console.log('[main.tsx] basename:', basename)
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename={basename}>
       <App />
     </BrowserRouter>
   </React.StrictMode>,

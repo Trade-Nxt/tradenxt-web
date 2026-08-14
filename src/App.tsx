@@ -55,6 +55,9 @@ function App() {
   const [hydrated, setHydrated] = useState(false)
 
   // Ingest token from URL when arriving from tradenxt-login
+  // NOTE: processToken.ts already handles this before React renders.
+  // This useEffect only handles the edge case where the store needs updating
+  // after hydration without clobbering the pathname (which has the handle prefix).
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const tokenFromUrl = params.get('token')
@@ -74,7 +77,9 @@ function App() {
         isAuthenticated: true,
         ...(userData ? { user: userData } : {})
       })
-      window.history.replaceState({}, document.title, window.location.pathname)
+      // Strip query params but preserve the pathname (which contains the handle prefix)
+      const cleanUrl = window.location.pathname
+      window.history.replaceState({}, document.title, cleanUrl)
     }
   }, [])
 
@@ -112,9 +117,15 @@ function App() {
     const state = useAuthStore.getState()
     if (state.isAuthenticated && state.token && (!state.user?.email)) {
       api.get('/auth/me').then(res => {
-        const user = res.data.user
-        if (user) {
-          useAuthStore.setState({ user })
+        const freshUser = res.data.user
+        if (freshUser) {
+          useAuthStore.setState({ user: freshUser })
+          // If basename was '' (no clientHandle at render time) but we now have one,
+          // reload to the correct prefixed URL so BrowserRouter picks up the right basename.
+          const currentHandle = useAuthStore.getState().user?.clientHandle
+          if (currentHandle && !window.location.pathname.startsWith(`/${currentHandle}`)) {
+            window.location.replace(`/${currentHandle}/home`)
+          }
         }
       }).catch(() => {})
     }
