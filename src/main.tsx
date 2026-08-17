@@ -17,7 +17,10 @@ console.log('[main.tsx] localStorage state after processToken:', {
 })
 
 // Derive basename from stored clientHandle so all routes are prefixed with /{handle}
+// CXO and customer dashboards are standalone — always use empty basename for them
 function getBasename(): string {
+  const path = window.location.pathname
+  if (path.startsWith('/cxodashboard') || path.startsWith('/customerdashboard')) return ''
   try {
     const stored = localStorage.getItem('auth-storage')
     if (stored) {

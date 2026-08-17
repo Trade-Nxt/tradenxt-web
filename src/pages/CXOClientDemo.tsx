@@ -180,7 +180,7 @@ function getChartColors(key: string): string[] {
   ]
 }
 
-export default function CXODashboardPage() {
+export default function CXOClientDemo() {
   const [current, setCurrent] = useState<string>('all')
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [periodOpen, setPeriodOpen] = useState(false)

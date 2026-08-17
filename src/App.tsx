@@ -39,7 +39,7 @@ import VendorConfigurationsPage from '@/pages/VendorConfigurationsPage'
 import VendorApprovalQueuePage from '@/pages/VendorApprovalQueuePage'
 import VendorOnboardingRequestsPage from '@/pages/VendorOnboardingRequestsPage'
 import RateCardApprovalsPage from '@/pages/RateCardApprovalsPage'
-import CXODashboardPage from '@/pages/CXODashboardPage'
+import CXOClientDemo from '@/pages/CXOClientDemo'
 import CustomerDashboardPage from '@/pages/CustomerDashboardPage'
 import DashboardLayout from '@/components/layout/DashboardLayout'
 import { useAuthStore } from '@/stores/authStore'
@@ -142,6 +142,10 @@ function App() {
         {/* Standalone print page — NO layout, NO Tailwind wrapper */}
         <Route path="/invoices/:id/print" element={<InvoicePrintPage />} />
 
+        {/* Standalone CXO/Customer dashboards — no auth, no hydration needed */}
+        <Route path="/cxodashboard" element={<CXOClientDemo />} />
+        <Route path="/customerdashboard" element={<CustomerDashboardPage />} />
+
         {/* All other routes inside the app shell */}
         <Route path="/*" element={
           <div className="min-h-screen bg-slate-50">
@@ -149,8 +153,6 @@ function App() {
             <Routes>
               {/* Public Routes */}
               <Route path="/login" element={isAuthenticated ? <Navigate to="/home" replace /> : <LoginPage />} />
-              <Route path="/cxodashboard" element={<CXODashboardPage />} />
-              <Route path="/customerdashboard" element={<CustomerDashboardPage />} />
               
               {/* Common Routes - All authenticated users */}
               <Route path="/home" element={<ProtectedRoute><AppLayout><HomePage /></AppLayout></ProtectedRoute>} />

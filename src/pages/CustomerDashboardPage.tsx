@@ -3,7 +3,7 @@ import tradenxtLogoDark from '@/assets/tradenxt-logo-dark.svg'
 import awsLogo from '@/assets/aws-logo.webp'
 import logoCFO from '@/assets/logo-cfo.png'
 import { BU_LOGOS, useBrandPalette, getFallbackPalette } from './CXOLogoHelpers'
-import { generateBUData } from './CXODashboardPage'
+import { generateBUData } from './CXOClientDemo'
 
 // ── Read BU from URL ─────────────────────────────────────────────────────────
 function getBUName(): string {
