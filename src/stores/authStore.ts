@@ -54,6 +54,7 @@ export const useAuthStore = create<AuthState>()(
           const user = response.data.user
           const token = response.data.accessToken || response.data.token
           localStorage.setItem('authToken', token)
+          sessionStorage.setItem('authToken', token)
           set({
             user: {
               ...user,
@@ -77,6 +78,8 @@ export const useAuthStore = create<AuthState>()(
       
       logout: () => {
         const role = useAuthStore.getState().user?.role
+        sessionStorage.removeItem('auth-storage')
+        sessionStorage.removeItem('authToken')
         localStorage.removeItem('auth-storage')
         localStorage.removeItem('authToken')
         localStorage.removeItem('user')
@@ -153,6 +156,6 @@ export const useAuthStore = create<AuthState>()(
         return state.user?.byvEnabled === true
       }
     }),
-    { name: 'auth-storage' }
+    { name: 'auth-storage', storage: { getItem: (k) => { const v = sessionStorage.getItem(k); return v ? JSON.parse(v) : null }, setItem: (k, v) => sessionStorage.setItem(k, JSON.stringify(v)), removeItem: (k) => sessionStorage.removeItem(k) } }
   )
 )

@@ -40,6 +40,7 @@ import VendorApprovalQueuePage from '@/pages/VendorApprovalQueuePage'
 import VendorOnboardingRequestsPage from '@/pages/VendorOnboardingRequestsPage'
 import RateCardApprovalsPage from '@/pages/RateCardApprovalsPage'
 import CXOClientDemo from '@/pages/CXOClientDemo'
+import CXOClientDashboard from '@/pages/CXOClientDashboard'
 import CustomerDashboardPage from '@/pages/CustomerDashboardPage'
 import DashboardLayout from '@/components/layout/DashboardLayout'
 import { useAuthStore } from '@/stores/authStore'
@@ -145,6 +146,8 @@ function App() {
         {/* Standalone CXO/Customer dashboards — no auth, no hydration needed */}
         <Route path="/cxodashboard" element={<CXOClientDemo />} />
         <Route path="/customerdashboard" element={<CustomerDashboardPage />} />
+        <Route path="/cxoclientdashboard" element={<CXOClientDashboard />} />
+        <Route path="/:clientHandle/cxoclientdashboard" element={<CXOClientDashboard />} />
 
         {/* All other routes inside the app shell */}
         <Route path="/*" element={

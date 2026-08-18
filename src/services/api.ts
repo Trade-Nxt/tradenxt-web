@@ -18,7 +18,7 @@ api.interceptors.request.use((config) => {
   // Try Zustand store first, fall back to localStorage
   let token = useAuthStore.getState().token
   if (!token) {
-    token = localStorage.getItem('authToken')
+    token = sessionStorage.getItem('authToken') || localStorage.getItem('authToken')
   }
   console.log('API Request:', config.method?.toUpperCase(), config.url, 'Token:', token ? `Present (${token.substring(0, 15)}...)` : 'MISSING')
   if (token) {
