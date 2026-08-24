@@ -30,7 +30,8 @@ export default function MyRateCardsPage() {
     try {
       setLoading(true)
       const res = await clientRateCardService.getMyRateCards({ page, limit: 20 })
-      setRateCards(res.data?.data || [])
+      const data = res.data?.data || []
+      setRateCards(data)
       setTotal(res.data?.pagination?.total || 0)
       setPages(res.data?.pagination?.pages || 0)
     } catch (err: any) {
