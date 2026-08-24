@@ -38,7 +38,7 @@ api.interceptors.response.use(
       const url = error.config?.url || ''
       // Don't auto-logout for login or /auth/me calls — /auth/me can fail
       // if the token was just set and hasn't propagated yet
-      if (!url.includes('/auth/login') && !url.includes('/auth/me')) {
+      if (!url.includes('/auth/login') && !url.includes('/auth/me') && !url.includes('/auth/change-password')) {
         useAuthStore.getState().logout()
         window.location.href = import.meta.env.VITE_LOGIN_URL || 'http://localhost:5175'
       }

@@ -19,18 +19,7 @@ export function ProtectedRoute({
   // Also check localStorage directly as fallback during hydration
   const hasToken = isAuthenticated || !!localStorage.getItem('authToken')
 
-  console.log('[ProtectedRoute] Check:', {
-    isAuthenticated,
-    hasToken,
-    userRole: user?.role,
-    userEmail: user?.email,
-    localStorageAuthToken: !!localStorage.getItem('authToken'),
-    localStorageAuthStorage: !!localStorage.getItem('auth-storage'),
-    path: window.location.pathname
-  })
-
   if (!hasToken) {
-    console.log('[ProtectedRoute] ❌ REDIRECTING TO LOGIN — no token found')
     const loginUrl = import.meta.env.VITE_LOGIN_URL || 'http://localhost:5175'
     window.location.href = `${loginUrl}?tab=client`
     return null

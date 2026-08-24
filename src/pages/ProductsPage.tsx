@@ -3,10 +3,11 @@ import { useAuthStore } from '@/stores/authStore';
 import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import api from '@/services/api';
+import { clientRateCardService } from '@/services/clientRateCardService';
 import {
   ChevronDown, ChevronRight, Search, ShoppingCart,
   Package, SlidersHorizontal, Grid3X3, List, X, CheckCircle2,
-  Filter, ClipboardList
+  Filter, ClipboardList, Tag
 } from 'lucide-react';
 import { useNotification } from '@/hooks/useNotification';
 
@@ -104,6 +105,7 @@ export default function ProductsPage() {
   const [showMobileSidebar, setShowMobileSidebar] = useState(false);
   const [showAdHocModal, setShowAdHocModal] = useState(false);
   const [adHocSuccess, setAdHocSuccess] = useState(false);
+  const [rateCardProductIds, setRateCardProductIds] = useState<Set<string>>(new Set());
 
   // ── Filter state ──
   const [selectedBrands, setSelectedBrands] = useState<Set<string>>(new Set());
@@ -227,12 +229,17 @@ export default function ProductsPage() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [productsRes, categoriesRes] = await Promise.all([
+        const [productsRes, categoriesRes, rateCardsRes] = await Promise.all([
           api.get('/catalog/products', { params: { limit: 1000 } }),
           api.get('/categories', { params: { limit: 1000 } }),
+          clientRateCardService.getMyRateCards({ limit: 1000 }).catch(() => null),
         ]);
         setProducts(productsRes.data.products || []);
         setAllCategories(categoriesRes.data.data?.categories || categoriesRes.data.categories || []);
+        const rcIds = new Set<string>(
+          (rateCardsRes?.data?.data || []).map((rc: any) => rc.productId?._id).filter(Boolean)
+        );
+        setRateCardProductIds(rcIds);
       } catch (err) {
         console.error('Error fetching data:', err);
       } finally {
@@ -560,7 +567,8 @@ export default function ProductsPage() {
                   <div
                     key={p._id}
                     onClick={() => navigate(`/product/${p._id}`)}
-                    className="group bg-white rounded-2xl border border-slate-100 overflow-hidden hover:border-primary/40 hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col shadow-md"
+                    className="group rounded-2xl border overflow-hidden hover:border-primary/40 hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col shadow-md"
+                    style={rateCardProductIds.has(p._id) ? { background: '#fffbe6', borderColor: '#ffd500' } : {}}
                   >
                     {/* top accent */}
                     <div className="h-0.5 w-full gradient-brand" />
@@ -579,11 +587,15 @@ export default function ProductsPage() {
                         </div>
                       )}
                       {/* Stock badge */}
-                      <div className="absolute top-1.5 left-1.5">
-                        {p.inStock
-                          ? <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">In Stock</span>
-                          : null
-                        }
+                      <div className="absolute top-1.5 left-1.5 flex flex-col gap-1">
+                        {p.inStock && (
+                          <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">In Stock</span>
+                        )}
+                        {rateCardProductIds.has(p._id) && (
+                          <span className="flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: '#ffd500', color: '#1e1e1e', border: '1px solid #e6c000' }}>
+                            <Tag className="w-2.5 h-2.5" /> Rate Card
+                          </span>
+                        )}
                       </div>
                       {/* Out of stock overlay */}
                       {!p.inStock && (
@@ -633,7 +645,12 @@ export default function ProductsPage() {
                         <button
                           onClick={e => handleAddToCart(e, p)}
                           disabled={!p.inStock}
-                          className="w-full flex items-center justify-center gap-1 gradient-brand text-white py-1.5 rounded-lg text-[10px] font-semibold shadow-brand hover:opacity-90 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                          className={`w-full flex items-center justify-center gap-1 py-1.5 rounded-lg text-[10px] font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
+                            rateCardProductIds.has(p._id)
+                              ? 'hover:opacity-80'
+                              : 'gradient-brand text-white shadow-brand hover:opacity-90'
+                          }`}
+                          style={rateCardProductIds.has(p._id) ? { background: 'linear-gradient(135deg, #ffd500 0%, #999999 100%)', color: '#1a1a1a', border: 'none' } : undefined}
                         >
                           <ShoppingCart className="w-3 h-3" /> Add to Requisition
                         </button>
@@ -652,7 +669,8 @@ export default function ProductsPage() {
                     <div
                       key={p._id}
                       onClick={() => navigate(`/product/${p._id}`)}
-                      className="group flex items-center gap-4 px-5 py-3.5 hover:bg-primary-50/40 cursor-pointer transition-colors"
+                      className="group flex items-center gap-4 px-5 py-3.5 cursor-pointer transition-colors hover:brightness-95"
+                      style={rateCardProductIds.has(p._id) ? { background: '#fffbe6' } : {}}
                     >
                       {/* Thumbnail */}
                       <div className="w-12 h-12 bg-slate-100 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden">
@@ -662,7 +680,14 @@ export default function ProductsPage() {
                       </div>
                       {/* Info */}
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-slate-900 truncate">{p.name}</p>
+                        <div className="flex items-center gap-1.5">
+                          <p className="text-sm font-semibold text-slate-900 truncate">{p.name}</p>
+                          {rateCardProductIds.has(p._id) && (
+                            <span className="flex-shrink-0 flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: '#ffd500', color: '#1e1e1e', border: '1px solid #e6c000' }}>
+                              <Tag className="w-2.5 h-2.5" /> Rate Card
+                            </span>
+                          )}
+                        </div>
                         <p className="text-xs text-slate-400 mt-0.5 truncate">
                           {p.category?.level1MainCategory}{p.category?.level2SubCategory ? ` › ${p.category.level2SubCategory}` : ''}
                         </p>

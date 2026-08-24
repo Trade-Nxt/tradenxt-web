@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useAuthStore } from '@/stores/authStore'
-import { Camera, KeyRound, Lock, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { Camera, Eye, EyeOff, KeyRound, Lock, X, ZoomIn, ZoomOut } from 'lucide-react'
 import api from '@/services/api'
 import Cropper from 'react-easy-crop'
 import type { Area } from 'react-easy-crop'
@@ -21,7 +21,9 @@ export default function ProfilePage() {
 
   // Change password state
   const [showChangePw, setShowChangePw] = useState(false)
-  const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' })
+  const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '' })
+  const [showCurrentPw, setShowCurrentPw] = useState(false)
+  const [showNewPw, setShowNewPw] = useState(false)
   const [pwError, setPwError] = useState('')
   const [pwSuccess, setPwSuccess] = useState('')
   const [pwSaving, setPwSaving] = useState(false)
@@ -100,13 +102,10 @@ export default function ProfilePage() {
     setPwError('')
     setPwSuccess('')
     if (!pwForm.currentPassword || !pwForm.newPassword) {
-      setPwError('All fields are required'); return
+      setPwError('Both fields are required'); return
     }
     if (pwForm.newPassword.length < 8) {
       setPwError('New password must be at least 8 characters'); return
-    }
-    if (pwForm.newPassword !== pwForm.confirmPassword) {
-      setPwError('Passwords do not match'); return
     }
     setPwSaving(true)
     try {
@@ -115,7 +114,7 @@ export default function ProfilePage() {
         newPassword: pwForm.newPassword
       })
       setPwSuccess('Password changed successfully')
-      setPwForm({ currentPassword: '', newPassword: '', confirmPassword: '' })
+      setPwForm({ currentPassword: '', newPassword: '' })
       setTimeout(() => setShowChangePw(false), 2000)
     } catch (err: any) {
       setPwError(err.response?.data?.error || 'Failed to change password')
@@ -193,7 +192,7 @@ export default function ProfilePage() {
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-2">
             <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Account Management</h3>
             <button
-              onClick={() => { setShowChangePw(true); setPwError(''); setPwSuccess(''); }}
+              onClick={() => { setShowChangePw(true); setPwError(''); setPwSuccess(''); setPwForm({ currentPassword: '', newPassword: '' }); setShowCurrentPw(false); setShowNewPw(false); }}
               className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-slate-700 hover:bg-slate-50 rounded-xl transition-colors text-left"
             >
               <Lock className="w-4 h-4 text-slate-400" />
@@ -296,25 +295,33 @@ export default function ProfilePage() {
               {pwSuccess && <p className="text-sm text-green-600 bg-green-50 border border-green-200 px-3 py-2 rounded-lg">{pwSuccess}</p>}
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1.5">Current Password</label>
-                <input type="password" value={pwForm.currentPassword}
-                  onChange={e => setPwForm(f => ({ ...f, currentPassword: e.target.value }))}
-                  className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" />
+                <div className="relative">
+                  <input type={showCurrentPw ? 'text' : 'password'} value={pwForm.currentPassword}
+                    onChange={e => setPwForm(f => ({ ...f, currentPassword: e.target.value }))}
+                    autoComplete="off"
+                    className="w-full border border-slate-200 rounded-xl px-4 py-2.5 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" />
+                  <button type="button" onClick={() => setShowCurrentPw(v => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                    {showCurrentPw ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1.5">New Password</label>
-                <input type="password" value={pwForm.newPassword}
-                  onChange={e => setPwForm(f => ({ ...f, newPassword: e.target.value }))}
-                  placeholder="Min 8 characters"
-                  className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1.5">Confirm New Password</label>
-                <input type="password" value={pwForm.confirmPassword}
-                  onChange={e => setPwForm(f => ({ ...f, confirmPassword: e.target.value }))}
-                  className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" />
+                <div className="relative">
+                  <input type={showNewPw ? 'text' : 'password'} value={pwForm.newPassword}
+                    onChange={e => setPwForm(f => ({ ...f, newPassword: e.target.value }))}
+                    autoComplete="new-password"
+                    placeholder="Min 8 characters"
+                    className="w-full border border-slate-200 rounded-xl px-4 py-2.5 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" />
+                  <button type="button" onClick={() => setShowNewPw(v => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                    {showNewPw ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
               <div className="flex gap-3 pt-2">
-                <button onClick={() => setShowChangePw(false)}
+                <button onClick={() => { setShowChangePw(false); setPwForm({ currentPassword: '', newPassword: '' }); setPwError(''); setPwSuccess(''); setShowCurrentPw(false); setShowNewPw(false); }}
                   className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl text-sm transition-colors">
                   Cancel
                 </button>
