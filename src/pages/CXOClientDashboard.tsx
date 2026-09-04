@@ -3,6 +3,7 @@ import * as React from 'react'
 import tradenxtLogoDark from '@/assets/tradenxt-logo-dark.svg'
 import awsLogo from '@/assets/aws-logo.webp'
 import locationLogo from '@/assets/locationLogo.png'
+import headquarterLogo from '@/assets/headquarterLogo.png'
 import { getFallbackPalette, type BrandPalette } from './CXOLogoHelpers'
 
 class ErrorBoundary extends Component<{children: any},{error:any}> {
@@ -170,8 +171,8 @@ function getChartColors(key: string): string[] {
 
 // ── Fixed branch color palette ─────────────────────────────────────────────
 const BRANCH_PALETTE = [
-  '#36b700', // Green
-  '#e25759', // Red
+  '#e25759', // Red (was branch[1])
+  '#2d9200', // Dark Green (was branch[1])
   '#f0c571', // Gold
   '#0b81a2', // Blue
   '#59a89c', // Teal
@@ -431,7 +432,20 @@ interface LiveBranch {
     monthlyData: { month: string; budget: number; spend: number }[]
   }
 }
+interface LiveHeadquarters {
+  companyName: string
+  city: string | null
+  state: string | null
+  gstin: string | null
+  contact: { email?: string; phone?: string; primaryContact?: string } | null
+  logoUrl: string | null
+  wallet: { balance: number; holdAmount: number }
+  users: { name: string; email: string; role: string; lastLogin: string | null }[]
+  recentOrders: { orderNumber: string; status: string; grandTotal: number; itemCount: number; branchName: string; createdAt: string }[]
+  stats: LiveBranch['stats']
+}
 interface LiveData {
+  headquarters: LiveHeadquarters
   company: { companyName: string; logoUrl: string | null }
   companyStats: {
     totalOrders: number
@@ -451,6 +465,7 @@ interface LiveData {
 
 function CXOClientDashboardInner() {
   const [current, setCurrent] = useState<string>('all')
+  type TabKey = 'all' | 'hq' | `bu_${number}`
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [periodOpen, setPeriodOpen] = useState(false)
   const [locationOpen, setLocationOpen] = useState(false)
@@ -551,15 +566,45 @@ function CXOClientDashboardInner() {
 
   // Dynamic per-current values
   const isAll = isAllView(current)
-  const liveBranchIdx = isAll ? -1 : parseInt(current.replace('bu_', ''))
-  const buPalette = isAll ? g4sPal : getLiveBranchPalette(liveBranchIdx)
+  const isHQ = current === 'hq'
+  const liveBranchIdx = (isAll || isHQ) ? -1 : parseInt(current.replace('bu_', ''))
+  const HQ_PALETTE: BrandPalette = {
+    accent: '#7c3aed',
+    bg: 'rgba(124,58,237,0.06)',
+    border: 'rgba(124,58,237,0.35)',
+    text: '#4c1d95',
+    allColors: ['#7c3aed', '#a78bfa'],
+  }
+  const buPalette = isAll ? g4sPal : isHQ ? HQ_PALETTE : getLiveBranchPalette(liveBranchIdx)
   const chartColors = [TRADENXT_CYAN, TRADENXT_PURPLE, '#0891b2', '#6366f1', '#22d3ee', '#c084fc', '#f59e0b', '#10b981', '#ef4444', '#f97316', '#14b8a6']
   const buBg = buPalette.bg
   const buText = buPalette.text
   const buBorder = buPalette.border
+  const hq = liveData?.headquarters
+
+  // HQ branch-shaped object — always defined when isHQ, safe defaults if hq missing
+  const hqBranch = {
+    _id: 'hq',
+    branchName: 'Headquarters',
+    branchCode: null,
+    city: hq?.city ?? null,
+    state: hq?.state ?? null,
+    gstin: hq?.gstin ?? null,
+    contact: hq?.contact ?? null,
+    wallet: hq?.wallet ?? { balance: 0, holdAmount: 0 },
+    users: hq?.users ?? [],
+    recentOrders: hq?.recentOrders ?? [],
+    stats: hq?.stats ?? {
+      budget: { allocated: 0, used: 0, available: 0 },
+      totalSpend: 0, committedSpend: 0, totalOrders: 0, pendingApprovals: 0,
+      ordersByStatus: {}, invoices: { overdueAmount: 0, overdue: 0, totalAmount: 0, paidAmount: 0 },
+      payments: { totalDue: 0, totalPaid: 0, totalOverdue: 0 },
+      lifecycle: [], categories: [], monthlyData: [],
+    },
+  }
 
   // availableLocations — derived from live branch data only
-  const availableLocations = isAll
+  const availableLocations = (isAll || isHQ)
     ? ['All Locations']
     : ['All Locations', ...Array.from(new Set(
         (liveData?.branches[liveBranchIdx]?.stats.categories ?? []).map((c: any) => c.name)
@@ -667,6 +712,31 @@ function CXOClientDashboardInner() {
             </div>
             {current === 'all' && (
               <span className="w-1.5 h-1.5 rounded-full flex-shrink-0 animate-pulse" style={{ background: TRADENXT_CYAN }} />
+            )}
+          </button>
+
+          {/* Headquarters */}
+          <div className="px-2 pt-3 pb-1">
+            <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-slate-400">Headquarters</p>
+          </div>
+          <button
+            onClick={() => { if ('hq' === current) return; setCurrent('hq'); setSelectedLocation('All Locations'); startEntrance(true) }}
+            className="group w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[12px] font-semibold transition-all duration-200 relative"
+            style={{
+              background: current === 'hq' ? `${HQ_PALETTE.accent}12` : 'transparent',
+              color: current === 'hq' ? TRADENXT_DARK : '#64748b',
+              borderLeft: current === 'hq' ? `3px solid ${HQ_PALETTE.accent}` : '3px solid transparent',
+            }}
+          >
+            <span className="w-8 h-8 rounded-lg flex-shrink-0 overflow-hidden shadow-sm" style={{ border: `1px solid ${HQ_PALETTE.accent}40`, background: HQ_PALETTE.accent }}>
+              <img src={headquarterLogo} alt="HQ" style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '3px' }} />
+            </span>
+            <div className="flex-1 min-w-0 text-left">
+              <p className="truncate leading-tight">Headquarters</p>
+              {liveData && <p className="text-[10px] font-normal text-slate-400 leading-tight">{liveData.company.companyName}</p>}
+            </div>
+            {current === 'hq' && (
+              <span className="w-1.5 h-1.5 rounded-full flex-shrink-0 animate-pulse" style={{ background: HQ_PALETTE.accent }} />
             )}
           </button>
 
@@ -803,8 +873,12 @@ function CXOClientDashboardInner() {
                 ? liveData?.company.logoUrl
                   ? <img src={liveData.company.logoUrl} alt={liveData.company.companyName} style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '4px' }} />
                   : <BranchInitials name={liveData?.company.companyName ?? CONFIG.companyName} size={56} accent={g4sPal.accent} />
+                : isHQ
+                ? <div style={{ width: '100%', height: '100%', background: HQ_PALETTE.accent, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <img src={headquarterLogo} alt="HQ" style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '4px' }} />
+                  </div>
                 : <div style={{ width: '100%', height: '100%', background: buPalette.accent, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <img src={locationLogo} alt={liveData?.branches[liveBranchIdx]?.branchName ?? ''} style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '5px' }} />
+                    <img src={isHQ ? headquarterLogo : locationLogo} alt={isHQ ? 'HQ' : liveData?.branches[liveBranchIdx]?.branchName ?? ''} style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '5px' }} />
                   </div>
               }
             </div>
@@ -812,7 +886,7 @@ function CXOClientDashboardInner() {
             {/* Title + breadcrumb + meta */}
             <div className="flex-1 min-w-0">
               {/* Breadcrumb */}
-              {!isAll && (
+              {(!isAll && !isHQ) && (
                 <div className="flex items-center gap-1 mb-0.5">
                   <button onClick={() => { setCurrent('all'); setSelectedLocation('All Locations'); startEntrance(true) }}
                     className="text-[11px] font-medium hover:underline transition-colors"
@@ -824,12 +898,34 @@ function CXOClientDashboardInner() {
                   </svg>
                 </div>
               )}
+              {isHQ && (
+                <div className="flex items-center gap-1 mb-0.5">
+                  <button onClick={() => { setCurrent('all'); setSelectedLocation('All Locations'); startEntrance(true) }}
+                    className="text-[11px] font-medium hover:underline transition-colors"
+                    style={{ color: `${buText}88` }}>
+                    {liveData?.company.companyName ?? CONFIG.companyName}
+                  </button>
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: `${buText}55`, flexShrink: 0 }}>
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </div>
+              )}
               <h1 className="text-xl font-extrabold truncate leading-tight" style={{ color: isAll ? TRADENXT_DARK : buText }}>
-                {isAll ? (liveData?.company.companyName ?? CONFIG.companyName) : liveData?.branches[liveBranchIdx]?.branchName ?? current}
+                {isAll ? (liveData?.company.companyName ?? CONFIG.companyName) : isHQ ? 'Headquarters' : liveData?.branches[liveBranchIdx]?.branchName ?? current}
               </h1>
               <div className="flex items-center gap-3 mt-0.5 flex-wrap">
                 {isAll
                   ? <span className="text-[11px]" style={{ color: `${TRADENXT_DARK}77` }}>{liveData?.branches.length ?? 0} branches · enterprise view</span>
+                  : isHQ
+                  ? (() => {
+                      const loc = [hq?.city, hq?.state].filter(Boolean).join(', ')
+                      return (
+                        <>
+                          {loc && <span className="text-[11px]" style={{ color: `${buText}88` }}>📍 {loc}</span>}
+                          {hq?.gstin && <span className="text-[12px]" style={{ color: `${buText}99` }}>GST: <span className="font-mono font-semibold" style={{ color: buText }}>{hq.gstin}</span></span>}
+                        </>
+                      )
+                    })()
                   : (() => {
                       const br = liveData?.branches[liveBranchIdx]
                       if (!br) return null
@@ -838,6 +934,7 @@ function CXOClientDashboardInner() {
                         <>
                           {br.branchCode && <span className="text-[10px] font-mono px-1.5 py-0.5 rounded" style={{ background: `${buText}15`, color: `${buText}99` }}>{br.branchCode}</span>}
                           {loc && <span className="text-[11px]" style={{ color: `${buText}88` }}>📍 {loc}</span>}
+                          {br.gstin && <span className="text-[12px]" style={{ color: `${buText}99` }}>GST: <span className="font-mono font-semibold" style={{ color: buText }}>{br.gstin}</span></span>}
                         </>
                       )
                     })()
@@ -869,9 +966,9 @@ function CXOClientDashboardInner() {
                 </div>
               )}
 
-              {/* KPI chips — branch view */}
-              {!isAll && liveData?.branches[liveBranchIdx] && (() => {
-                const bs = liveData.branches[liveBranchIdx].stats
+              {/* KPI chips — HQ / branch view */}
+              {!isAll && (isHQ ? hq : liveData?.branches[liveBranchIdx]) && (() => {
+                const bs = isHQ ? hq!.stats : liveData!.branches[liveBranchIdx].stats
                 const spendPct = bs.budget.allocated > 0 ? Math.round(bs.totalSpend / bs.budget.allocated * 100) : 0
                 const over = bs.totalSpend > bs.budget.allocated
                 return (
@@ -924,12 +1021,12 @@ function CXOClientDashboardInner() {
           {/* ── Branch tab rail with logos ── */}
           <div className="flex items-end px-4 lg:px-6 overflow-x-auto scrollbar-hide gap-0.5"
             style={{ borderTop: `1px solid ${isAll ? g4sPal.border : buBorder}44` }}>
-            {[{ k: 'all', label: liveData?.company.companyName ?? CONFIG.companyName }].concat(
+            {[{ k: 'all', label: liveData?.company.companyName ?? CONFIG.companyName }, { k: 'hq', label: 'Headquarters' }].concat(
               (liveData?.branches ?? []).map((b, i) => ({ k: `bu_${i}`, label: b.branchName }))
             ).map(({ k, label }) => {
               const isActive = current === k
-              const kIdx = k === 'all' ? -1 : parseInt(k.replace('bu_', ''))
-              const kPal = k === 'all' ? g4sPal : getLiveBranchPalette(kIdx)
+              const kIdx = k === 'all' || k === 'hq' ? -1 : parseInt(k.replace('bu_', ''))
+              const kPal = k === 'all' ? g4sPal : k === 'hq' ? HQ_PALETTE : getLiveBranchPalette(kIdx)
               const branchStats = k !== 'all' && liveData ? liveData.branches[kIdx]?.stats : null
               const over = branchStats ? branchStats.totalSpend > branchStats.budget.allocated : false
               return (
@@ -950,6 +1047,8 @@ function CXOClientDashboardInner() {
                       ? liveData?.company.logoUrl
                         ? <img src={liveData.company.logoUrl} alt={label} style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '2px' }} />
                         : <BranchInitials name={label} size={26} accent={g4sPal.accent} />
+                      : k === 'hq'
+                      ? <img src={headquarterLogo} alt={label} style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '2px' }} />
                       : <img src={locationLogo} alt={label} style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '2px' }} />
                     }
                   </span>
@@ -1107,7 +1206,7 @@ function CXOClientDashboardInner() {
             }
 
             // ── BRANCH VIEW: Section 1 — Identity + KPIs + Team ──
-            const branch = liveData?.branches[liveBranchIdx]
+            const branch = isHQ ? hqBranch : liveData?.branches[liveBranchIdx]
             if (!branch) return null
             const bs = branch.stats
             const budgetAlloc = bs.budget.allocated
@@ -1170,7 +1269,7 @@ function CXOClientDashboardInner() {
                   {/* Avatar */}
                   <div className="w-16 h-16 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-md overflow-hidden"
                     style={{ background: buPalette.accent, border: `1.5px solid ${buPalette.border}` }}>
-                    <img src={locationLogo} alt={branch.branchName} style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '6px' }} />
+                    <img src={isHQ ? headquarterLogo : locationLogo} alt={branch.branchName} style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '6px' }} />
                   </div>
                   {/* Name + location */}
                   <div className="flex-1 min-w-0">
@@ -1580,7 +1679,7 @@ function CXOClientDashboardInner() {
             }
 
             // ── BRANCH VIEW: Section 2 — Monthly Spend chart + Orders by status donut ──
-            const branchS2 = liveData?.branches[liveBranchIdx]
+            const branchS2 = isHQ ? hqBranch : liveData?.branches[liveBranchIdx]
             if (!branchS2) return null
             const monthlyData = branchS2.stats.monthlyData ?? []
             const ordersByStatus = branchS2.stats.ordersByStatus ?? {}
@@ -1746,7 +1845,7 @@ function CXOClientDashboardInner() {
             }
 
             // ── BRANCH VIEW: Section 3 — Order Fulfilment Lifecycle ──
-            const branchS3 = liveData?.branches[liveBranchIdx]
+            const branchS3 = isHQ ? hqBranch : liveData?.branches[liveBranchIdx]
             if (!branchS3) return null
             const stages = branchS3.stats.lifecycle ?? []
             const maxCount = stages[0]?.count || 1
@@ -1871,7 +1970,7 @@ function CXOClientDashboardInner() {
             }
 
             // ── BRANCH VIEW: Section 4 — Recent Orders + Payments Health ──
-            const branchS4 = liveData?.branches[liveBranchIdx]
+            const branchS4 = isHQ ? hqBranch : liveData?.branches[liveBranchIdx]
             if (!branchS4) return null
             const branchRecentOrders = branchS4.recentOrders ?? []
             const pmts = branchS4.stats.payments
@@ -1983,9 +2082,9 @@ function CXOClientDashboardInner() {
           })()}
           </div>
 
-          {/* Section 5: Category Spend (branch view only) */}
+          {/* Section 5: Category Spend (branch + HQ view) */}
           {!isAll && (() => {
-            const branchS5 = liveData?.branches[liveBranchIdx]
+            const branchS5 = isHQ ? hqBranch : liveData?.branches[liveBranchIdx]
             if (!branchS5) return null
             const cats = branchS5.stats.categories ?? []
             const totalCatSpend = cats.reduce((s, c) => s + c.amount, 0) || 1
