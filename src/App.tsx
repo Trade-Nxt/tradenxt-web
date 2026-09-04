@@ -28,7 +28,7 @@ import TransactionsPage from '@/pages/TransactionsPage'
 import ManageUsersPage from '@/pages/ManageUsersPage'
 import AnalyticsPage from '@/pages/AnalyticsPage'
 import ProfilePage from '@/pages/ProfilePage'
-// import ChatPage from '@/pages/ChatPage'
+import ChatPage from '@/pages/ChatPage'
 import BulkUploadPage from '@/pages/BulkUploadPage'
 
 import MyRateCardsPage from '@/pages/MyRateCardsPage'
@@ -87,26 +87,10 @@ function App() {
   // Wait for zustand to hydrate from localStorage
   useEffect(() => {
     const unsub = useAuthStore.persist.onFinishHydration(() => {
-      const state = useAuthStore.getState()
-      console.log('[App] Zustand hydration complete:', {
-        isAuthenticated: state.isAuthenticated,
-        hasUser: !!state.user,
-        userRole: state.user?.role,
-        userEmail: state.user?.email,
-        hasToken: !!state.token
-      })
       setHydrated(true)
     })
     // If already hydrated
     if (useAuthStore.persist.hasHydrated()) {
-      const state = useAuthStore.getState()
-      console.log('[App] Zustand already hydrated:', {
-        isAuthenticated: state.isAuthenticated,
-        hasUser: !!state.user,
-        userRole: state.user?.role,
-        userEmail: state.user?.email,
-        hasToken: !!state.token
-      })
       setHydrated(true)
     }
     return unsub
@@ -155,7 +139,7 @@ function App() {
             <NavigationProgress />
             <Routes>
               {/* Public Routes */}
-              <Route path="/login" element={isAuthenticated ? <Navigate to="/home" replace /> : <LoginPage />} />
+              <Route path="/login" element={isAuthenticated || !!localStorage.getItem('authToken') ? <Navigate to="/home" replace /> : <LoginPage />} />
               
               {/* Common Routes - All authenticated users */}
               <Route path="/home" element={<ProtectedRoute><AppLayout><HomePage /></AppLayout></ProtectedRoute>} />
@@ -175,7 +159,8 @@ function App() {
               <Route path="/my-rate-cards" element={
           <ProtectedRoute><AppLayout><MyRateCardsPage /></AppLayout></ProtectedRoute>
         } />
-        <Route path="/profile" element={<ProtectedRoute><AppLayout><ProfilePage /></AppLayout></ProtectedRoute>} />
+        <Route path="/chat" element={<ProtectedRoute><AppLayout><ChatPage /></AppLayout></ProtectedRoute>} />
+              <Route path="/profile" element={<ProtectedRoute><AppLayout><ProfilePage /></AppLayout></ProtectedRoute>} />
               <Route path="/branches" element={<ProtectedRoute centralAdminOnly><AppLayout><BranchesPage /></AppLayout></ProtectedRoute>} />
               <Route path="/branches/create" element={<ProtectedRoute centralAdminOnly><AppLayout><CreateBranchPage /></AppLayout></ProtectedRoute>} />
               <Route path="/branches/:id/budget" element={<ProtectedRoute centralAdminOnly><AppLayout><ManageBranchBudgetPage /></AppLayout></ProtectedRoute>} />

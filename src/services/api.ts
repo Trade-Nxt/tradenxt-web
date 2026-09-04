@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { useAuthStore, getCognitoToken } from '@/stores/authStore'
+import { useAuthStore } from '@/stores/authStore'
 
 // Environment-based API URL configuration
 const getBaseURL = () => {
@@ -14,8 +14,12 @@ const api = axios.create({
   timeout: 10000
 })
 
-api.interceptors.request.use(async (config) => {
-  const token = await getCognitoToken()
+api.interceptors.request.use((config) => {
+  // Try Zustand store first, fall back to localStorage/sessionStorage
+  let token = useAuthStore.getState().token
+  if (!token) {
+    token = sessionStorage.getItem('authToken') || localStorage.getItem('authToken')
+  }
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
@@ -27,8 +31,11 @@ api.interceptors.response.use(
   async (error) => {
     if (error.response?.status === 401) {
       const url = error.config?.url || ''
-      if (!url.includes('/auth/login') && !url.includes('/auth/me') && !url.includes('/auth/change-password')) {
+      // Don't auto-logout for login or /auth/me calls — /auth/me can fail
+      // if the token was just set and hasn't propagated yet
+      if (!url.includes('/auth/login') && !url.includes('/auth/me')) {
         useAuthStore.getState().logout()
+        window.location.href = import.meta.env.VITE_LOGIN_URL || 'http://localhost:5175'
       }
     }
     return Promise.reject(error)
