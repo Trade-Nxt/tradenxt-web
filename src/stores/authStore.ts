@@ -1,7 +1,16 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { authService } from '@/services/auth.service'
+import { fetchAuthSession, signOut } from 'aws-amplify/auth'
 import api from '@/services/api'
+
+export const getCognitoToken = async (): Promise<string | null> => {
+  try {
+    const session = await fetchAuthSession()
+    return session.tokens?.accessToken?.toString() ?? null
+  } catch {
+    return null
+  }
+}
 
 interface User {
   id: string
@@ -25,9 +34,7 @@ interface User {
 
 interface AuthState {
   user: User | null
-  token: string | null
   isAuthenticated: boolean
-  login: (email: string, password: string, loginType?: string) => Promise<void>
   logout: () => void
   refreshBYVStatus: () => Promise<void>
   isCentralAdmin: () => boolean
@@ -36,7 +43,6 @@ interface AuthState {
   canManageBranches: () => boolean
   canApprove: () => boolean
   isBYVEnabled: () => boolean
-  // Legacy aliases for backward compatibility
   isMainAdmin: () => boolean
   isBranchUser: () => boolean
 }
@@ -45,45 +51,15 @@ export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
       user: null,
-      token: null,
       isAuthenticated: false,
-      
-      login: async (email: string, password: string, loginType?: string) => {
-        try {
-          const response = await authService.login({ email, password, loginType })
-          const user = response.data.user
-          const token = response.data.accessToken || response.data.token
-          localStorage.setItem('authToken', token)
-          sessionStorage.setItem('authToken', token)
-          set({
-            user: {
-              ...user,
-              userType: user.userType || user.role,
-              branchId: user.branchId || null,
-              canApproveOrders: user.canApproveOrders || false,
-              canCreateBranches: user.canCreateBranches || false,
-              byvEnabled: user.byvEnabled || false,
-              companyName: user.companyName || null,
-              branchName: user.branchName || null,
-              clientHandle: user.clientHandle || null,
-              logoUrl: user.logoUrl || null
-            },
-            token,
-            isAuthenticated: true
-          })
-        } catch (error) {
-          throw error
-        }
-      },
-      
+
       logout: () => {
         const role = useAuthStore.getState().user?.role
+        signOut().catch(() => {})
         sessionStorage.removeItem('auth-storage')
-        sessionStorage.removeItem('authToken')
         localStorage.removeItem('auth-storage')
-        localStorage.removeItem('authToken')
         localStorage.removeItem('user')
-        set({ user: null, token: null, isAuthenticated: false })
+        set({ user: null, isAuthenticated: false })
         const loginUrl = import.meta.env.VITE_LOGIN_URL || 'http://localhost:5175'
         const loginType = role === 'central_admin' ? 'central' : role === 'branch_admin' ? 'branch' : 'cxo'
         window.location.href = `${loginUrl}/client-login?loginType=${loginType}`

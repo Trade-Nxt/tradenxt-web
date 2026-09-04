@@ -1,9 +1,19 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
+import { Amplify } from 'aws-amplify'
 import { processIncomingToken } from './utils/processToken'
 import App from './App.tsx'
 import './index.css'
+
+Amplify.configure({
+  Auth: {
+    Cognito: {
+      userPoolId: import.meta.env.VITE_WEB_COGNITO_USER_POOL_ID,
+      userPoolClientId: import.meta.env.VITE_WEB_COGNITO_CLIENT_ID,
+    },
+  },
+})
 
 console.log('[main.tsx] Script executing. URL:', window.location.href)
 
