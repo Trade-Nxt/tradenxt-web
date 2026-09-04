@@ -14,14 +14,13 @@ import awsLogo from '@/assets/aws-logo.webp';
 import api from '@/services/api';
 import { orderService } from '@/services/orderService';
 import HelpSupportModal from '@/components/HelpSupportModal';
-// import ChatWidget from '@/components/ChatWidget';
+import ChatWidget from '@/components/ChatWidget';
 
 interface DashboardLayoutProps {
   children: ReactNode;
 }
 
 const UPCOMING_FEATURES = [
-  'AI Chatbot',
   'AI Document Verification',
 ];
 
@@ -64,7 +63,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     ] : []),
     { name: 'Analytics', href: '/analytics', icon: TrendingUp },
     { name: 'My Rate Cards', href: '/my-rate-cards', icon: IndianRupee },
-    // { name: 'ProcurAI', href: '/chat', icon: Sparkles },
+    { name: 'NexBot', href: '/chat', icon: Sparkles },
   ];
 
   const isBranchCentralAdmin = isCentralAdmin() && !!user?.branchId;
@@ -690,7 +689,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         </footer>
       </div>
       <HelpSupportModal open={showHelpModal} onClose={() => setShowHelpModal(false)} />
-      {/* {!chatPageActive && <ChatWidget />} */}
+      {location.pathname !== '/chat' && <ChatWidget />}
     </div>
   );
 }
