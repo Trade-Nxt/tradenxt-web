@@ -1,15 +1,19 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { fetchAuthSession, signOut } from 'aws-amplify/auth'
+import { signOut } from 'aws-amplify/auth'
 import api from '@/services/api'
 
 export const getCognitoToken = async (): Promise<string | null> => {
-  try {
-    const session = await fetchAuthSession()
-    return session.tokens?.accessToken?.toString() ?? null
-  } catch {
-    return null
+  // Use server JWT stored after cognitoLogin exchange
+  const stored = sessionStorage.getItem('auth-storage') || localStorage.getItem('auth-storage')
+  if (stored) {
+    try {
+      const parsed = JSON.parse(stored)
+      const token = parsed?.state?.token
+      if (token) return token
+    } catch { /* fall through */ }
   }
+  return null
 }
 
 interface User {

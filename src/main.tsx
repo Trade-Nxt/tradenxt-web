@@ -9,8 +9,8 @@ import './index.css'
 Amplify.configure({
   Auth: {
     Cognito: {
-      userPoolId: import.meta.env.VITE_WEB_COGNITO_USER_POOL_ID,
-      userPoolClientId: import.meta.env.VITE_WEB_COGNITO_CLIENT_ID,
+      userPoolId: import.meta.env.VITE_COGNITO_USER_POOL_ID,
+      userPoolClientId: import.meta.env.VITE_COGNITO_CLIENT_ID,
     },
   },
 })

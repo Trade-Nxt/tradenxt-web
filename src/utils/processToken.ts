@@ -1,14 +1,13 @@
-// Processes user data from URL and writes to storage so Zustand hydrates correctly.
-// Token is no longer stored here — Amplify manages the Cognito session internally.
+// Processes user data and server JWT from URL, writes to storage so Zustand hydrates correctly.
 import { useAuthStore } from '../stores/authStore'
 
 export function processIncomingToken(): boolean {
   const params = new URLSearchParams(window.location.search)
   const role = params.get('role')
   const userParam = params.get('user')
+  const token = params.get('token') // server JWT passed from login portal
 
   if (!userParam && !role) {
-    // No incoming data — check if auth already exists (page refresh)
     const existing = sessionStorage.getItem('auth-storage') || localStorage.getItem('auth-storage')
     return !!existing
   }
@@ -26,9 +25,9 @@ export function processIncomingToken(): boolean {
   }
   if (!userData) return false
 
-  // Write user to storage in zustand persist format — no token
+  // Write user + server JWT to storage in zustand persist format
   const authState = {
-    state: { user: userData, isAuthenticated: true },
+    state: { user: userData, isAuthenticated: true, token: token || null },
     version: 0
   }
 
@@ -37,8 +36,6 @@ export function processIncomingToken(): boolean {
     localStorage.removeItem('auth-storage')
     sessionStorage.setItem('auth-storage', JSON.stringify(authState))
     localStorage.setItem('user', JSON.stringify(userData))
-
-    // Update live Zustand store
     useAuthStore.setState({ user: userData, isAuthenticated: true })
   } catch {
     return false
