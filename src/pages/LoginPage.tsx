@@ -167,7 +167,11 @@ export default function LoginPage() {
                   </button>
                 </div>
                 <div className="text-right">
-                  <button type="button" className="text-[#535862] text-xs font-normal leading-[18px] hover:underline">
+                  <button
+                    type="button"
+                    onClick={() => alert('Please contact your administrator to reset your password.')}
+                    className="text-[#535862] text-xs font-normal leading-[18px] hover:underline"
+                  >
                     Forgot Password?
                   </button>
                 </div>
@@ -220,7 +224,12 @@ export default function LoginPage() {
             {/* Sign Up Link */}
             <p className="text-xs leading-[18px]">
               <span className="text-[#1A1A1A] font-normal">New to TradeNXT ™? </span>
-              <button className="text-primary font-semibold hover:underline">Sign up</button>
+              <a
+                href={`${import.meta.env.VITE_LOGIN_URL || 'http://localhost:5175'}/client-login`}
+                className="text-primary font-semibold hover:underline"
+              >
+                Contact your administrator
+              </a>
             </p>
           </div>
         </div>

@@ -136,6 +136,21 @@ export const useAuthStore = create<AuthState>()(
         return state.user?.byvEnabled === true
       }
     }),
-    { name: 'auth-storage', storage: { getItem: (k) => { const v = sessionStorage.getItem(k); return v ? JSON.parse(v) : null }, setItem: (k, v) => sessionStorage.setItem(k, JSON.stringify(v)), removeItem: (k) => sessionStorage.removeItem(k) } }
+    { name: 'auth-storage', storage: {
+      getItem: (k) => {
+        // Try sessionStorage first (current tab), fall back to localStorage (cross-tab)
+        const v = sessionStorage.getItem(k) || localStorage.getItem(k);
+        return v ? JSON.parse(v) : null;
+      },
+      setItem: (k, v) => {
+        const s = JSON.stringify(v);
+        sessionStorage.setItem(k, s);
+        localStorage.setItem(k, s);
+      },
+      removeItem: (k) => {
+        sessionStorage.removeItem(k);
+        localStorage.removeItem(k);
+      }
+    } }
   )
 )

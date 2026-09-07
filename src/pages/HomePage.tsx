@@ -333,7 +333,7 @@ export default function HomePage() {
   const hour = now.getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const greetEmoji = hour < 12 ? '☀️' : hour < 17 ? '⚡' : '🌙';
-  const firstName = user?.name?.split(' ')[0] || user?.email?.split('@')[0] || 'there';
+  const firstName = user?.firstName || user?.email?.split('@')[0] || 'there';
   const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
   const dateStr = now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
 
