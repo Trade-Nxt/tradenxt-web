@@ -33,32 +33,17 @@ export function processIncomingToken(): boolean {
 
   try {
     const serialized = JSON.stringify(authState)
-    localStorage.removeItem('auth-storage')
     localStorage.setItem('auth-storage', serialized)
     localStorage.setItem('authToken', token)
     sessionStorage.setItem('auth-storage', serialized)
     sessionStorage.setItem('authToken', token)
     if (userData) localStorage.setItem('user', JSON.stringify(userData))
-
-    // Update the live Zustand in-memory store directly
     useAuthStore.setState({ token, user: userData, isAuthenticated: true })
   } catch {
     return false
   }
 
-  // Redirect to /{clientHandle}/home
-  const handle = userData?.clientHandle
-  const homePath = handle ? `/${handle}/home` : '/home'
-  window.history.replaceState({}, document.title, homePath)
-
-  // If there's a clientHandle, the basename needs to be /{handle}.
-  // Since getBasename() ran before this function wrote to storage, the
-  // BrowserRouter was initialized with basename=''. Do a hard reload so
-  // main.tsx re-runs with the correct basename derived from storage.
-  if (handle) {
-    window.location.replace(homePath)
-    return true
-  }
-
+  // Strip query params, keep the current pathname (already /{clientHandle}/home)
+  window.history.replaceState({}, document.title, window.location.pathname)
   return true
 }

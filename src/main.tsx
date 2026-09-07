@@ -14,7 +14,7 @@ function getBasename(): string {
   const path = window.location.pathname
   if (path.startsWith('/cxodashboard') || path.startsWith('/customerdashboard')) return ''
   try {
-    const stored = sessionStorage.getItem('auth-storage') || localStorage.getItem('auth-storage')
+    const stored = localStorage.getItem('auth-storage') || sessionStorage.getItem('auth-storage')
     if (stored) {
       const parsed = JSON.parse(stored)
       const handle = parsed?.state?.user?.clientHandle
