@@ -43,7 +43,17 @@ export function processIncomingToken(): boolean {
     return false
   }
 
-  // Strip query params, keep the current pathname (already /{clientHandle}/home)
-  window.history.replaceState({}, document.title, window.location.pathname)
+  // Strip query params and navigate to the correct path
+  const handle = userData?.clientHandle
+  const homePath = handle ? `/${handle}/home` : '/home'
+
+  if (handle) {
+    // Hard replace to /{clientHandle}/home — storage is already written so
+    // getBasename() will return the correct basename on the next load.
+    window.location.replace(homePath)
+    return true
+  }
+
+  window.history.replaceState({}, document.title, homePath)
   return true
 }
