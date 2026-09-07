@@ -54,7 +54,10 @@ function App() {
   const { isAuthenticated, checkAuth } = useAuthStore()
 
   useEffect(() => {
+    console.log('[App] mounted, calling checkAuth')
+    console.log('[App] store state:', useAuthStore.getState().isInitialized, useAuthStore.getState().isAuthenticated)
     checkAuth()
+    console.log('[App] after checkAuth:', useAuthStore.getState().isInitialized, useAuthStore.getState().isAuthenticated)
   }, [])
 
   return (

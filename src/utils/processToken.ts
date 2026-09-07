@@ -40,12 +40,13 @@ export function processIncomingToken(): boolean {
     if (userData) localStorage.setItem('user', JSON.stringify(userData))
     // Set isInitialized: true so ProtectedRoute doesn't block on first render
     useAuthStore.setState({ token, user: userData, isAuthenticated: true, isInitialized: true })
-  } catch {
+    console.log('[processToken] state set:', useAuthStore.getState().isInitialized, useAuthStore.getState().isAuthenticated)
+  } catch (e) {
+    console.error('[processToken] failed:', e)
     return false
   }
 
-  // Write to storage and stay on current path — no redirect needed
-  // BrowserRouter uses empty basename; clientHandle is stored in state only
+  console.log('[processToken] replaceState to /home')
   window.history.replaceState({}, document.title, '/home')
   return true
 }
