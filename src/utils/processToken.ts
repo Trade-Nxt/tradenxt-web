@@ -38,7 +38,8 @@ export function processIncomingToken(): boolean {
     sessionStorage.setItem('auth-storage', serialized)
     sessionStorage.setItem('authToken', token)
     if (userData) localStorage.setItem('user', JSON.stringify(userData))
-    useAuthStore.setState({ token, user: userData, isAuthenticated: true })
+    // Set isInitialized: true so ProtectedRoute doesn't block on first render
+    useAuthStore.setState({ token, user: userData, isAuthenticated: true, isInitialized: true })
   } catch {
     return false
   }

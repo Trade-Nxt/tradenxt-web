@@ -39,6 +39,8 @@ interface User {
 interface AuthState {
   user: User | null
   isAuthenticated: boolean
+  isInitialized: boolean
+  checkAuth: () => void
   logout: () => void
   refreshBYVStatus: () => Promise<void>
   isCentralAdmin: () => boolean
@@ -56,6 +58,26 @@ export const useAuthStore = create<AuthState>()(
     (set) => ({
       user: null,
       isAuthenticated: false,
+      isInitialized: false,
+
+      checkAuth: () => {
+        // If already initialized (e.g. by processToken.ts), do nothing
+        const current = useAuthStore.getState()
+        if (current.isInitialized) return
+        // Check storage for existing auth state
+        const stored = localStorage.getItem('auth-storage') || sessionStorage.getItem('auth-storage')
+        if (stored) {
+          try {
+            const parsed = JSON.parse(stored)
+            const state = parsed?.state
+            if (state?.token && state?.isAuthenticated && state?.user) {
+              set({ user: state.user, isAuthenticated: true, isInitialized: true })
+              return
+            }
+          } catch { /* fall through */ }
+        }
+        set({ isInitialized: true })
+      },
 
       logout: () => {
         const role = useAuthStore.getState().user?.role
@@ -136,7 +158,9 @@ export const useAuthStore = create<AuthState>()(
         return state.user?.byvEnabled === true
       }
     }),
-    { name: 'auth-storage', storage: {
+    { name: 'auth-storage',
+      partialize: (state) => ({ user: state.user, isAuthenticated: state.isAuthenticated, token: (state as any).token }),
+      storage: {
       getItem: (k) => {
         // Try sessionStorage first (current tab), fall back to localStorage (cross-tab)
         const v = sessionStorage.getItem(k) || localStorage.getItem(k);

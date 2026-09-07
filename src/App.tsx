@@ -1,5 +1,5 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import NavigationProgress from '@/components/NavigationProgress'
 import LoginPage from '@/pages/LoginPage'
 import HomePage from '@/pages/HomePage'
@@ -45,73 +45,17 @@ import CustomerDashboardPage from '@/pages/CustomerDashboardPage'
 import DashboardLayout from '@/components/layout/DashboardLayout'
 import { useAuthStore } from '@/stores/authStore'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
-import api from '@/services/api'
 
 function AppLayout({ children }: { children: React.ReactNode }) {
   return <DashboardLayout>{children}</DashboardLayout>
 }
 
 function App() {
-  const { isAuthenticated, user } = useAuthStore()
-  const [hydrated, setHydrated] = useState(false)
+  const { isAuthenticated, checkAuth } = useAuthStore()
 
-  // Ingest token from URL when arriving from tradenxt-login
-  // NOTE: processToken.ts already handles this before React renders.
-  // This useEffect only handles the edge case where the store needs updating
-  // after hydration without clobbering the pathname (which has the handle prefix).
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const tokenFromUrl = params.get('token')
-    if (tokenFromUrl) {
-      const userParam = params.get('user')
-      let userData: any = null
-      if (userParam) {
-        try {
-          userData = JSON.parse(atob(userParam))
-        } catch {
-          // malformed base64 or JSON — proceed without user data
-        }
-      }
-      localStorage.setItem('authToken', tokenFromUrl)
-      useAuthStore.setState({
-        token: tokenFromUrl,
-        isAuthenticated: true,
-        ...(userData ? { user: userData } : {})
-      })
-      // Strip query params but preserve the pathname (which contains the handle prefix)
-      const cleanUrl = window.location.pathname
-      window.history.replaceState({}, document.title, cleanUrl)
-    }
+    checkAuth()
   }, [])
-
-  // Wait for zustand to hydrate from localStorage
-  useEffect(() => {
-    const unsub = useAuthStore.persist.onFinishHydration(() => {
-      setHydrated(true)
-    })
-    // If already hydrated
-    if (useAuthStore.persist.hasHydrated()) {
-      setHydrated(true)
-    }
-    return unsub
-  }, [])
-
-  // Fetch full user profile if authenticated but user data is incomplete
-  useEffect(() => {
-    if (!hydrated) return
-    const state = useAuthStore.getState()
-    if (state.isAuthenticated && state.token && (!state.user?.email)) {
-      api.get('/auth/me').then(res => {
-        const freshUser = res.data.user
-        if (freshUser) useAuthStore.setState({ user: freshUser })
-      }).catch(() => {})
-    }
-  }, [hydrated])
-
-  // Don't render routes until hydration is complete
-  if (!hydrated) {
-    return null
-  }
 
   return (
     <>
