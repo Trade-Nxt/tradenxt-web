@@ -44,5 +44,15 @@ export function processIncomingToken(): boolean {
   const handle = userData?.clientHandle
   const homePath = handle ? `/${handle}/home` : '/home'
   window.history.replaceState({}, document.title, homePath)
+
+  // If there's a clientHandle, the basename needs to be /{handle}.
+  // Since getBasename() ran before this function wrote to storage, the
+  // BrowserRouter was initialized with basename=''. Do a hard reload so
+  // main.tsx re-runs with the correct basename derived from storage.
+  if (handle) {
+    window.location.replace(homePath)
+    return true
+  }
+
   return true
 }
