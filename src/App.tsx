@@ -103,15 +103,7 @@ function App() {
     if (state.isAuthenticated && state.token && (!state.user?.email)) {
       api.get('/auth/me').then(res => {
         const freshUser = res.data.user
-        if (freshUser) {
-          useAuthStore.setState({ user: freshUser })
-          // If basename was '' (no clientHandle at render time) but we now have one,
-          // reload to the correct prefixed URL so BrowserRouter picks up the right basename.
-          const currentHandle = useAuthStore.getState().user?.clientHandle
-          if (currentHandle && !window.location.pathname.startsWith(`/${currentHandle}`)) {
-            window.location.replace(`/${currentHandle}/home`)
-          }
-        }
+        if (freshUser) useAuthStore.setState({ user: freshUser })
       }).catch(() => {})
     }
   }, [hydrated])
