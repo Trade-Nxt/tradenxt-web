@@ -610,6 +610,9 @@ function CXOClientDashboardInner() {
         (liveData?.branches[liveBranchIdx]?.stats.categories ?? []).map((c: any) => c.name)
       ))]
 
+  // ── All-view includes HQ as a branch ──
+  const allBranches = liveData ? [hqBranch, ...liveData.branches] : []
+
   if (liveLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: '#f8fafc', fontFamily: "'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif" }}>
@@ -659,7 +662,7 @@ function CXOClientDashboardInner() {
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0 border border-white shadow-sm" style={{ background: '#fff' }}>
               {liveData?.company.logoUrl
-                ? <img src={liveData.company.logoUrl} alt={liveData.company.companyName} style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '3px' }} />
+                ? <img src={liveData.company.logoUrl} alt={liveData.company.companyName} style={{ width: '100%', height: '100%', objectFit: 'cover', padding: 0 }} />
                 : <BranchInitials name={liveData?.company.companyName ?? CONFIG.companyName} size={40} accent={TRADENXT_CYAN} />
               }
             </div>
@@ -702,7 +705,7 @@ function CXOClientDashboardInner() {
           >
             <span className="w-8 h-8 rounded-lg flex-shrink-0 overflow-hidden shadow-sm" style={{ border: `1px solid ${TRADENXT_CYAN}40`, background: '#fff' }}>
               {liveData?.company.logoUrl
-                ? <img src={liveData.company.logoUrl} alt={liveData.company.companyName} style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '3px' }} />
+                ? <img src={liveData.company.logoUrl} alt={liveData.company.companyName} style={{ width: '100%', height: '100%', objectFit: 'cover', padding: 0 }} />
                 : <BranchInitials name={liveData?.company.companyName ?? CONFIG.companyName} size={32} accent={TRADENXT_CYAN} />
               }
             </span>
@@ -825,7 +828,7 @@ function CXOClientDashboardInner() {
           <div className="flex items-center gap-2.5 px-2 py-1.5 rounded-xl">
             <div className="w-8 h-8 rounded-lg overflow-hidden flex-shrink-0 shadow-sm" style={{ border: '1px solid rgba(0,0,0,0.08)', background: '#fff' }}>
               {liveData?.company.logoUrl
-                ? <img src={liveData.company.logoUrl} alt={liveData.company.companyName} style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '2px' }} />
+                ? <img src={liveData.company.logoUrl} alt={liveData.company.companyName} style={{ width: '100%', height: '100%', objectFit: 'cover', padding: 0 }} />
                 : <BranchInitials name={liveData?.company.companyName ?? CONFIG.companyName} size={32} accent={TRADENXT_CYAN} />
               }
             </div>
@@ -871,7 +874,7 @@ function CXOClientDashboardInner() {
               style={{ borderColor: isAll ? 'rgba(255,255,255,0.5)' : buBorder, background: '#fff' }}>
               {isAll
                 ? liveData?.company.logoUrl
-                  ? <img src={liveData.company.logoUrl} alt={liveData.company.companyName} style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '4px' }} />
+                  ? <img src={liveData.company.logoUrl} alt={liveData.company.companyName} style={{ width: '100%', height: '100%', objectFit: 'cover', padding: 0 }} />
                   : <BranchInitials name={liveData?.company.companyName ?? CONFIG.companyName} size={56} accent={g4sPal.accent} />
                 : isHQ
                 ? <div style={{ width: '100%', height: '100%', background: HQ_PALETTE.accent, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -1045,7 +1048,7 @@ function CXOClientDashboardInner() {
                     style={{ border: `1.5px solid ${isActive ? kPal.accent : 'rgba(0,0,0,0.1)'}`, background: k === 'all' ? '#fff' : kPal.accent }}>
                     {k === 'all'
                       ? liveData?.company.logoUrl
-                        ? <img src={liveData.company.logoUrl} alt={label} style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '2px' }} />
+                        ? <img src={liveData.company.logoUrl} alt={label} style={{ width: '100%', height: '100%', objectFit: 'cover', padding: 0 }} />
                         : <BranchInitials name={label} size={26} accent={g4sPal.accent} />
                       : k === 'hq'
                       ? <img src={headquarterLogo} alt={label} style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '2px' }} />
@@ -1091,7 +1094,7 @@ function CXOClientDashboardInner() {
               const pendingApprovals = cs?.pendingApprovals ?? 0
               const totalOrders = cs?.totalOrders ?? 0
               const overBudget = totalSpend > budgetAllocated
-              const overBudgetBranches = (liveData?.branches ?? []).filter(b => b.stats.budget.used > b.stats.budget.allocated).length
+              const overBudgetBranches = allBranches.filter(b => b.stats.budget.used > b.stats.budget.allocated).length
 
               const heroCards = [
                 {
@@ -1369,7 +1372,7 @@ function CXOClientDashboardInner() {
           {(() => {
             // ── BRANCH VIEW: Section 2 ──
             if (isAll) {
-              const buList = (liveData?.branches ?? []).map((branch, i) => {
+              const buList = allBranches.map((branch, i) => {
                 const kPal = getLiveBranchPalette(i)
                 const b = branch.stats.budget.allocated
                 const s = branch.stats.totalSpend
@@ -1499,7 +1502,7 @@ function CXOClientDashboardInner() {
                           approved: '#3b82f6', shipped: '#8b5cf6', invoiced: '#6366f1',
                           delivered: '#22c55e', completed: '#0891b2', cancelled: '#dc2626', draft: '#94a3b8',
                         }
-                        const branches = liveData?.branches ?? []
+                        const branches = allBranches
                         const totalOrders = liveData?.companyStats.totalOrders ?? 0
                         if (!branches.length) return <p className="text-[11px] text-gray-400">No order data</p>
 
@@ -1589,7 +1592,7 @@ function CXOClientDashboardInner() {
                       <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-100 p-5 shadow-sm flex flex-col gap-3 h-full">
                         <h3 className="text-sm font-bold text-gray-900">Branch Wallet Balances</h3>
                         <div className="flex-1 space-y-2 overflow-y-auto">
-                          {(liveData.branches ?? []).map((branch, i) => {
+                          {allBranches.map((branch, i) => {
                             const balance = branch.wallet?.balance ?? 0
                             const hold = branch.wallet?.holdAmount ?? 0
                             const kPal = getLiveBranchPalette(i)
@@ -1617,7 +1620,7 @@ function CXOClientDashboardInner() {
                     <span className="text-[11px] text-gray-400">Hover for breakdown</span>
                   </div>
                   <div className="space-y-3">
-                    {(liveData?.branches ?? []).map((branch, bi) => {
+                    {allBranches.map((branch, bi) => {
                       const cats = branch.stats.categories ?? []
                       const kPal = getLiveBranchPalette(bi)
                       const CAT_COLORS = [kPal.accent, "#f59e0b", "#8b5cf6", "#06b6d4", "#ef4444", "#10b981", "#f97316", "#6366f1", "#14b8a6", "#ec4899"]
@@ -1805,7 +1808,7 @@ function CXOClientDashboardInner() {
                     <span className="text-[11px] text-gray-400">Paid vs Unpaid</span>
                   </div>
                   <div className="space-y-4">
-                    {(liveData?.branches ?? []).map((branch, i) => {
+                    {allBranches.map((branch, i) => {
                       const inv = branch.stats.invoices
                       const totalInv = inv?.totalAmount || 0
                       const paidInv = inv?.paidAmount || 0
@@ -1946,7 +1949,7 @@ function CXOClientDashboardInner() {
                       {(liveData?.recentOrders ?? []).map((order, i) => {
                         const statusColors: Record<string,string> = { delivered:'#059669', pending_approval:'#f97316', processing:'#f59e0b', shipped:'#8b5cf6', cancelled:'#e25759', approved:'#3b82f6' }
                         const statusColor = statusColors[order.status] ?? '#94a3b8'
-                        const branchIdx = (liveData?.branches ?? []).findIndex(b => b.branchName === order.branchName)
+                        const branchIdx = allBranches.findIndex(b => b.branchName === order.branchName)
                         const color = branchIdx >= 0 ? getBranchColor(branchIdx) : '#94a3b8'
                         return (
                           <div key={i} className="flex items-center gap-3 p-2.5 rounded-xl bg-gray-50 border border-gray-100">

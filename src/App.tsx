@@ -39,7 +39,7 @@ import VendorConfigurationsPage from '@/pages/VendorConfigurationsPage'
 import VendorApprovalQueuePage from '@/pages/VendorApprovalQueuePage'
 import VendorOnboardingRequestsPage from '@/pages/VendorOnboardingRequestsPage'
 import RateCardApprovalsPage from '@/pages/RateCardApprovalsPage'
-import CXOClientDemo from '@/pages/CXOClientDemo'
+import CXODemo from '@/pages/CXODemo'
 import CXOClientDashboard from '@/pages/CXOClientDashboard'
 import CustomerDashboardPage from '@/pages/CustomerDashboardPage'
 import DashboardLayout from '@/components/layout/DashboardLayout'
@@ -67,7 +67,7 @@ function App() {
         <Route path="/invoices/:id/print" element={<InvoicePrintPage />} />
 
         {/* Standalone CXO/Customer dashboards — no auth, no hydration needed */}
-        <Route path="/cxodashboard" element={<CXOClientDemo />} />
+        <Route path="/cxodemo" element={<CXODemo />} />
         <Route path="/customerdashboard" element={<CustomerDashboardPage />} />
         <Route path="/cxoclientdashboard" element={<CXOClientDashboard />} />
         <Route path="/:clientHandle/cxoclientdashboard" element={<CXOClientDashboard />} />

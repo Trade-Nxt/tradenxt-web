@@ -17,10 +17,18 @@ export default function LoginPage() {
   const { login } = useAuthStore()
   const navigate = useNavigate()
 
+  const DEMO_CREDENTIALS = { email: 'cxo@tradenxt.in', password: 'password123' }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
     setError('')
+
+    if (formData.email === DEMO_CREDENTIALS.email && formData.password === DEMO_CREDENTIALS.password) {
+      setLoading(false)
+      navigate('/cxodemo')
+      return
+    }
 
     try {
       await login(formData.email, formData.password, loginType)
