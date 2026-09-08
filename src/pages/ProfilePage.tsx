@@ -109,13 +109,20 @@ export default function ProfilePage() {
     }
     setPwSaving(true)
     try {
+      // Get Cognito access token from active session
+      const { fetchAuthSession } = await import('aws-amplify/auth')
+      const session = await fetchAuthSession()
+      const cognitoAccessToken = session.tokens?.accessToken?.toString()
+      if (!cognitoAccessToken) {
+        setPwError('Session expired. Please log in again.'); return
+      }
       await api.post('/auth/change-password', {
         currentPassword: pwForm.currentPassword,
-        newPassword: pwForm.newPassword
+        newPassword: pwForm.newPassword,
+        cognitoAccessToken,
       })
       setPwSuccess('Password changed successfully')
       setPwForm({ currentPassword: '', newPassword: '' })
-      setTimeout(() => setShowChangePw(false), 2000)
     } catch (err: any) {
       setPwError(err.response?.data?.error || 'Failed to change password')
     } finally { setPwSaving(false) }
