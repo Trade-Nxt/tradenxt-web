@@ -116,7 +116,9 @@ export default function ProfilePage() {
       setPwSuccess('Password changed successfully')
       setPwForm({ currentPassword: '', newPassword: '' })
     } catch (err: any) {
-      setPwError(err.response?.data?.error || 'Failed to change password')
+      const data = err.response?.data
+      const detail = data?.details?.[0]?.message || data?.error || 'Failed to change password'
+      setPwError(detail)
     } finally { setPwSaving(false) }
   }
 
