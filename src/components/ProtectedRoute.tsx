@@ -16,8 +16,6 @@ export function ProtectedRoute({
 }: ProtectedRouteProps) {
   const { isAuthenticated, isInitialized, user, isCentralAdmin, isBranchAdmin } = useAuthStore()
 
-  console.log('[ProtectedRoute] isInitialized:', isInitialized, 'isAuthenticated:', isAuthenticated)
-
   if (!isInitialized) return null
 
   if (!isAuthenticated) {

@@ -15,7 +15,7 @@ const api = axios.create({
 })
 
 api.interceptors.request.use((config) => {
-  // Try Zustand store first, fall back to localStorage/sessionStorage
+  // Try Zustand store first, fall back to localStorage
   let token = useAuthStore.getState().token
   if (!token) {
     token = sessionStorage.getItem('authToken') || localStorage.getItem('authToken')
@@ -33,7 +33,7 @@ api.interceptors.response.use(
       const url = error.config?.url || ''
       // Don't auto-logout for login or /auth/me calls — /auth/me can fail
       // if the token was just set and hasn't propagated yet
-      if (!url.includes('/auth/login') && !url.includes('/auth/me')) {
+      if (!url.includes('/auth/login') && !url.includes('/auth/me') && !url.includes('/auth/change-password')) {
         useAuthStore.getState().logout()
         window.location.href = import.meta.env.VITE_LOGIN_URL || 'http://localhost:5175'
       }
