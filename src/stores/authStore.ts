@@ -29,7 +29,7 @@ interface AuthState {
   isAuthenticated: boolean
   isInitialized: boolean
   login: (email: string, password: string, loginType?: string) => Promise<void>
-  logout: () => void
+  logout: () => Promise<void>
   checkAuth: () => void
   refreshBYVStatus: () => Promise<void>
   isCentralAdmin: () => boolean
@@ -80,8 +80,11 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
-      logout: () => {
-        const role = useAuthStore.getState().user?.role
+          logout: async () => {
+        const { role } = useAuthStore.getState().user || {}
+        try {
+          await api.post('/auth/logout')
+        } catch { /* non-fatal */ }
         sessionStorage.removeItem('auth-storage')
         sessionStorage.removeItem('authToken')
         localStorage.removeItem('auth-storage')
