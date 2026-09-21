@@ -22,6 +22,7 @@ interface DashboardLayoutProps {
 
 const UPCOMING_FEATURES = [
   'AI Document Verification',
+  'Smart Spend Analytics',
 ];
 
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
