@@ -111,13 +111,14 @@ export default function ProfilePage() {
     try {
       await api.post('/auth/change-password', {
         currentPassword: pwForm.currentPassword,
-        newPassword: pwForm.newPassword
+        newPassword: pwForm.newPassword,
       })
       setPwSuccess('Password changed successfully')
       setPwForm({ currentPassword: '', newPassword: '' })
-      setTimeout(() => setShowChangePw(false), 2000)
     } catch (err: any) {
-      setPwError(err.response?.data?.error || 'Failed to change password')
+      const data = err.response?.data
+      const detail = data?.details?.[0]?.message || data?.error || 'Failed to change password'
+      setPwError(detail)
     } finally { setPwSaving(false) }
   }
 

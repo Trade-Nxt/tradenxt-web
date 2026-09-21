@@ -10,11 +10,9 @@ interface EditUserForm {
   firstName: string;
   lastName: string;
   phone: string;
-  password: string;
-  changePassword: boolean;
 }
 
-const emptyAddForm = { firstName: '', lastName: '', email: '', contactNo: '', password: '', role: 'central_admin' };
+const emptyAddForm = { firstName: '', lastName: '', email: '', contactNo: '', role: 'central_admin' };
 
 export default function ManageUsersPage() {
   const { notify, NotificationBanner } = useNotification();
@@ -29,7 +27,7 @@ export default function ManageUsersPage() {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [userToDelete, setUserToDelete] = useState<any>(null);
   const [editForm, setEditForm] = useState<EditUserForm>({
-    firstName: '', lastName: '', phone: '', password: '', changePassword: false,
+    firstName: '', lastName: '', phone: '',
   });
   const [saving, setSaving] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -66,7 +64,7 @@ export default function ManageUsersPage() {
 
   const handleEditUser = (user: any) => {
     setSelectedUser(user);
-    setEditForm({ firstName: user.firstName, lastName: user.lastName, phone: user.phone || '', password: '', changePassword: false });
+    setEditForm({ firstName: user.firstName, lastName: user.lastName, phone: user.phone || '' });
     setShowModal(true);
   };
 
@@ -91,9 +89,6 @@ export default function ManageUsersPage() {
         lastName: editForm.lastName,
         contactNo: editForm.phone,
       };
-      if (editForm.changePassword && editForm.password.length >= 8) {
-        payload.password = editForm.password;
-      }
       const response = await userService.updateUser(selectedUser._id, payload);
       if (response.user) {
         const { updateUser } = useUserStore.getState();
@@ -348,7 +343,6 @@ export default function ManageUsersPage() {
               e.preventDefault();
               setAddError('');
               if (addForm.contactNo.length !== 10) { setAddError('Phone must be exactly 10 digits'); return; }
-              if (addForm.password.length < 8) { setAddError('Password must be at least 8 characters'); return; }
               setAdding(true);
               try {
                 const payload: any = { ...addForm, userType: addForm.role };
@@ -392,13 +386,6 @@ export default function ManageUsersPage() {
                   onChange={(e) => setAddForm({ ...addForm, contactNo: e.target.value.replace(/\D/g, '').slice(0, 10) })}
                   maxLength={10} inputMode="numeric"
                   className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary" placeholder="10-digit number" />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1.5">Password <span className="text-red-400">*</span></label>
-                <input type="password" autoComplete="new-password" required value={addForm.password}
-                  onChange={(e) => setAddForm({ ...addForm, password: e.target.value })}
-                  className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary" placeholder="Min 8 characters" />
               </div>
 
               <div>
@@ -499,32 +486,6 @@ export default function ManageUsersPage() {
                   onChange={e => setEditForm(f => ({...f, phone: e.target.value.replace(/\D/g, '').slice(0, 10)}))}
                   className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300" />
               </div>
-
-              {/* Password */}
-              {!editForm.changePassword ? (
-                <div className="flex items-center justify-between px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg">
-                  <div>
-                    <p className="text-sm font-medium text-slate-700">Password</p>
-                    <p className="text-xs text-slate-400">Already set</p>
-                  </div>
-                  <button type="button" onClick={() => setEditForm(f => ({...f, changePassword: true}))}
-                    className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 border border-indigo-200 bg-white px-3 py-1.5 rounded-lg transition-colors">
-                    Change Password
-                  </button>
-                </div>
-              ) : (
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-medium text-slate-600">New Password</label>
-                    <button type="button" onClick={() => setEditForm(f => ({...f, changePassword: false, password: ''}))}
-                      className="text-xs text-slate-400 hover:text-slate-600">Cancel</button>
-                  </div>
-                  <input type="password" autoComplete="new-password" value={editForm.password}
-                    onChange={e => setEditForm(f => ({...f, password: e.target.value}))}
-                    placeholder="Min 8 characters"
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300" />
-                </div>
-              )}
             </div>
 
             <div className="px-6 py-4 border-t border-slate-100 flex justify-end gap-3">

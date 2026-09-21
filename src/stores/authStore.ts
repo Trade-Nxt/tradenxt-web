@@ -27,8 +27,10 @@ interface AuthState {
   user: User | null
   token: string | null
   isAuthenticated: boolean
+  isInitialized: boolean
   login: (email: string, password: string, loginType?: string) => Promise<void>
-  logout: () => void
+  logout: () => Promise<void>
+  checkAuth: () => void
   refreshBYVStatus: () => Promise<void>
   isCentralAdmin: () => boolean
   isBranchAdmin: () => boolean
@@ -47,7 +49,8 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       token: null,
       isAuthenticated: false,
-      
+      isInitialized: false,
+
       login: async (email: string, password: string, loginType?: string) => {
         try {
           const response = await authService.login({ email, password, loginType })
@@ -69,24 +72,51 @@ export const useAuthStore = create<AuthState>()(
               logoUrl: user.logoUrl || null
             },
             token,
-            isAuthenticated: true
+            isAuthenticated: true,
+            isInitialized: true
           })
         } catch (error) {
           throw error
         }
       },
-      
-      logout: () => {
-        const role = useAuthStore.getState().user?.role
+
+          logout: async () => {
+        const { role } = useAuthStore.getState().user || {}
+        try {
+          await api.post('/auth/logout')
+        } catch { /* non-fatal */ }
         sessionStorage.removeItem('auth-storage')
         sessionStorage.removeItem('authToken')
         localStorage.removeItem('auth-storage')
         localStorage.removeItem('authToken')
         localStorage.removeItem('user')
-        set({ user: null, token: null, isAuthenticated: false })
+        set({ user: null, token: null, isAuthenticated: false, isInitialized: true })
         const loginUrl = import.meta.env.VITE_LOGIN_URL || 'http://localhost:5175'
         const loginType = role === 'central_admin' ? 'central' : role === 'branch_admin' ? 'branch' : 'cxo'
         window.location.href = `${loginUrl}/client-login?loginType=${loginType}`
+      },
+
+      // Reads auth state written by processToken.ts (localStorage) and marks store as initialized
+      checkAuth: () => {
+        const stored = localStorage.getItem('auth-storage')
+        if (stored) {
+          try {
+            const parsed = JSON.parse(stored)
+            const { user, token, isAuthenticated } = parsed?.state || {}
+            if (isAuthenticated && token && user) {
+              set({ user, token, isAuthenticated: true, isInitialized: true })
+              return
+            }
+          } catch { /* fall through */ }
+        }
+        const token = localStorage.getItem('authToken') || sessionStorage.getItem('authToken')
+        if (token) {
+          const userRaw = localStorage.getItem('user')
+          const user = userRaw ? (() => { try { return JSON.parse(userRaw) } catch { return null } })() : null
+          set({ token, isAuthenticated: true, isInitialized: true, ...(user ? { user } : {}) })
+        } else {
+          set({ isInitialized: true })
+        }
       },
 
       // Calls /auth/me to get the live byvEnabled value from DB — used on page load and route changes
@@ -111,29 +141,29 @@ export const useAuthStore = create<AuthState>()(
           }
         } catch { /* silent — don't log out on failure */ }
       },
-      
+
       isCentralAdmin: () => {
         const state = useAuthStore.getState()
         return state.user?.role === 'central_admin'
       },
-      
+
       isBranchAdmin: () => {
         const state = useAuthStore.getState()
         return state.user?.role === 'branch_admin'
       },
-      
+
       canManageBranches: () => {
         const state = useAuthStore.getState()
-        return state.user?.canCreateBranches === true || 
+        return state.user?.canCreateBranches === true ||
                state.user?.role === 'central_admin'
       },
-      
+
       canApprove: () => {
         const state = useAuthStore.getState()
-        return state.user?.canApproveOrders === true || 
+        return state.user?.canApproveOrders === true ||
                state.user?.role === 'central_admin'
       },
-      
+
       // HQ central admin = central_admin with no branchId
       isHQAdmin: () => {
         const state = useAuthStore.getState()
@@ -145,7 +175,7 @@ export const useAuthStore = create<AuthState>()(
         const state = useAuthStore.getState()
         return state.user?.role === 'central_admin' && !state.user?.branchId
       },
-      
+
       isBranchUser: () => {
         const state = useAuthStore.getState()
         return state.user?.role === 'branch_admin'
@@ -156,6 +186,26 @@ export const useAuthStore = create<AuthState>()(
         return state.user?.byvEnabled === true
       }
     }),
-    { name: 'auth-storage', storage: { getItem: (k) => { const v = sessionStorage.getItem(k); return v ? JSON.parse(v) : null }, setItem: (k, v) => sessionStorage.setItem(k, JSON.stringify(v)), removeItem: (k) => sessionStorage.removeItem(k) } }
+    {
+      name: 'auth-storage',
+      storage: {
+        getItem: (k) => {
+          // prefer localStorage (written by processToken.ts on redirect from login)
+          const v = localStorage.getItem(k) || sessionStorage.getItem(k)
+          return v ? JSON.parse(v) : null
+        },
+        setItem: (k, v) => {
+          localStorage.setItem(k, JSON.stringify(v))
+          sessionStorage.setItem(k, JSON.stringify(v))
+        },
+        removeItem: (k) => {
+          localStorage.removeItem(k)
+          sessionStorage.removeItem(k)
+        }
+      },
+      onRehydrateStorage: () => (state) => {
+        if (state) state.isInitialized = true
+      }
+    }
   )
 )

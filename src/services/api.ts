@@ -20,7 +20,6 @@ api.interceptors.request.use((config) => {
   if (!token) {
     token = sessionStorage.getItem('authToken') || localStorage.getItem('authToken')
   }
-  console.log('API Request:', config.method?.toUpperCase(), config.url, 'Token:', token ? `Present (${token.substring(0, 15)}...)` : 'MISSING')
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
@@ -28,17 +27,13 @@ api.interceptors.request.use((config) => {
 })
 
 api.interceptors.response.use(
-  (response) => {
-    console.log('API Response:', response.config.url, 'Status:', response.status)
-    return response
-  },
+  (response) => response,
   async (error) => {
-    console.error('API Error:', error.config?.url, 'Status:', error.response?.status, 'Message:', error.message)
     if (error.response?.status === 401) {
       const url = error.config?.url || ''
       // Don't auto-logout for login or /auth/me calls — /auth/me can fail
       // if the token was just set and hasn't propagated yet
-      if (!url.includes('/auth/login') && !url.includes('/auth/me') && !url.includes('/auth/change-password')) {
+      if (!url.includes('/auth/login') && !url.includes('/auth/me') && !url.includes('/auth/change-password') && !url.includes('/auth/logout')) {
         useAuthStore.getState().logout()
         window.location.href = import.meta.env.VITE_LOGIN_URL || 'http://localhost:5175'
       }

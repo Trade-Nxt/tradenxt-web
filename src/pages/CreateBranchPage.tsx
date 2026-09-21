@@ -440,12 +440,12 @@ function StepLocation({
 
 interface UserEntry {
   firstName: string; lastName: string; email: string;
-  phone: string; password: string; role: 'central_admin' | 'branch_admin';
+  phone: string; role: 'central_admin' | 'branch_admin';
   locationAccess: string;
 }
 
 const emptyUser = (): UserEntry => ({
-  firstName: '', lastName: '', email: '', phone: '', password: '', role: 'central_admin', locationAccess: '',
+  firstName: '', lastName: '', email: '', phone: '', role: 'central_admin', locationAccess: '',
 });
 
 function StepUsers({
@@ -458,8 +458,7 @@ function StepUsers({
   const [showForm, setShowForm] = useState(false);
   const [editingIndex, setEditingIndex] = useState(-1);
   const [form, setForm] = useState<UserEntry>(emptyUser());
-  const [showChangePassword, setShowChangePassword] = useState(false);
-  const [errors, setErrors] = useState<Partial<Record<keyof UserEntry, string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<keyof UserEntry, string>>>({})
 
   const setF = (f: keyof UserEntry, v: string) => {
     setForm(prev => ({ ...prev, [f]: v }));
@@ -472,20 +471,13 @@ function StepUsers({
     if (!form.lastName.trim()) e.lastName = 'Last name is required';
     if (!form.email.trim() || !/^[^@]+@[^@]+\.[^@]+$/.test(form.email)) e.email = 'Valid email is required';
     if (form.phone.length !== 10) e.phone = 'Phone must be exactly 10 digits';
-    const isNew = editingIndex < 0;
-    const changingPw = isNew || showChangePassword;
-    if (changingPw && form.password.length < 8) e.password = 'Password must be at least 8 characters';
     setErrors(e);
     return Object.keys(e).length === 0;
   };
 
   const handleSave = () => {
     if (!validate()) return;
-    const entry: UserEntry = {
-      ...form,
-      locationAccess: locationName,
-      password: (!showChangePassword && editingIndex >= 0) ? users[editingIndex].password : form.password,
-    };
+    const entry: UserEntry = { ...form, locationAccess: locationName };
     if (editingIndex >= 0) {
       const updated = [...users];
       updated[editingIndex] = entry;
@@ -495,15 +487,13 @@ function StepUsers({
     }
     setShowForm(false);
     setEditingIndex(-1);
-    setShowChangePassword(false);
     setForm(emptyUser());
   };
 
   const handleEdit = (i: number) => {
     const u = users[i];
-    setForm({ ...u, password: '' });
+    setForm({ ...u });
     setEditingIndex(i);
-    setShowChangePassword(false);
     setErrors({});
     setShowForm(true);
   };
@@ -513,7 +503,6 @@ function StepUsers({
   const openAdd = () => {
     setForm(emptyUser());
     setEditingIndex(-1);
-    setShowChangePassword(false);
     setErrors({});
     setShowForm(true);
   };
@@ -610,36 +599,6 @@ function StepUsers({
             </div>
           </div>
 
-          {/* Password */}
-          {editingIndex >= 0 && !showChangePassword ? (
-            <div className="flex items-center justify-between px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg">
-              <div>
-                <p className="text-sm font-medium text-gray-700">Password</p>
-                <p className="text-xs text-gray-400">Already set</p>
-              </div>
-              <button type="button" onClick={() => setShowChangePassword(true)}
-                className="text-xs font-semibold text-primary-600 hover:text-primary-800 border border-primary-200 hover:border-primary-400 bg-white px-3 py-1.5 rounded-lg transition-colors">
-                Change Password
-              </button>
-            </div>
-          ) : (
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="block text-sm font-medium text-gray-700">
-                  {editingIndex >= 0 ? 'New Password' : 'Password *'}
-                </label>
-                {editingIndex >= 0 && (
-                  <button type="button" onClick={() => { setShowChangePassword(false); setF('password', ''); }}
-                    className="text-xs text-gray-400 hover:text-gray-600">Cancel change</button>
-                )}
-              </div>
-              <input type="password" autoComplete="new-password" value={form.password}
-                onChange={e => setF('password', e.target.value)}
-                className={inp(errors.password)} placeholder="Min 8 characters" />
-              {errors.password && <p className="text-xs text-red-600 mt-1">{errors.password}</p>}
-            </div>
-          )}
-
           {/* Role */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Role *</label>
@@ -666,7 +625,7 @@ function StepUsers({
             <button onClick={handleSave} className="btn-primary text-sm">
               {editingIndex >= 0 ? 'Update User' : 'Add User'}
             </button>
-            <button onClick={() => { setShowForm(false); setEditingIndex(-1); setShowChangePassword(false); setForm(emptyUser()); }}
+            <button onClick={() => { setShowForm(false); setEditingIndex(-1); setForm(emptyUser()); }}
               className="btn-secondary text-sm">Cancel</button>
           </div>
         </div>

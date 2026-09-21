@@ -1,5 +1,5 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import NavigationProgress from '@/components/NavigationProgress'
 import LoginPage from '@/pages/LoginPage'
 import HomePage from '@/pages/HomePage'
@@ -28,7 +28,7 @@ import TransactionsPage from '@/pages/TransactionsPage'
 import ManageUsersPage from '@/pages/ManageUsersPage'
 import AnalyticsPage from '@/pages/AnalyticsPage'
 import ProfilePage from '@/pages/ProfilePage'
-// import ChatPage from '@/pages/ChatPage'
+import ChatPage from '@/pages/ChatPage'
 import BulkUploadPage from '@/pages/BulkUploadPage'
 
 import MyRateCardsPage from '@/pages/MyRateCardsPage'
@@ -39,103 +39,23 @@ import VendorConfigurationsPage from '@/pages/VendorConfigurationsPage'
 import VendorApprovalQueuePage from '@/pages/VendorApprovalQueuePage'
 import VendorOnboardingRequestsPage from '@/pages/VendorOnboardingRequestsPage'
 import RateCardApprovalsPage from '@/pages/RateCardApprovalsPage'
-import CXOClientDemo from '@/pages/CXOClientDemo'
+import CXODemo from '@/pages/CXODemo'
 import CXOClientDashboard from '@/pages/CXOClientDashboard'
 import CustomerDashboardPage from '@/pages/CustomerDashboardPage'
 import DashboardLayout from '@/components/layout/DashboardLayout'
 import { useAuthStore } from '@/stores/authStore'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
-import api from '@/services/api'
 
 function AppLayout({ children }: { children: React.ReactNode }) {
   return <DashboardLayout>{children}</DashboardLayout>
 }
 
 function App() {
-  const { isAuthenticated, user } = useAuthStore()
-  const [hydrated, setHydrated] = useState(false)
+  const { isAuthenticated, checkAuth } = useAuthStore()
 
-  // Ingest token from URL when arriving from tradenxt-login
-  // NOTE: processToken.ts already handles this before React renders.
-  // This useEffect only handles the edge case where the store needs updating
-  // after hydration without clobbering the pathname (which has the handle prefix).
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const tokenFromUrl = params.get('token')
-    if (tokenFromUrl) {
-      const userParam = params.get('user')
-      let userData: any = null
-      if (userParam) {
-        try {
-          userData = JSON.parse(atob(userParam))
-        } catch {
-          // malformed base64 or JSON — proceed without user data
-        }
-      }
-      localStorage.setItem('authToken', tokenFromUrl)
-      useAuthStore.setState({
-        token: tokenFromUrl,
-        isAuthenticated: true,
-        ...(userData ? { user: userData } : {})
-      })
-      // Strip query params but preserve the pathname (which contains the handle prefix)
-      const cleanUrl = window.location.pathname
-      window.history.replaceState({}, document.title, cleanUrl)
-    }
+    checkAuth()
   }, [])
-
-  // Wait for zustand to hydrate from localStorage
-  useEffect(() => {
-    const unsub = useAuthStore.persist.onFinishHydration(() => {
-      const state = useAuthStore.getState()
-      console.log('[App] Zustand hydration complete:', {
-        isAuthenticated: state.isAuthenticated,
-        hasUser: !!state.user,
-        userRole: state.user?.role,
-        userEmail: state.user?.email,
-        hasToken: !!state.token
-      })
-      setHydrated(true)
-    })
-    // If already hydrated
-    if (useAuthStore.persist.hasHydrated()) {
-      const state = useAuthStore.getState()
-      console.log('[App] Zustand already hydrated:', {
-        isAuthenticated: state.isAuthenticated,
-        hasUser: !!state.user,
-        userRole: state.user?.role,
-        userEmail: state.user?.email,
-        hasToken: !!state.token
-      })
-      setHydrated(true)
-    }
-    return unsub
-  }, [])
-
-  // Fetch full user profile if authenticated but user data is incomplete
-  useEffect(() => {
-    if (!hydrated) return
-    const state = useAuthStore.getState()
-    if (state.isAuthenticated && state.token && (!state.user?.email)) {
-      api.get('/auth/me').then(res => {
-        const freshUser = res.data.user
-        if (freshUser) {
-          useAuthStore.setState({ user: freshUser })
-          // If basename was '' (no clientHandle at render time) but we now have one,
-          // reload to the correct prefixed URL so BrowserRouter picks up the right basename.
-          const currentHandle = useAuthStore.getState().user?.clientHandle
-          if (currentHandle && !window.location.pathname.startsWith(`/${currentHandle}`)) {
-            window.location.replace(`/${currentHandle}/home`)
-          }
-        }
-      }).catch(() => {})
-    }
-  }, [hydrated])
-
-  // Don't render routes until hydration is complete
-  if (!hydrated) {
-    return null
-  }
 
   return (
     <>
@@ -144,7 +64,7 @@ function App() {
         <Route path="/invoices/:id/print" element={<InvoicePrintPage />} />
 
         {/* Standalone CXO/Customer dashboards — no auth, no hydration needed */}
-        <Route path="/cxodashboard" element={<CXOClientDemo />} />
+        <Route path="/cxodemo" element={<CXODemo />} />
         <Route path="/customerdashboard" element={<CustomerDashboardPage />} />
         <Route path="/cxoclientdashboard" element={<CXOClientDashboard />} />
         <Route path="/:clientHandle/cxoclientdashboard" element={<CXOClientDashboard />} />
@@ -155,7 +75,7 @@ function App() {
             <NavigationProgress />
             <Routes>
               {/* Public Routes */}
-              <Route path="/login" element={isAuthenticated ? <Navigate to="/home" replace /> : <LoginPage />} />
+              <Route path="/login" element={isAuthenticated || !!localStorage.getItem('authToken') ? <Navigate to="/home" replace /> : <LoginPage />} />
               
               {/* Common Routes - All authenticated users */}
               <Route path="/home" element={<ProtectedRoute><AppLayout><HomePage /></AppLayout></ProtectedRoute>} />
@@ -175,7 +95,8 @@ function App() {
               <Route path="/my-rate-cards" element={
           <ProtectedRoute><AppLayout><MyRateCardsPage /></AppLayout></ProtectedRoute>
         } />
-        <Route path="/profile" element={<ProtectedRoute><AppLayout><ProfilePage /></AppLayout></ProtectedRoute>} />
+        <Route path="/chat" element={<ProtectedRoute><AppLayout><ChatPage /></AppLayout></ProtectedRoute>} />
+              <Route path="/profile" element={<ProtectedRoute><AppLayout><ProfilePage /></AppLayout></ProtectedRoute>} />
               <Route path="/branches" element={<ProtectedRoute centralAdminOnly><AppLayout><BranchesPage /></AppLayout></ProtectedRoute>} />
               <Route path="/branches/create" element={<ProtectedRoute centralAdminOnly><AppLayout><CreateBranchPage /></AppLayout></ProtectedRoute>} />
               <Route path="/branches/:id/budget" element={<ProtectedRoute centralAdminOnly><AppLayout><ManageBranchBudgetPage /></AppLayout></ProtectedRoute>} />

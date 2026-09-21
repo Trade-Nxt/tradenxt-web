@@ -15,14 +15,15 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const storage = localStorage.getItem('auth-storage');
-  if (storage) {
-    const { state } = JSON.parse(storage);
-    const token = state?.token;
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+  // Read token from Zustand store state (works across storage backends)
+  try {
+    const stored = sessionStorage.getItem('auth-storage') || localStorage.getItem('auth-storage');
+    if (stored) {
+      const { state } = JSON.parse(stored);
+      const token = state?.token;
+      if (token) config.headers.Authorization = `Bearer ${token}`;
     }
-  }
+  } catch { /* silent */ }
   return config;
 });
 
