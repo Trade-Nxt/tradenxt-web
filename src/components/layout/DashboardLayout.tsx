@@ -514,9 +514,21 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                       ) : notifications.slice(0, 8).map(n => (
                         <div
                           key={n._id}
-                          onClick={() => {
-                            if (n.itemId) navigate(`/orders/${n.itemId}`);
+                          onClick={async () => {
+                            // Mark individual notification as read
+                            if (!n.isRead) {
+                              try {
+                                await api.patch(`/notifications/${n._id}/read`);
+                                setNotifications(prev => prev.map(x => x._id === n._id ? { ...x, isRead: true } : x));
+                              } catch { /* silent */ }
+                            }
                             setShowNotifications(false);
+                            // Navigate based on itemType
+                            if (n.itemId) {
+                              if (n.itemType === 'vendor_catalog_request') navigate(`/vendor-onboarding-requests`);
+                              else if (n.itemType === 'vendor_order') navigate(`/orders`);
+                              else navigate(`/orders/${n.itemId}`);
+                            }
                           }}
                           className={`flex gap-3 px-4 py-3 hover:bg-slate-50 cursor-pointer transition-colors ${!n.isRead ? 'bg-primary-50/30' : ''}`}
                         >

@@ -50,6 +50,8 @@ export default function CheckoutPage() {
   const [newForm, setNewForm] = useState<NewAddressForm>(emptyForm());
   const [newFormErrors, setNewFormErrors] = useState<Partial<NewAddressForm>>({});
   const [showNewForm, setShowNewForm] = useState(false);
+  const [isBrandedCustomer, setIsBrandedCustomer] = useState(false);
+  const [deliveryRecipientName, setDeliveryRecipientName] = useState('');
 
   const orderInitiated = useRef(false);
   const branchId = (user?.branchId as any)?._id || user?.branchId || '';
@@ -65,11 +67,13 @@ export default function CheckoutPage() {
       : savedAddressService.getSavedAddresses(customerId, true);
     Promise.all([
       import('../services/api').then(m => m.default.get('/customers/my-addresses')).then(r => r.data),
-      addrEndpoint
-    ]).then(([addrRes, saved]) => {
+      addrEndpoint,
+      import('../services/api').then(m => m.default.get('/customers/my-branding-status')).then(r => r.data).catch(() => null)
+    ]).then(([addrRes, saved, brandingRes]) => {
       const shipTo = addrRes?.shipToAddress || null;
       setBranchShipTo(shipTo);
       setSavedAddresses(saved);
+      if (brandingRes?.useCustomBranding === true) setIsBrandedCustomer(true);
       if (!shipTo?.addressLine1) {
         if (saved.length > 0) setSelection(saved[0]._id);
         else { setSelection('new'); setShowNewForm(true); }
@@ -98,12 +102,17 @@ export default function CheckoutPage() {
   };
 
   const isReadyToOrder = (): boolean => {
+    if (isBrandedCustomer && !deliveryRecipientName.trim()) return false;
     if (selection === 'default') return !!branchShipTo?.addressLine1;
     if (selection === 'new') return !!newForm.addressLine1.trim() && !!newForm.city.trim() && !!newForm.state.trim() && PINCODE_REGEX.test(newForm.pincode);
     return !!savedAddresses.find(a => a._id === selection);
   };
 
   const placeOrder = async () => {
+    if (isBrandedCustomer && !deliveryRecipientName.trim()) {
+      setError('Delivery Recipient Name is required');
+      return;
+    }
     if (selection === 'new' && !validateNewForm()) return;
     if (orderInitiated.current) return;
     orderInitiated.current = true;
@@ -112,7 +121,12 @@ export default function CheckoutPage() {
     try {
       const orderItems = items.map(item => ({ productId: item._id, quantity: item.quantity }));
       const override = getShippingOverride();
-      const response = await orderService.createOrder(orderItems, undefined, override);
+      const response = await orderService.createOrder(
+        orderItems,
+        undefined,
+        override,
+        isBrandedCustomer ? deliveryRecipientName.trim() : undefined
+      );
       const orderId = response.order?._id || response._id;
       clearCart();
       navigate(`/orders/${orderId}`, { state: { orderCreated: true } });
@@ -336,6 +350,27 @@ export default function CheckoutPage() {
               </div>
             )}
           </div>
+
+          {/* Delivery Recipient Name — branded customers only */}
+          {isBrandedCustomer && (
+            <div className="bg-white rounded-2xl border border-slate-100 shadow-md p-6">
+              <div className="flex items-center gap-2 mb-4">
+                <Building2 className="w-5 h-5 text-slate-400" />
+                <h2 className="text-base font-bold text-slate-900">Delivery Recipient</h2>
+              </div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Deliver To (Recipient Name) <span className="text-red-400">*</span>
+              </label>
+              <input
+                type="text"
+                value={deliveryRecipientName}
+                onChange={e => setDeliveryRecipientName(e.target.value)}
+                placeholder="e.g. XYZ Corp"
+                className={inputCls(isBrandedCustomer && !deliveryRecipientName.trim() && error ? 'Required' : undefined)}
+              />
+              <p className="text-[11px] text-slate-400 mt-1.5">This name will appear on the Delivery Challan as the recipient.</p>
+            </div>
+          )}
         </div>
 
         {/* Order Summary Sidebar */}
