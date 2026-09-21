@@ -53,11 +53,13 @@ export const orderService = {
   createOrder: async (
     items: OrderItem[],
     deliveryAddress?: DeliveryAddress,
-    shippingAddressOverride?: ShippingAddressOverride
+    shippingAddressOverride?: ShippingAddressOverride,
+    deliveryRecipientName?: string
   ) => {
     const payload: Record<string, any> = { items };
     if (deliveryAddress) payload.deliveryAddress = deliveryAddress;
     if (shippingAddressOverride) payload.shippingAddressOverride = shippingAddressOverride;
+    if (deliveryRecipientName) payload.deliveryRecipientName = deliveryRecipientName;
     const response = await api.post('/orders', payload);
     return response.data;
   },
