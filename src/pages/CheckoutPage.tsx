@@ -5,6 +5,7 @@ import { useCartStore } from '../stores/cartStore';
 import { useAuthStore } from '@/stores/authStore';
 import { orderService, ShippingAddressOverride } from '../services/orderService';
 import { savedAddressService, SavedAddress } from '../services/savedAddressService';
+import api from '@/services/api';
 
 const PINCODE_REGEX = /^[1-9][0-9]{5}$/;
 
@@ -62,15 +63,16 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (items.length === 0) { navigate('/home'); return; }
     // Always fetch branding status — does not depend on scopeId
-    import('../services/api').then(m => m.default.get('/customers/my-branding-status')).then(r => {
+    api.get('/customers/my-branding-status').then(r => {
+      console.log('[Checkout] branding-status response:', r.data);
       if (r.data?.useCustomBranding === true) setIsBrandedCustomer(true);
-    }).catch(() => null);
+    }).catch(err => console.error('[Checkout] branding-status failed:', err?.response?.status, err?.response?.data || err?.message));
     if (!scopeId) { setAddrLoading(false); return; }
     const addrEndpoint = branchId
       ? savedAddressService.getSavedAddresses(branchId)
       : savedAddressService.getSavedAddresses(customerId, true);
     Promise.all([
-      import('../services/api').then(m => m.default.get('/customers/my-addresses')).then(r => r.data),
+      api.get('/customers/my-addresses').then(r => r.data),
       addrEndpoint,
     ]).then(([addrRes, saved]) => {
       const shipTo = addrRes?.shipToAddress || null;
