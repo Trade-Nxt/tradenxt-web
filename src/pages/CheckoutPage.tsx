@@ -61,6 +61,10 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     if (items.length === 0) { navigate('/home'); return; }
+    // Always fetch branding status — does not depend on scopeId
+    import('../services/api').then(m => m.default.get('/customers/my-branding-status')).then(r => {
+      if (r.data?.useCustomBranding === true) setIsBrandedCustomer(true);
+    }).catch(() => null);
     if (!scopeId) { setAddrLoading(false); return; }
     const addrEndpoint = branchId
       ? savedAddressService.getSavedAddresses(branchId)
@@ -68,12 +72,10 @@ export default function CheckoutPage() {
     Promise.all([
       import('../services/api').then(m => m.default.get('/customers/my-addresses')).then(r => r.data),
       addrEndpoint,
-      import('../services/api').then(m => m.default.get('/customers/my-branding-status')).then(r => r.data).catch(() => null)
-    ]).then(([addrRes, saved, brandingRes]) => {
+    ]).then(([addrRes, saved]) => {
       const shipTo = addrRes?.shipToAddress || null;
       setBranchShipTo(shipTo);
       setSavedAddresses(saved);
-      if (brandingRes?.useCustomBranding === true) setIsBrandedCustomer(true);
       if (!shipTo?.addressLine1) {
         if (saved.length > 0) setSelection(saved[0]._id);
         else { setSelection('new'); setShowNewForm(true); }
