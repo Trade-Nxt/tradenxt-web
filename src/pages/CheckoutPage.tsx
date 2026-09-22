@@ -64,9 +64,8 @@ export default function CheckoutPage() {
     if (items.length === 0) { navigate('/home'); return; }
     // Always fetch branding status — does not depend on scopeId
     api.get('/customers/my-branding-status').then(r => {
-      console.log('[Checkout] branding-status response:', r.data);
       if (r.data?.useCustomBranding === true) setIsBrandedCustomer(true);
-    }).catch(err => console.error('[Checkout] branding-status failed:', err?.response?.status, err?.response?.data || err?.message));
+    }).catch(() => null);
     if (!scopeId) { setAddrLoading(false); return; }
     const addrEndpoint = branchId
       ? savedAddressService.getSavedAddresses(branchId)
