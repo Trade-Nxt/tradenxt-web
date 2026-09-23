@@ -59,7 +59,17 @@ export default function DeliveryChallanPage() {
     </div>
   );
 
-  const v = challan.vendorDetails;
+  const v = challan.brandingProfile?.useCustomBranding ? {
+    companyName:  challan.brandingProfile.companyName,
+    addressLine1: challan.brandingProfile.companyAddress,
+    addressLine2: '',
+    city: '', state: '', pincode: '', country: '',
+    gstin:   challan.brandingProfile.gstin,
+    phone:   challan.brandingProfile.phone,
+    email:   challan.brandingProfile.email,
+    website: challan.brandingProfile.website,
+    logoUrl: challan.brandingProfile.logoUrl,
+  } : challan.vendorDetails as any;
   const d = challan.deliverTo;
   const challanDate = new Date(challan.challanDate).toLocaleDateString('en-IN', {
     day: '2-digit', month: '2-digit', year: 'numeric'
@@ -107,14 +117,19 @@ export default function DeliveryChallanPage() {
 
         {/* ── VENDOR BLOCK ── */}
         <div className="px-8 py-5 border-b border-slate-200 bg-slate-50 print:bg-white">
+          {(v as any).logoUrl && (
+            <img src={(v as any).logoUrl} alt={v.companyName} className="h-10 w-auto object-contain mb-3" />
+          )}
           <p className="font-bold text-slate-900">{v.companyName}</p>
-          <p className="text-slate-600 text-xs mt-0.5">{v.addressLine1},</p>
-          <p className="text-slate-600 text-xs">{v.addressLine2}.</p>
-          <p className="text-slate-600 text-xs">{v.city} {v.state} {v.pincode}, {v.country}</p>
-          <p className="text-slate-600 text-xs mt-1">GSTIN: <span className="font-semibold text-slate-800">{v.gstin}</span></p>
-          <p className="text-slate-600 text-xs">{v.phone}</p>
-          <p className="text-slate-600 text-xs">{v.email}</p>
-          <p className="text-slate-600 text-xs">{v.website}</p>
+          {v.addressLine1 && <p className="text-slate-600 text-xs mt-0.5">{v.addressLine1}</p>}
+          {v.addressLine2 && <p className="text-slate-600 text-xs">{v.addressLine2}</p>}
+          {(v.city || v.state || v.pincode) && (
+            <p className="text-slate-600 text-xs">{[v.city, v.state, v.pincode, v.country].filter(Boolean).join(' ')}</p>
+          )}
+          {v.gstin && <p className="text-slate-600 text-xs mt-1">GSTIN: <span className="font-semibold text-slate-800">{v.gstin}</span></p>}
+          {v.phone && <p className="text-slate-600 text-xs">{v.phone}</p>}
+          {v.email && <p className="text-slate-600 text-xs">{v.email}</p>}
+          {v.website && <p className="text-slate-600 text-xs">{v.website}</p>}
         </div>
 
         {/* ── DELIVER TO + META ── */}

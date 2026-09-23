@@ -33,6 +33,18 @@ export interface DeliverTo {
   gstTradeName?: string;
 }
 
+export interface BrandingProfile {
+  useCustomBranding: boolean;
+  companyName: string;
+  companyAddress: string;
+  gstin: string;
+  phone: string;
+  email: string;
+  website: string;
+  logoUrl?: string;
+  termsText?: string;
+}
+
 export interface DeliveryChallan {
   _id: string;
   challanNumber: string;
@@ -51,4 +63,5 @@ export interface DeliveryChallan {
   invoicedAt?: string;
   generatedBy: string;
   createdAt: string;
+  brandingProfile?: BrandingProfile;
 }
