@@ -64,4 +64,5 @@ export interface DeliveryChallan {
   generatedBy: string;
   createdAt: string;
   brandingProfile?: BrandingProfile;
+  deliveryRecipientName?: string;
 }

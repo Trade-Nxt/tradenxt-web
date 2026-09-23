@@ -106,7 +106,10 @@ export default function DeliveryChallanPage() {
         {/* ── HEADER ROW ── */}
         <div className="flex items-start justify-between px-8 pt-8 pb-5 border-b-2 border-slate-800">
           <div className="flex items-center gap-3">
-            <img src={procuraiLogo} alt="ProcurAI" className="h-10 w-auto object-contain print:h-8" />
+            {(v as any).logoUrl
+              ? <img src={(v as any).logoUrl} alt={v.companyName} className="h-10 w-auto object-contain print:h-8" />
+              : <img src={procuraiLogo} alt="ProcurAI" className="h-10 w-auto object-contain print:h-8" />
+            }
           </div>
           <div className="text-right">
             <p className="text-2xl font-bold text-slate-800 tracking-wide">Delivery Challan</p>
@@ -117,9 +120,6 @@ export default function DeliveryChallanPage() {
 
         {/* ── VENDOR BLOCK ── */}
         <div className="px-8 py-5 border-b border-slate-200 bg-slate-50 print:bg-white">
-          {(v as any).logoUrl && (
-            <img src={(v as any).logoUrl} alt={v.companyName} className="h-10 w-auto object-contain mb-3" />
-          )}
           <p className="font-bold text-slate-900">{v.companyName}</p>
           {v.addressLine1 && <p className="text-slate-600 text-xs mt-0.5">{v.addressLine1}</p>}
           {v.addressLine2 && <p className="text-slate-600 text-xs">{v.addressLine2}</p>}
@@ -137,8 +137,10 @@ export default function DeliveryChallanPage() {
           {/* Deliver To */}
           <div className="px-8 py-5 border-r border-slate-200">
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Deliver To</p>
-            <p className="font-bold text-slate-900">{d.gstTradeName || d.branchName}</p>
-            {d.gstTradeName && d.gstTradeName !== d.branchName && (
+            <p className="font-bold text-slate-900">
+              {challan.deliveryRecipientName || d.gstTradeName || d.branchName}
+            </p>
+            {!challan.deliveryRecipientName && d.gstTradeName && d.gstTradeName !== d.branchName && (
               <p className="text-xs text-slate-500">{d.branchName}</p>
             )}
             {d.addressLine1 ? (
@@ -244,14 +246,21 @@ export default function DeliveryChallanPage() {
             </div>
           </div>
 
-          {/* Signature */}
-          <div className="flex justify-end">
-            <div className="text-center w-52">
-              <img src={signatureImg} alt="Signature" className="h-14 object-contain mx-auto mb-2" />
-              <p className="font-semibold text-slate-900 text-sm">Authorized Signature</p>
-              <p className="text-xs text-slate-500 mt-0.5">Director – Niladri Talukdar</p>
+          {/* Signature / disclaimer */}
+          {challan.brandingProfile?.useCustomBranding ? (
+            <div className="text-right">
+              <p className="text-xs text-slate-500">For, {v.companyName}</p>
+              <p className="text-[10px] text-slate-400 mt-1">This is a system generated Delivery Challan, Does not require Signature.</p>
             </div>
-          </div>
+          ) : (
+            <div className="flex justify-end">
+              <div className="text-center w-52">
+                <img src={signatureImg} alt="Signature" className="h-14 object-contain mx-auto mb-2" />
+                <p className="font-semibold text-slate-900 text-sm">Authorized Signature</p>
+                <p className="text-xs text-slate-500 mt-0.5">Director – Niladri Talukdar</p>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
