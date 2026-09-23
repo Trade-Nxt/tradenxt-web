@@ -42,6 +42,7 @@ import RateCardApprovalsPage from '@/pages/RateCardApprovalsPage'
 import CXODemo from '@/pages/CXODemo'
 import CXOClientDashboard from '@/pages/CXOClientDashboard'
 import CustomerDashboardPage from '@/pages/CustomerDashboardPage'
+import DeliveryChallanPage from '@/pages/DeliveryChallanPage'
 import DashboardLayout from '@/components/layout/DashboardLayout'
 import { useAuthStore } from '@/stores/authStore'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
@@ -85,6 +86,7 @@ function App() {
               <Route path="/checkout" element={<ProtectedRoute><AppLayout><CheckoutPage /></AppLayout></ProtectedRoute>} />
               <Route path="/orders" element={<ProtectedRoute><AppLayout><OrdersPage /></AppLayout></ProtectedRoute>} />
               <Route path="/orders/:id" element={<ProtectedRoute><AppLayout><OrderDetailPage /></AppLayout></ProtectedRoute>} />
+              <Route path="/challan/:id" element={<ProtectedRoute><AppLayout><DeliveryChallanPage /></AppLayout></ProtectedRoute>} />
               <Route path="/invoices" element={<ProtectedRoute><AppLayout><InvoicesPage /></AppLayout></ProtectedRoute>} />
               <Route path="/invoices/:id" element={<ProtectedRoute><AppLayout><InvoiceDetailPage /></AppLayout></ProtectedRoute>} />
               <Route path="/payments" element={<ProtectedRoute centralAdminOnly><AppLayout><PaymentsPage /></AppLayout></ProtectedRoute>} />

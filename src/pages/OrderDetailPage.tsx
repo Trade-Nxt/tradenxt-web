@@ -1078,6 +1078,27 @@ export default function OrderDetailPage() {
               </div>
             )}
 
+            {/* Delivery Challan link — shown once DC is generated */}
+            {order.deliveryChallanId && (
+              <div className="bg-white rounded-xl p-5 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 bg-emerald-50 rounded-xl flex items-center justify-center">
+                    <FileText className="w-5 h-5 text-emerald-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-slate-900">Delivery Challan</p>
+                    <p className="text-xs text-slate-500">{order.deliveryChallanNumber || 'Generated'}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => navigate(`/challan/${order.deliveryChallanId}`)}
+                  className="text-sm font-semibold text-primary hover:underline"
+                >
+                  View DC →
+                </button>
+              </div>
+            )}
+
             {/* Delivery Proof */}
             {order.deliveryProof?.imageUrl ? (
               <div className="bg-white rounded-xl p-5">
@@ -1091,6 +1112,23 @@ export default function OrderDetailPage() {
                     year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit',
                   })}
                 </p>
+                {/* Mark as Delivered — only if not yet delivered and proof is uploaded */}
+                {order.status === 'shipped' && (isCentralAdmin || isSuperAdmin) && (
+                  <button
+                    onClick={async () => {
+                      try {
+                        await orderService.updateOrderStatus(order._id, 'delivered');
+                        await fetchOrder();
+                      } catch (err: any) {
+                        alert(err.response?.data?.error || 'Failed to mark as delivered');
+                      }
+                    }}
+                    className="mt-4 flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white shadow-md hover:opacity-90 transition-all"
+                    style={{ background: 'linear-gradient(135deg,#10b981,#059669)' }}
+                  >
+                    <Package className="w-4 h-4" /> Mark as Delivered
+                  </button>
+                )}
               </div>
             ) : order.status === 'shipped' && (
               <div className="bg-white rounded-xl p-5">
