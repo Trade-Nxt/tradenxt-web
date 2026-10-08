@@ -39,6 +39,7 @@ import VendorConfigurationsPage from '@/pages/VendorConfigurationsPage'
 import VendorApprovalQueuePage from '@/pages/VendorApprovalQueuePage'
 import VendorOnboardingRequestsPage from '@/pages/VendorOnboardingRequestsPage'
 import RateCardApprovalsPage from '@/pages/RateCardApprovalsPage'
+import AuditLogPage from '@/pages/AuditLogPage'
 import CXODemo from '@/pages/CXODemo'
 import CXOClientDashboard from '@/pages/CXOClientDashboard'
 import CustomerDashboardPage from '@/pages/CustomerDashboardPage'
@@ -117,6 +118,7 @@ function App() {
               <Route path="/vendor-approval-queue" element={<ProtectedRoute centralAdminOnly><AppLayout><VendorApprovalQueuePage /></AppLayout></ProtectedRoute>} />
               <Route path="/vendor-onboarding-requests" element={<ProtectedRoute centralAdminOnly><AppLayout><VendorOnboardingRequestsPage /></AppLayout></ProtectedRoute>} />
               <Route path="/rate-card-approvals" element={<ProtectedRoute centralAdminOnly><AppLayout><RateCardApprovalsPage /></AppLayout></ProtectedRoute>} />
+              <Route path="/audit-log" element={<ProtectedRoute centralAdminOnly><AppLayout><AuditLogPage /></AppLayout></ProtectedRoute>} />
               <Route path="/" element={<Navigate to={isAuthenticated ? '/home' : '/login'} replace />} />
             </Routes>
           </div>
