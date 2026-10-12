@@ -5,7 +5,7 @@ import {
   Home, ShoppingBag, ClipboardList, FileText, TrendingUp,
   Building2, Users, CheckCircle, Wallet, Store, IndianRupee,
   ShoppingCart, Bell, LogOut, Menu, X, ChevronDown, ChevronsLeft,
-  Search, Package, CreditCard, History, Sparkles, HelpCircle, Shield, Zap, UserCircle
+  Search, Package, CreditCard, History, Sparkles, HelpCircle, Shield, Zap, UserCircle, ScrollText
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 import { useCartStore } from '@/stores/cartStore';
@@ -78,6 +78,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       { name: 'Vendor Approvals', href: '/vendor-approval-queue', icon: ClipboardList },
       { name: 'Rate Cards', href: '/rate-card-approvals', icon: IndianRupee },
     ] : []),
+    { name: 'Audit Log', href: '/audit-log', icon: ScrollText },
   ] : isBranchAdmin() ? [
     { name: 'My Budget', href: '/branch-budget', icon: Wallet },
   ] : [];
