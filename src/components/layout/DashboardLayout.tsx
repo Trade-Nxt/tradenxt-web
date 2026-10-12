@@ -63,7 +63,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     ] : []),
     { name: 'Analytics', href: '/analytics', icon: TrendingUp },
     { name: 'My Rate Cards', href: '/my-rate-cards', icon: IndianRupee },
-    { name: 'NexBot', href: '/chat', icon: Sparkles },
+    // { name: 'NexBot', href: '/chat', icon: Sparkles }, // TEMP DISABLED — model unavailable in prod
   ];
 
   const isBranchCentralAdmin = isCentralAdmin() && !!user?.branchId;
@@ -702,7 +702,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         </footer>
       </div>
       <HelpSupportModal open={showHelpModal} onClose={() => setShowHelpModal(false)} />
-      {location.pathname !== '/chat' && <ChatWidget />}
+      {/* TEMP DISABLED — model unavailable in prod */}
+      {/* {location.pathname !== '/chat' && <ChatWidget />} */}
     </div>
   );
 }
